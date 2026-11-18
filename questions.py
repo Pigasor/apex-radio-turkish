@@ -285,8 +285,8 @@ def _forecast_text(fc: list, now: float, total: float | None, label: str) -> str
         mins = (n["at"] - now) * total / 60
         when = (L(" maintenant", " now") if mins < 2 else L(f" dans environ {int(mins)} minutes", f" in about {int(mins)} minutes"))
     else:
-        when = L([" au départ", " au premier quart", " à mi-séance", " au troisième quart", " vers la fin"][min(4, round(n['at'] * 4))],
-                 [" at the start", " at the first quarter", " at half distance", " at the third quarter", " near the end"][min(4, round(n['at'] * 4))])
+        when = L(*[(" au départ", " at the start"), (" au premier quart", " at the first quarter"), (" à mi-séance", " at half distance"),
+                   (" au troisième quart", " at the third quarter"), (" vers la fin", " near the end")][min(4, round(n['at'] * 4))])
     return L(f"{label} : risque de pluie {_f(n['rain'] * 100, 0)} %{when}{', ' + sky if sky else ''}.",
              f"{label}: {_f(n['rain'] * 100, 0)} % chance of rain{when}{', ' + sky if sky else ''}.")
 

@@ -546,7 +546,7 @@ class Places:
             say(None, L(f"{n}, tu es P{pos}. ", f"{n}, you're P{pos}. ") + pep)
         else:
             k = -diff
-            say(None, L(f"Tu perds {k if k > 1 else 'une'} place{'s' if k > 1 else ''}, P{pos}. ", f"You lose {k} place{'s' if k > 1 else ''}, P{pos}. ")
+            say(None, L(f"Tu perds {k if k > 1 else L('une', 'one')} place{'s' if k > 1 else ''}, P{pos}. ", f"You lose {k} place{'s' if k > 1 else ''}, P{pos}. ")
                 + random.choice([L("Accroche-toi, on va la reprendre.", "Hang on, we'll get it back."),
                                  L("Pas grave, reste concentré.", "No worries, stay focused."),
                                  L("Respire, la course est longue.", "Breathe, it's a long race.")]))
@@ -555,13 +555,13 @@ class Places:
         d = self.start - pos
         disc = ENCOURAGE == "discret"
         if d > 0:
-            msg = L(f"Bon départ, tu as gagné {d if d > 1 else 'une'} place{'s' if d > 1 else ''}, tu es P{pos}.",
+            msg = L(f"Bon départ, tu as gagné {d if d > 1 else L('une', 'one')} place{'s' if d > 1 else ''}, tu es P{pos}.",
                     f"Good start, you gained {d} place{'s' if d > 1 else ''}, you're P{pos}.")
             if not disc:
                 msg += " " + random.choice([L("Superbe !", "Superb!"), L("Continue comme ça !", "Keep it up!"),
                                             L("Excellent premier tour !", "Excellent first lap!")])
         elif d < 0:
-            msg = L(f"Premier tour difficile, tu as perdu {-d if d < -1 else 'une'} place{'s' if d < -1 else ''}, tu es P{pos}.",
+            msg = L(f"Premier tour difficile, tu as perdu {-d if d < -1 else L('une', 'one')} place{'s' if d < -1 else ''}, tu es P{pos}.",
                     f"Tough first lap, you lost {-d} place{'s' if d < -1 else ''}, you're P{pos}.")
             if not disc:
                 msg += " " + random.choice([L("Pas grave, on va les reprendre.", "No worries, we'll get them back."),
