@@ -10,12 +10,14 @@ Moteur de stratégie : transforme les données de course en décisions d'ingéni
 from __future__ import annotations
 
 import math
+import random
 import statistics
 from collections import deque
 from dataclasses import dataclass, field
 
 from telemetry import Snapshot
 from i18n import L, dec
+from phrases import pick, dress
 
 MARGIN_LAPS = 0.5        # marge de sécurité en tours d'essence / énergie (quantité à mettre, arrêts nécessaires)
 BOX_RESERVE = 0.2        # réserve gardée en arrivant au stand : on roule jusqu'au dernier tour possible
@@ -38,6 +40,7 @@ class Plan:
     fuel_to_add: float | None = None
     energy_target: float | None = None  # niveau d'énergie à viser au stand (0..1)
     change_tyres: bool | None = None
+    tyre_wheels: tuple | None = None    # ordre du pilote : roues à changer (0=AVG 1=AVD 2=ARG 3=ARD), () = on garde
     tyre_compound: str = ""             # "pluie" / "slicks" / ""
     tyre_laps_left: float | None = None
     save_per_lap: float | None = None   # litres à économiser par tour pour éviter un arrêt
@@ -78,6 +81,7 @@ class Engineer:
             if key in self._said:
                 return
             self._said.add(key)
+        text = dress(text, urgent=urgent)
         self.radio.appendleft({"t": elapsed, "text": text, "urgent": urgent})
         if self.on_say:
             self.on_say(text, urgent)
@@ -162,6 +166,9 @@ class Engineer:
         p.repair = s.repair
         p.no_repair = s.no_repair
         p.repair_all = s.repair_all
+        order = getattr(self, "tyre_order", None)
+        if order and order[0] == s.pit_stops:
+            p.tyre_wheels = order[1]
 
         # nouveau relais après un arrêt
         if s.pit_stops != self._last_stops:
@@ -205,20 +212,75 @@ class Engineer:
         if s.pit_stops and self._stop_lap is not None and s.laps_done - self._stop_lap < 2:
             self.plan = p          # juste après l'arrêt : on attend un tour propre avant de parler essence
             return p
+        # il manque moins d'un demi-tour d'essence (sans la marge) : un arrêt coûterait bien plus cher
+        # que de lever un peu le pied. On ne rentre pas, on économise.
+        real_short = p.laps_to_finish - p.range_laps
+        if p.stops_needed == 1 and p.limited_by == "essence" and real_short < 0.5 and p.laps_to_finish >= 1.5:
+            p.stops_needed = 0
+            p.save_per_lap = max(0.1, (max(real_short, 0.0) + 0.2) * fpl / max(p.laps_to_finish, 1))
+            q = dec(f"{p.save_per_lap:.1f}")
+            self.say("stint:tight", pick("tight", [
+                (f"C'est juste en essence, mais on ne s'arrête pas. Économise environ {q} litre par tour.",
+                 f"Fuel is tight, but we're not stopping. Save about {q} litres a lap."),
+                (f"On va au bout sans s'arrêter, mais il faut gratter {q} litre par tour. Lève un peu plus tôt avant les freinages.",
+                 f"We go to the end without stopping, but find {q} litres a lap. Lift a bit earlier before braking."),
+                (f"Pas d'arrêt : un passage au stand coûterait trop cher. Gagne juste {q} litre par tour.",
+                 f"No stop: pitting would cost too much. Just save {q} litres a lap.")]), elapsed=et)
+            self.plan = p
+            return p
         if p.stops_needed == 0:
-            self.say("once:enough", L("Tu as ce qu'il faut pour aller au bout, pas besoin de rentrer.", "You've got enough to make the finish, no need to pit.", "Yakıt sona kadar yetiyor, pite girmene gerek yok."), elapsed=et)
+            self.say("once:enough", pick("enough", [
+                ("Tu as ce qu'il faut pour aller au bout, pas besoin de rentrer.", "You've got enough to make the finish, no need to pit."),
+                ("Bonne nouvelle : l'essence suffit jusqu'à l'arrivée, on ne s'arrête plus.", "Good news: fuel's fine to the end, no more stops."),
+                ("C'est bon pour l'essence, on va au bout sans rentrer.", "Fuel is good, we go to the end without pitting."),
+                ("Plus d'arrêt prévu, tu as assez pour finir. Concentre-toi sur le pilotage.", "No more stops, you've got enough to finish. Just drive.")]), elapsed=et)
             self.plan = p
             return p
 
-        # économie possible pour éviter l'arrêt ?
-        if p.stops_needed == 1 and short < 1.2 and p.limited_by == "essence":
-            p.save_per_lap = short * fpl / max(p.laps_to_finish, 1)
-        if p.save_per_lap and 0.1 <= p.save_per_lap <= 0.15 * fpl and p.laps_to_finish >= 3:
-            self.say("stint:save",
-                     L(f"Il manque un peu d'essence pour finir. Si tu économises {p.save_per_lap:.1f} litre par tour, on évite l'arrêt.",
-                       f"We're a little short on fuel. Save {p.save_per_lap:.1f} litres a lap and we can skip the stop.",
-                       f"Yakıt biraz eksik. Tur başına {p.save_per_lap:.1f} litre tasarruf edersen pit stopu atlayabiliriz."),
-                     elapsed=et)
+        # économie possible pour faire un arrêt de moins ?
+        # avec un arrêt de moins, il manque `short_laps` tours : on les étale sur ce qu'il reste à rouler
+        k = p.stops_needed - 1
+        short_laps = p.laps_to_finish + MARGIN_LAPS - (p.range_laps + k * max(full_stint - MARGIN_LAPS, 1.0))
+        if short_laps > 0 and p.laps_to_finish >= 3:
+            if p.limited_by == "essence":
+                p.save_per_lap = short_laps * fpl / p.laps_to_finish
+                ok = 0.1 <= p.save_per_lap <= 0.12 * fpl
+            else:
+                save_e = short_laps * epl / p.laps_to_finish          # fraction d'énergie par tour
+                ok = 0.001 <= save_e <= 0.12 * epl
+        else:
+            ok = False
+        if not (ok and p.limited_by == "essence"):
+            p.save_per_lap = None
+        if ok and p.limited_by == "essence" and k == 0:
+            q = dec(f"{p.save_per_lap:.1f}")
+            self.say("stint:save", pick("save", [
+                (f"Il manque un peu d'essence pour finir. Si tu économises {q} litre par tour, on évite l'arrêt.",
+                 f"We're a little short on fuel. Save {q} litres a lap and we can skip the stop."),
+                (f"On est juste en essence. Gagne {q} litre par tour et on va au bout sans s'arrêter.",
+                 f"Fuel is tight. Find {q} litres a lap and we go to the end without stopping."),
+                (f"Mode économie : {q} litre par tour à gagner, lève un peu plus tôt avant les freinages, et l'arrêt saute.",
+                 f"Fuel save mode: {q} litres a lap, lift a bit earlier before braking, and we skip the stop."),
+                (f"Si tu veux éviter l'arrêt, il faut {q} litre de moins par tour. Lift and coast, c'est jouable.",
+                 f"To skip the stop we need {q} litres less a lap. Lift and coast, it's doable.")]), elapsed=et)
+        elif ok and p.limited_by == "essence":
+            q = dec(f"{p.save_per_lap:.1f}")
+            n_now, n_new = p.stops_needed, k
+            self.say("stint:save", L(f"Si tu économises {q} litre par tour, on fait {n_new} arrêt{'s' if n_new > 1 else ''} "
+                                     f"au lieu de {n_now}. Lève un peu plus tôt avant les freinages.",
+                                     f"Save {q} litres a lap and we make {n_new} stop{'s' if n_new > 1 else ''} instead of {n_now}. "
+                                     "Lift a bit earlier before braking."), elapsed=et)
+        elif ok:
+            q = dec(f"{save_e * 100:.1f}")
+            if k == 0:
+                txt = L(f"Si tu économises {q} % d'énergie par tour, on évite l'arrêt. Lève un peu plus tôt avant les freinages.",
+                        f"Save {q} % energy a lap and we can skip the stop. Lift a bit earlier before braking.")
+            else:
+                txt = L(f"Si tu économises {q} % d'énergie par tour, on fait {k} arrêt{'s' if k > 1 else ''} au lieu de "
+                        f"{p.stops_needed}. Lève un peu plus tôt avant les freinages.",
+                        f"Save {q} % energy a lap and we make {k} stop{'s' if k > 1 else ''} instead of {p.stops_needed}. "
+                        "Lift a bit earlier before braking.")
+            self.say("stint:save", txt, elapsed=et)
 
         # tour d'arrêt
         k = math.floor(s.lap_frac + p.range_laps - BOX_RESERVE)
@@ -257,21 +319,25 @@ class Engineer:
         parts = []
         if p.fuel_to_add is not None:
             n = round(p.fuel_to_add)
-            parts.append(L(f"{n} litre{'s' if n > 1 else ''}", f"{n} litre{'s' if n != 1 else ''} of fuel", f"{n} litre yakıt"))
+            parts.append(L(f"{n} litre{'s' if n > 1 else ''}", f"{n} litre{'s' if n != 1 else ''} of fuel"))
         if p.energy_target is not None:
-            parts.append(L(f"énergie à {p.energy_target * 100:.0f} %", f"energy to {p.energy_target * 100:.0f} %", f"enerji %{p.energy_target * 100:.0f}"))
+            parts.append(L(f"énergie à {p.energy_target * 100:.0f} %", f"energy to {p.energy_target * 100:.0f} %"))
         if p.tyre_compound == "pluie":
-            parts.append(L("pneus pluie", "wet tyres", "yağmur lastiği"))
+            parts.append(L("pneus pluie", "wet tyres"))
         elif p.tyre_compound == "slicks":
-            parts.append(L("retour en slicks", "back to slicks", "slick lastiğe dönüş"))
+            parts.append(L("retour en slicks", "back to slicks"))
+        elif p.tyre_wheels is not None:
+            from questions import wheels_text
+            parts.append(wheels_text(p.tyre_wheels) if not p.tyre_wheels else L("4 pneus neufs", "four new tyres") if len(p.tyre_wheels) == 4
+                         else L(f"pneus neufs : {wheels_text(p.tyre_wheels)}", f"new tyres: {wheels_text(p.tyre_wheels)}"))
         elif p.change_tyres:
-            parts.append(L("4 pneus neufs", "four new tyres", "dört yeni lastik"))
+            parts.append(L("4 pneus neufs", "four new tyres"))
         elif p.change_tyres is False:
-            parts.append(L("on garde les pneus", "we keep the tyres", "lastikler kalıyor"))
+            parts.append(L("on garde les pneus", "we keep the tyres"))
         if p.repair:
-            parts.append(L("et on répare tout", "and full repairs", "ve tam onarım") if p.repair_all else L("et on répare la carrosserie", "and we fix the bodywork", "ve kaporta onarımı"))
+            parts.append(L("et on répare tout", "and full repairs") if p.repair_all else L("et on répare la carrosserie", "and we fix the bodywork"))
         elif p.no_repair:
-            parts.append(L("et on ne répare pas", "and no repairs", "ve onarım yok"))
+            parts.append(L("et on ne répare pas", "and no repairs"))
         return ", ".join(parts)
 
     def _pit_calls(self, s: Snapshot, p: Plan) -> None:
@@ -279,19 +345,32 @@ class Engineer:
         if p.laps_until_box is None or s.in_pits or s.game_phase == 8:   # 8 = drapeau à damier : plus d'arrêt
             return
         if p.laps_until_box <= 1:
-            self.say("stint:box", L(f"Box, box ce tour ! On met {self._pit_service(p)}.", f"Box, box this lap! {self._pit_service(p)}.", f"Box, box, bu tur! {self._pit_service(p)}."), urgent=True, elapsed=et)
+            sv = self._pit_service(p)
+            self.say("stint:box", pick("box", [
+                (f"Box, box ce tour ! On met {sv}.", f"Box, box this lap! {sv}."),
+                (f"Tu rentres à la fin de ce tour, box box ! On met {sv}.", f"Pit at the end of this lap, box box! {sv}."),
+                (f"Box box box ! L'équipe est prête : {sv}.", f"Box box box! The crew is ready: {sv}."),
+                (f"Ce tour, c'est le bon : box, box ! Au programme, {sv}.", f"This is the lap: box, box! On the list, {sv}."),
+                (f"Box cette fois ! Attention à la limite de vitesse dans la voie des stands. On met {sv}.",
+                 f"Box this time! Watch the pit speed limit. {sv}.")]), urgent=True, elapsed=et)
         elif p.laps_until_box <= 3:
-            self.say("stint:box3", L(f"Arrêt dans {p.laps_until_box} tours. Prévu : {self._pit_service(p)}.",
-                                     f"Pit stop in {p.laps_until_box} laps. Plan: {self._pit_service(p)}.",
-                                     f"{p.laps_until_box} tur sonra pit stop. Plan: {self._pit_service(p)}."), elapsed=et)
+            n, sv = p.laps_until_box, self._pit_service(p)
+            self.say("stint:box3", pick("box3", [
+                (f"Arrêt dans {n} tours. Prévu : {sv}.", f"Pit stop in {n} laps. Plan: {sv}."),
+                (f"On s'arrête dans {n} tours. L'équipe prépare {sv}.", f"We stop in {n} laps. The crew is getting {sv} ready."),
+                (f"Encore {n} tours et on rentre. Au menu : {sv}.", f"{n} more laps and we pit. On the menu: {sv}."),
+                (f"Prépare-toi, box dans {n} tours. On met {sv}.", f"Get ready, box in {n} laps. {sv}.")]), elapsed=et)
         if not ("stint:plan" in self._said):
-            lim = L("l'énergie", "energy", "enerji") if p.limited_by == "énergie" else L("l'essence", "fuel", "yakıt")
-            self.say("stint:plan",
-                     L(f"Conso {p.fuel_per_lap:.1f} litres par tour. Autonomie {p.range_laps:.1f} tours, c'est {lim} qui limite. "
-                       f"Il faudra {p.stops_needed} arrêt{'s' if p.stops_needed > 1 else ''}.",
-                       f"Using {p.fuel_per_lap:.1f} litres a lap. Range {p.range_laps:.1f} laps, {lim} is the limit. "
-                       f"We need {p.stops_needed} stop{'s' if p.stops_needed > 1 else ''}.",
-                       f"Tur başına {p.fuel_per_lap:.1f} litre harcıyorsun. Menzil {p.range_laps:.1f} tur, sınırlayan {lim}. " f"{p.stops_needed} pit stop gerekiyor."),
+            lim = L("l'énergie", "energy") if p.limited_by == "énergie" else L("l'essence", "fuel")
+            c, r, k = dec(f"{p.fuel_per_lap:.1f}"), dec(f"{p.range_laps:.1f}"), p.stops_needed
+            st_fr, st_en = f"{k} arrêt{'s' if k > 1 else ''}", f"{k} stop{'s' if k > 1 else ''}"
+            self.say("stint:plan", pick("plan", [
+                (f"Conso {c} litres par tour. Autonomie {r} tours, c'est {lim} qui limite. Il faudra {st_fr}.",
+                 f"Using {c} litres a lap. Range {r} laps, {lim} is the limit. We need {st_en}."),
+                (f"Point stratégie : tu consommes {c} litres au tour, ça fait {r} tours d'autonomie. On part sur {st_fr}, c'est {lim} qui décide.",
+                 f"Strategy update: {c} litres a lap, that's {r} laps of range. We're on {st_en}, {lim} decides."),
+                (f"Le plan : {st_fr}. Tu tiens {r} tours avec ce que tu as, à {c} litres par tour. C'est {lim} qui limite.",
+                 f"The plan: {st_en}. You can do {r} laps on what you've got, at {c} litres a lap. {lim} is the limit.")]),
                      elapsed=et)
 
     def _weather(self, s: Snapshot, p: Plan) -> None:
@@ -299,38 +378,53 @@ class Engineer:
         wet = s.wetness > 0.35 or s.raining > 0.3
         dry = s.wetness < 0.12 and s.raining < 0.05
         if s.raining > 0.1 and not self._was_wet:
-            self.say(None, L("Il commence à pleuvoir, attention à l'adhérence.", "It's starting to rain, watch the grip.", "Yağmur başlıyor, yol tutuşa dikkat."), elapsed=et)
+            self.say(None, pick("rain", [
+                ("Il commence à pleuvoir, attention à l'adhérence.", "It's starting to rain, watch the grip."),
+                ("Quelques gouttes sur le circuit, sois doux sur les gaz.", "Some drops on track, be gentle on the throttle."),
+                ("La pluie arrive. Freine un peu plus tôt et méfie-toi des vibreurs.", "Rain's coming. Brake a bit earlier and watch the kerbs."),
+                ("Ça commence à mouiller, garde de la marge.", "It's getting wet out there, keep some margin.")]), elapsed=et)
             self._was_wet = True
         if dry:
             self._was_wet = False
         running = s.game_phase == 5 and not s.in_pits and s.laps_done >= 1
         if not running:
-            p.weather = L(f"Pluie {s.raining * 100:.0f} %", f"Rain {s.raining * 100:.0f} %", f"Yağmur %{s.raining * 100:.0f}") if s.raining > 0.05 else L("Sec", "Dry", "Kuru")
+            p.weather = L(f"Pluie {s.raining * 100:.0f} %", f"Rain {s.raining * 100:.0f} %") if s.raining > 0.05 else L("Sec", "Dry")
             return
         if wet and not s.wet_tyres:
             p.tyre_compound = "pluie"
-            p.weather = L("Piste mouillée — pneus pluie conseillés", "Wet track — wets recommended", "Islak pist — yağmur lastiği önerilir")
-            self.say("stint:wets", L("La piste est bien mouillée, on passe en pneus pluie au prochain arrêt.",
-                                     "Track's properly wet, we go to wets at the next stop.",
-                                     "Pist iyice ıslandı, bir sonraki pit stopta yağmur lastiğine geçiyoruz."), elapsed=et)
+            p.weather = L("Piste mouillée — pneus pluie conseillés", "Wet track — wets recommended")
+            self.say("stint:wets", pick("wets", [
+                ("La piste est bien mouillée, on passe en pneus pluie au prochain arrêt.", "Track's properly wet, we go to wets at the next stop."),
+                ("Ça devient trop mouillé pour les slicks. Pneus pluie au prochain arrêt.", "Too wet for slicks now. Wets at the next stop."),
+                ("On change de plan : pneus pluie au prochain passage au stand.", "Change of plan: wets at the next stop.")]), elapsed=et)
         elif dry and s.wet_tyres:
             p.tyre_compound = "slicks"
-            p.weather = L("Piste sèche — repasser en slicks", "Drying track — back to slicks", "Kuruyan pist — slick lastiğe dönüş")
-            self.say("stint:slicks", L("La piste sèche, on repasse en slicks au prochain arrêt.",
-                                       "Track is drying, back to slicks at the next stop.",
-                                       "Pist kuruyor, bir sonraki pit stopta slick lastiğe dönüyoruz."), elapsed=et)
+            p.weather = L("Piste sèche — repasser en slicks", "Drying track — back to slicks")
+            self.say("stint:slicks", pick("slicks", [
+                ("La piste sèche, on repasse en slicks au prochain arrêt.", "Track is drying, back to slicks at the next stop."),
+                ("Une trajectoire sèche apparaît. Slicks au prochain arrêt.", "A dry line is coming. Slicks at the next stop."),
+                ("Ça sèche bien. On remet les slicks au prochain passage.", "It's drying nicely. Slicks back on at the next stop.")]), elapsed=et)
         elif s.raining > 0.05:
             p.weather = L(f"Pluie {s.raining * 100:.0f} %, piste humide à {s.wetness * 100:.0f} %",
-                          f"Rain {s.raining * 100:.0f} %, track {s.wetness * 100:.0f} % wet",
-                          f"Yağmur %{s.raining * 100:.0f}, pist %{s.wetness * 100:.0f} ıslak")
+                          f"Rain {s.raining * 100:.0f} %, track {s.wetness * 100:.0f} % wet")
         else:
-            p.weather = L("Sec", "Dry", "Kuru")
+            p.weather = L("Sec", "Dry")
 
     def _flags(self, s: Snapshot) -> None:
         if s.yellow and not self._was_yellow:
-            self.say(None, L("Neutralisation ! Drapeau jaune, ralentis.", "Full course yellow! Slow down.", "Tüm pistte sarı bayrak! Yavaşla."), urgent=True, elapsed=s.elapsed)
+            self.say(None, pick("yellow", [
+                ("Drapeau jaune ! Ralentis.", "Full course yellow! Slow down."),
+                ("Drapeau jaune sur tout le circuit, on ralentit !", "Full course yellow, slow it down!"),
+                ("Drapeau jaune ! Pas de dépassement, on lève le pied.", "Full course yellow! No overtaking, ease off.")]), urgent=True, elapsed=s.elapsed)
         if not s.yellow and self._was_yellow:
-            self.say(None, L("Fin de neutralisation, la course reprend.", "Yellow's over, we're racing again.", "Sarı bayrak bitti, yarış devam ediyor."), elapsed=s.elapsed)
+            self.say(None, pick("green", [
+                ("Fin du drapeau jaune, la course reprend.", "Yellow's over, we're racing again."),
+                ("Vert, vert, vert ! On repart à l'attaque.", "Green, green, green! Back to racing."),
+                ("C'est reparti, la piste est libre. Remets les pneus en température.", "We're back on, track is clear. Get the heat back in the tyres.")]), elapsed=s.elapsed)
         self._was_yellow = s.yellow
         if s.done:
-            self.say("once:finish", L("Drapeau à damier ! Bien joué.", "Chequered flag! Well done.", "Damalı bayrak! Tebrikler."), elapsed=s.elapsed)
+            self.say("once:finish", pick("finish", [
+                ("Drapeau à damier ! Bien joué.", "Chequered flag! Well done."),
+                ("Et c'est le drapeau à damier ! Superbe course, merci pour le boulot.", "And that's the chequered flag! Great race, thanks for the work."),
+                ("Damier ! Course terminée, bravo. Tour de décélération tranquille.", "Chequered flag! Race done, well driven. Easy on the cool-down lap."),
+                ("C'est fini ! Beau travail, toute l'équipe est contente.", "That's it! Great job, the whole team is happy.")]), elapsed=s.elapsed)

@@ -40,7 +40,9 @@ from behavior import Behavior
 from setups import Workshop
 from incidents import Incidents
 from lmu_probe import Probe
-from alerts import Spotter, Traffic, GapTrend, TrackLimits, Damage, Weather, WarmUp, CarInfo, Places, Morale, car_label, set_encourage
+import phrases
+import lmukeys
+from alerts import Spotter, Traffic, GapTrend, TrackLimits, Damage, Weather, WarmUp, CarInfo, Places, Morale, car_label, set_encourage, PitLane
 import debrief
 from pitmenu import PitCrew
 from radio import save_config
@@ -53,15 +55,14 @@ PORT = 8765
 
 
 def system_lang() -> str:
-    """Premier lancement : français ou turc si Windows est dans cette langue, sinon anglais."""
+    """Premier lancement : français si Windows est en français, sinon anglais."""
     try:
         if sys.platform == "win32":
             import ctypes
             lid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
-            return {0x0C: "fr", 0x1F: "tr"}.get(lid & 0x3FF, "en")
+            return "fr" if (lid & 0x3FF) == 0x0C else "en"
         import locale
-        loc = (locale.getlocale()[0] or "").lower()[:2]
-        return loc if loc in ("fr", "tr") else "en"
+        return "fr" if (locale.getlocale()[0] or "").lower().startswith("fr") else "en"
     except Exception:
         return "fr"
 
@@ -92,14 +93,14 @@ class State:
         v = self.voice
         v.enabled = not v.enabled
         if v.enabled:
-            v.say(L("Radio active.", "Radio on.", "Telsiz açık."), urgent=True)
+            v.say(L("Radio active.", "Radio on."), urgent=True)
         print(f"  Radio : {'activée' if v.enabled else 'coupée'}")
 
     def toggle_quiet(self) -> None:
         v = self.voice
         v.quiet = not v.quiet
-        v.say(L("Mode silence : je ne te dis plus que l'urgent.", "Quiet mode: urgent calls only.", "Sessiz mod: yalnızca acil çağrılar.") if v.quiet
-              else L("Fin du silence, je te redonne toutes les infos.", "Quiet mode off, back to full info.", "Sessiz mod kapalı, tüm bilgilere dönüyorum."),
+        v.say(L("Mode silence : je ne te dis plus que l'urgent.", "Quiet mode: urgent calls only.") if v.quiet
+              else L("Fin du silence, je te redonne toutes les infos.", "Quiet mode off, back to full info."),
               urgent=True)
 
     def toggle_spotter(self) -> None:
@@ -108,7 +109,7 @@ class State:
             sp.enabled = not sp.enabled
             self.radio.cfg["spotter"] = sp.enabled
             save_config(self.radio.cfg)
-            self.voice.say(L("Spotter activé.", "Spotter on.", "Spotter açık.") if sp.enabled else L("Spotter coupé.", "Spotter off.", "Spotter kapalı."),
+            self.voice.say(L("Spotter activé.", "Spotter on.") if sp.enabled else L("Spotter coupé.", "Spotter off."),
                            urgent=True)
 
     def on_shortcut(self, name: str) -> None:
@@ -116,7 +117,7 @@ class State:
 
     def on_question(self, text: str) -> None:
         from strategy import Plan
-        reply = answer(text, self.snap, self.plan or Plan())
+        reply = phrases.dress(answer(text, self.snap, self.plan or Plan()), answer=True)
         if self.eng is not None:
             self.eng.radio.appendleft({"t": self.snap.elapsed, "text": f"Toi : {text}", "urgent": False, "me": True})
             self.eng.radio.appendleft({"t": self.snap.elapsed, "text": reply, "urgent": False})
@@ -130,8 +131,8 @@ def make_source(demo: bool):
     if sys.platform != "win32":
         print("La lecture en direct de LMU ne fonctionne que sous Windows. Lance avec --demo pour tester.")
         sys.exit(1)
-    from telemetry import LMUSource
-    return LMUSource()
+    from telemetry import AutoSource
+    return AutoSource()     # Le Mans Ultimate ou Assetto Corsa EVO, selon le jeu lancé
 
 
 def loop(state: State, demo: bool) -> None:
@@ -152,8 +153,10 @@ def loop(state: State, demo: bool) -> None:
     spotter.enabled = state.radio.cfg.get("spotter", True)
     state.spotter = spotter
     traffic, trend, limits, damage = Traffic(beh), GapTrend(), TrackLimits(beh), Damage()
+    pitlane = PitLane()
     warmup, carinfo, places, morale = WarmUp(), CarInfo(), Places(), Morale()
     set_encourage(state.radio.cfg.get("encourage", "normal"))
+    phrases.set_tone(state.radio.cfg.get("tone", "radio"))
     weather = Weather(demo)
     recorder = debrief.Recorder()
     session_end = {"key": None, "prompt": 0}
@@ -170,13 +173,79 @@ def loop(state: State, demo: bool) -> None:
         for o in (state.snap, state.plan):
             if o is not None:
                 o.repair, o.no_repair, o.repair_all = want, not want, want and full
-        # menu des stands déjà réglé pour cet arrêt : on le refait tout de suite
-        if crew.done_for == state.snap.pit_stops and state.snap.on_track and not state.snap.in_pits:
-            crew.prepare(state.snap, state.plan, asked=True)
-            return True
-        return False
+        return apply_now()
 
     questions.REPAIR_SET = set_repair
+
+    def setup_summary(sn) -> str | None:
+        """Fin de session : on annonce exactement ce que l'atelier propose (pas des conseils qu'il ne peut pas appliquer)."""
+        try:
+            ws, tr = state.workshop, sn.track
+            if not ws.state(tr).get("current"):
+                return None
+            prop = ws.propose(tr, state.beh.issues, state.beh.tyre_findings, state.beh.live_controls(tr),
+                              state.fuel.suggest(tr), state.beh.brake_peaks)
+        except Exception:
+            return None
+        if prop.get("error"):
+            return None
+        bal = [c for c in prop["changes"] if not c.get("fuel") and not c.get("live")]
+        if bal:
+            items = [i18n.L(f"{c['label']} de {c['from_disp']} à {c['to_disp']}, pour {c['why']}",
+                       f"{c['label']} from {c['from_disp']} to {c['to_disp']}, for {c['why']}") for c in bal[:3]]
+            return (i18n.L("Pour le setup, je te propose : ", "For the setup, I suggest: ") + " ; ".join(items)
+                    + i18n.L(". C'est coché dans l'atelier setup : clique sur Créer, puis recharge le setup au garage.",
+                        ". It's ticked in the setup workshop: click Create, then reload the setup in the garage."))
+        if state.beh.issues:
+            return i18n.L("J'ai noté des choses à améliorer, mais les réglages qui les corrigent sont déjà au bout de leur plage sur ce setup. "
+                     "Rien de nouveau à changer pour l'instant.",
+                     "I noted things to improve, but the settings that fix them are already at the end of their range on this setup. "
+                     "Nothing new to change for now.")
+        return None
+
+    def apply_now() -> bool:
+        """Ordre du pilote pour le prochain arrêt : on règle le menu des stands tout de suite (sans attendre l'approche
+        de l'arrêt), sans marquer l'arrêt comme préparé : la préparation automatique pourra encore ajuster l'essence."""
+        sn = state.snap
+        if sn is None or not sn.on_track or sn.in_pits or crew.mode == "off" or crew.busy:
+            return False
+        crew.prepare(sn, state.plan, asked=True, mark_done=crew.done_for == sn.pit_stops)
+        return True
+
+    def set_no_fuel() -> bool:
+        """Le pilote dit « pas d'essence » / « sans ravitaillement » : valable pour le prochain arrêt."""
+        crew.no_fuel_for = state.snap.pit_stops if state.snap is not None else None
+        return apply_now()
+
+    questions.FUEL_SET = set_no_fuel
+
+    def set_tyres(wheels: tuple) -> bool:
+        """Le pilote dit « change juste les deux avant » / « garde les pneus » : valable pour le prochain arrêt."""
+        order = (state.snap.pit_stops, tuple(wheels)) if state.snap is not None else None
+        crew.tyres_for = eng.tyre_order = order
+        return apply_now()
+
+    questions.TYRES_SET = set_tyres
+
+    def cancel_orders(what: str = "tout") -> bool:
+        """Le pilote dit « annule » : on oublie ses ordres pour le prochain arrêt, Apex reprend son propre plan."""
+        if what in ("tout", "pneus"):
+            crew.tyres_for = eng.tyre_order = None
+        if what in ("tout", "essence"):
+            crew.no_fuel_for = None
+        if what == "tout":
+            damage.choice, damage.choice_all = None, True
+            if state.snap is not None:
+                damage._apply(state.snap)
+                if state.plan is not None:
+                    state.plan.repair, state.plan.no_repair, state.plan.repair_all = state.snap.repair, state.snap.no_repair, state.snap.repair_all
+        return apply_now()
+
+    questions.CANCEL_SET = cancel_orders
+    questions.RACE_FUEL = lambda: state.fuel.brief(state.snap) if state.snap else None
+    questions.BRIEFING = lambda: state.fuel.briefing(state.snap) if state.snap else None
+    state.fuel.weather = lambda s: questions._forecast_text(Weather.LAST.forecast if Weather.LAST else [], 0.0,
+                                                            s.time_left, i18n.L("Météo", "Weather"))
 
     def setup_sync():
         """Toutes les 15 s : quel setup est chargé dans LMU ? (sélection automatique dans l'atelier)"""
@@ -205,12 +274,18 @@ def loop(state: State, demo: bool) -> None:
         if k in warned_setup:
             return
         warned_setup.add(k)
+        if {m["setup"], m["car"]} <= {"LMP2", "LMP2_ELMS"}:
+            say(None, i18n.L(
+                f"Ton setup {m['file'][:-4]} est fait pour la {car_label(m['setup'])}, et tu es en {car_label(m['car'], sn.car)}. "
+                "Pas de souci : c'est la même voiture, je convertirai la copie APEX pour ta version.",
+                f"Your setup {m['file'][:-4]} is made for the {car_label(m['setup'])}, and you're in the {car_label(m['car'], sn.car)}. "
+                "No problem: it's the same car, I'll convert the APEX copy for your version."), urgent=False)
+            return
         say(None, i18n.L(
             f"Attention, ton setup {m['file'][:-4]} a été fait pour la {car_label(m['setup'])}, "
             f"mais tu es en {car_label(m['car'], sn.car)}. Charge plutôt un setup fait pour cette voiture.",
             f"Careful, your setup {m['file'][:-4]} was made for the {car_label(m['setup'])}, "
-            f"but you're in the {car_label(m['car'], sn.car)}. Better load a setup made for this car.",
-            f"Dikkat, {m['file'][:-4]} adlı setup'ın {car_label(m['setup'])} için hazırlanmış, " f"ama sen {car_label(m['car'], sn.car)} kullanıyorsun. Bu araç için hazırlanmış bir setup yüklesen iyi olur."), urgent=False)
+            f"but you're in the {car_label(m['car'], sn.car)}. Better load a setup made for this car."), urgent=False)
 
     threading.Thread(target=setup_sync, daemon=True).start()
     inc = Incidents(beh)
@@ -221,16 +296,37 @@ def loop(state: State, demo: bool) -> None:
         state.workshop = Workshop({**state.radio.cfg, "setups_dir": str(demo_dir), "setup_folder_for": {}})
     else:
         state.workshop = Workshop(state.radio.cfg)
+        # dernière voiture connue : l'atelier montre le bon historique (ELMS / WEC) même jeu fermé
+        state.workshop.car_class = state.radio.cfg.get("last_car_class", "")
+        state.workshop.car = state.radio.cfg.get("last_car", "")
     state.workshop.scan(force=True)
     print(f"  Setups LMU : {state.workshop.dir} ({'trouvé' if state.workshop.ok() else 'introuvable'})")
+    if state.workshop.ok():   # touches LMU du joueur, pour les commandes voiture du Stream Deck
+        try:
+            lmukeys.load(Path(state.workshop.dir).parent.parent)
+        except Exception as e:
+            print(f"  Touches LMU : lecture impossible ({e.__class__.__name__})")
     last_lap_seen = None
 
     def fast_loop():
         """Lecture rapide (50 fois/s) de la dynamique pour l'analyse du comportement."""
         k = 0
+        n_ok, t_rate = 0, time.monotonic()
         while True:
             try:
-                beh.feed(source.fast_sample())
+                m = source.fast_sample()
+                if m:
+                    n_ok += 1
+                if time.monotonic() - t_rate >= 60:
+                    if n_ok:   # diagnostic dans le journal : ~50/s attendu (moins = PC trop chargé)
+                        print(f"  Lecture rapide : {n_ok / (time.monotonic() - t_rate):.0f}/s")
+                    sn = state.snap
+                    if sn.on_track and not sn.in_pits:   # pour vérifier les températures pneus face au jeu
+                        r = lambda v: "/".join(f"{x:.0f}" for x in v)
+                        print(f"  Pneus °C (AVG/AVD/ARG/ARD) surface {r(sn.tyre_surface_temp)} · couche {r(sn.tyre_inner_temp)}"
+                              f" · carcasse {r(sn.tyre_carcass_temp)} · idéal {sn.tyre_opt:.0f}")
+                    n_ok, t_rate = 0, time.monotonic()
+                beh.feed(m)
                 k += 1
                 if k % 2 == 0:
                     spotter.feed(source.spot_sample())
@@ -250,43 +346,50 @@ def loop(state: State, demo: bool) -> None:
             spotter.session = snap.session
             inc.update(snap)
             traffic.update(snap, plan, say)
+            pitlane.update(snap, say)
             trend.update(snap, say)
             limits.update(snap, say)
             warmup.update(snap, say)
             places.update(snap, say)
             morale.update(snap, say)
             carinfo.update(snap, say)
-            if state.workshop:
+            lmu = getattr(snap, "game", "lmu") == "lmu"   # atelier setup : fichiers LMU seulement
+            if state.workshop and lmu and snap.car_class:   # jeu fermé : on garde la dernière voiture (historique ELMS/WEC)
                 state.workshop.car_class, state.workshop.car = snap.car_class, snap.car
+                if state.radio.cfg.get("last_car_class") != snap.car_class or state.radio.cfg.get("last_car") != snap.car:
+                    state.radio.cfg["last_car_class"], state.radio.cfg["last_car"] = snap.car_class, snap.car
+                    save_config(state.radio.cfg)
             weather.update(snap, say)
             crew.update(snap, plan)
             pen.update(snap, say)
             under.update(snap, plan, say)
             pace.update(snap, eng, say)
-            state.fuel.update(snap, plan, eng)
+            state.fuel.update(snap, plan, eng, say)
             # fin de session (drapeau à damier) : rappel des réglages garage + ouverture de l'atelier
             key = (snap.track, snap.session_code)
             if snap.on_track and snap.done and session_end["key"] != key and snap.laps_done >= 3:
                 session_end["key"] = key
-                msg = beh.end_of_session()
+                msg = (setup_summary(snap) if lmu else None) or beh.end_of_session()
                 if msg:
                     say(None, msg)
                     session_end["prompt"] += 1
-            recorder.update(snap, lt, beh, eng, state.workshop.state(snap.track).get("label") if snap.track else None)
+            recorder.update(snap, lt, beh, eng, state.workshop.state(snap.track).get("label") if snap.track and lmu else None)
             if probe:
                 probe.update(snap)
             state.snap, state.plan = snap, plan
             if snap.track:
                 state.last_track = snap.track
-            if snap.session == "qualif":
+            if snap.session == "qualif" and lmu:
                 state.workshop.set_mode("Qualif")
-            elif snap.session == "course":
+            elif snap.session == "course" and lmu:
                 state.workshop.set_mode("Course")
             L = lt.last
             if L and L.get("lap") != last_lap_seen:
                 last_lap_seen = L.get("lap")
-                if L.get("valid"):
-                    state.workshop.record_lap(snap.track, L["lap"], beh.issues)
+                if L.get("valid") and lmu:
+                    rv = state.workshop.record_lap(snap.track, L["lap"], beh.issues)
+                    if rv:
+                        say(None, rv)
             if demo and isinstance(source, DemoSource) and plan.laps_until_box is not None \
                     and plan.laps_until_box <= 1 and snap.lap_frac > 0.6 and not snap.in_pits:
                 source.request_pit(plan.fuel_to_add or 0, plan.energy_target, bool(plan.change_tyres or plan.tyre_compound))
@@ -297,7 +400,12 @@ def loop(state: State, demo: bool) -> None:
                 "radio": list(eng.radio),
                 "accent": state.radio.cfg.get("accent", "bleu"),
                 "encourage": state.radio.cfg.get("encourage", "normal"),
+                "tone": state.radio.cfg.get("tone", "radio"),
+                "ptt_mode": state.radio.cfg.get("ptt_mode", "hold"),
+                "asr": state.radio.cfg.get("asr", "fast"), "asr_loading": bool(getattr(state.radio, "asr_loading", False)),
+                "lmu_mode": state.radio.cfg.get("lmu_mode", "ask"),
                 "autolaunch_lmu": bool(state.radio.cfg.get("autolaunch_lmu")),
+                "game": state.radio.cfg.get("game", "lmu"),
                 "voice": {"on": state.voice.enabled, "engine": state.voice.engine, "volume": state.voice.volume,
                           "quiet": state.voice.quiet, "choice": voices.current_id(), "list": voices.catalog(),
                           "name": voices.engineer_name(),
@@ -305,6 +413,7 @@ def loop(state: State, demo: bool) -> None:
                 "penalty": pen.ui(snap),
                 "phone": PHONE_URL,
                 "lang": i18n.LANG,
+                "langs": i18n.available(),
                 "update": UPD.ui(),
                 "ptt": state.radio.info(),
                 "times": lt.ui(snap),
@@ -382,8 +491,9 @@ def make_handler(state: State):
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path.startswith("/api/mics") or self.path.startswith("/api/map"):
-                data = state.radio.mics() if self.path.startswith("/api/mics") else {**state.map.info(), "points": state.map.points()}
+            if self.path.startswith("/api/mics") or self.path.startswith("/api/map") or self.path.startswith("/api/traductions"):
+                data = state.radio.mics() if self.path.startswith("/api/mics") else i18n.catalog() \
+                    if self.path.startswith("/api/traductions") else {**state.map.info(), "points": state.map.points()}
                 body, ctype = json.dumps(data).encode(), "application/json"
                 self.send_response(200)
                 self.send_header("Content-Type", ctype)
@@ -417,7 +527,7 @@ def make_handler(state: State):
                 else:
                     tr = state.track()
                     fuel = state.fuel.suggest(tr)
-                    data = {**ws.propose(tr, beh.issues, beh.tyre_findings, beh.live_controls(tr), fuel),
+                    data = {**ws.propose(tr, beh.issues, beh.tyre_findings, beh.live_controls(tr), fuel, beh.brake_peaks),
                             "folders": ws.folders(), "analysis_laps": beh.laps_seen, "fuel": fuel}
                 body = json.dumps(data, default=lambda o: None).encode()
                 self.send_response(200)
@@ -426,7 +536,10 @@ def make_handler(state: State):
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if self.path.startswith("/api/state"):
+            if self.path.startswith("/api/sd"):
+                # état résumé pour le plugin Stream Deck (léger, interrogé chaque seconde)
+                body, ctype = json.dumps(sd_state(state), default=lambda o: None).encode(), "application/json"
+            elif self.path.startswith("/api/state"):
                 with state.lock:
                     body = state.payload
                 ctype = "application/json"
@@ -451,6 +564,11 @@ def make_handler(state: State):
             v = state.voice
             if self.path == "/api/voice/toggle":
                 state.toggle_voice()
+            elif self.path in ("/api/ptt/down", "/api/ptt/up"):
+                state.radio.ext_ptt(self.path.endswith("down"))
+            elif self.path == "/api/voice/repeat":
+                last = getattr(v, "last_text", "")
+                v.say(last or L("Rien à répéter pour l'instant.", "Nothing to repeat yet."), urgent=True)
             elif self.path == "/api/lang":
                 n = int(self.headers.get("Content-Length") or 0)
                 lang = json.loads(self.rfile.read(n) or b"{}").get("lang", "fr")
@@ -458,7 +576,7 @@ def make_handler(state: State):
                 state.radio.cfg["lang"] = i18n.LANG
                 save_config(state.radio.cfg)
                 v.flush()
-                v.say(L("Radio en français.", "Radio in English.", "Telsiz artık Türkçe."))
+                v.say(L("Radio en français.", "Radio in English."))
             elif self.path == "/api/voice/quiet":
                 state.toggle_quiet()
             elif self.path == "/api/setup/race":
@@ -493,16 +611,42 @@ def make_handler(state: State):
                 v.volume = max(0.6, min(1.6, vol))
                 state.radio.cfg["volume"] = v.volume
                 save_config(state.radio.cfg)
-                v.say(L("Radio check, niveau du son.", "Radio check, volume level.", "Telsiz kontrol, ses düzeyi."))
+                v.say(L("Radio check, niveau du son.", "Radio check, volume level."))
             elif self.path == "/api/ptt/learn":
                 n = int(self.headers.get("Content-Length") or 0)
                 target = (json.loads(self.rfile.read(n) or b"{}") if n else {}).get("target", "ptt")
                 state.radio.start_learning(target)
+            elif self.path in ("/api/lmu/key", "/api/lmu/chat"):
+                n = int(self.headers.get("Content-Length") or 0)
+                body = json.loads(self.rfile.read(n) or b"{}") if n else {}
+                ok = lmukeys.press(str(body.get("cmd", ""))) if self.path.endswith("key") else lmukeys.chat(str(body.get("text", "")))
+                if not ok:
+                    self.send_response(409)
+                    self.end_headers()
+                    return
             elif self.path == "/api/lmu/launch":
-                launch_lmu()
+                launch_lmu(state.radio.cfg.get("lmu_mode", "ask"), state.radio.cfg.get("game", "lmu"))
+            elif self.path == "/api/game":
+                n = int(self.headers.get("Content-Length") or 0)
+                g = json.loads(self.rfile.read(n) or b"{}").get("game", "lmu")
+                state.radio.cfg["game"] = g if g in GAME_NAMES else "lmu"
+                save_config(state.radio.cfg)
+            elif self.path == "/api/lmu/mode":
+                n = int(self.headers.get("Content-Length") or 0)
+                m = json.loads(self.rfile.read(n) or b"{}").get("mode", "ask")
+                state.radio.cfg["lmu_mode"] = m if m in ("ask", "normal", "vr", "openxr") else "ask"
+                save_config(state.radio.cfg)
             elif self.path == "/api/lmu/autolaunch":
                 n = int(self.headers.get("Content-Length") or 0)
                 state.radio.cfg["autolaunch_lmu"] = bool(json.loads(self.rfile.read(n) or b"{}").get("on"))
+                save_config(state.radio.cfg)
+            elif self.path == "/api/asr":
+                n = int(self.headers.get("Content-Length") or 0)
+                state.radio.set_asr(json.loads(self.rfile.read(n) or b"{}").get("mode", "fast"))
+            elif self.path == "/api/pttmode":
+                n = int(self.headers.get("Content-Length") or 0)
+                m = json.loads(self.rfile.read(n) or b"{}").get("mode", "hold")
+                state.radio.cfg["ptt_mode"] = "toggle" if m == "toggle" else "hold"
                 save_config(state.radio.cfg)
             elif self.path == "/api/encourage":
                 n = int(self.headers.get("Content-Length") or 0)
@@ -511,6 +655,13 @@ def make_handler(state: State):
                     state.radio.cfg["encourage"] = lv
                     save_config(state.radio.cfg)
                     set_encourage(lv)
+            elif self.path == "/api/tone":
+                n = int(self.headers.get("Content-Length") or 0)
+                tn = json.loads(self.rfile.read(n) or b"{}").get("tone", "radio")
+                if tn in phrases.TONES:
+                    state.radio.cfg["tone"] = tn
+                    save_config(state.radio.cfg)
+                    phrases.set_tone(tn)
             elif self.path in ("/api/setup/dir", "/api/setup/pickdir"):
                 n = int(self.headers.get("Content-Length") or 0)
                 want = (json.loads(self.rfile.read(n) or b"{}").get("dir") or "").strip().strip('"')
@@ -543,8 +694,7 @@ def make_handler(state: State):
                     if not out.get("error"):
                         state.beh.reset_analysis()
                         state.eng.say(None, L(f"Setup remis en version {out['version'][1:]}. Recharge-le au garage.",
-                                              f"Setup restored to version {out['version'][1:]}. Reload it in the garage.",
-                                              f"Setup {out['version'][1:]}. sürüme döndürüldü. Garajdan yeniden yükle."), elapsed=state.snap.elapsed)
+                                              f"Setup restored to version {out['version'][1:]}. Reload it in the garage."), elapsed=state.snap.elapsed)
                 elif self.path.endswith("select"):
                     prev = ws.state(tr)
                     ws.select(tr, req.get("folder"), req.get("file"))
@@ -557,7 +707,7 @@ def make_handler(state: State):
                     out = {"error": None}
                 else:
                     prop = ws.propose(tr, state.beh.issues, state.beh.tyre_findings, state.beh.live_controls(tr),
-                                      state.fuel.suggest(tr))
+                                      state.fuel.suggest(tr), state.beh.brake_peaks)
                     keep = set(req.get("keys") or [])
                     chosen = [c for c in prop["changes"] if f"{c['section']}|{c['key']}" in keep]
                     out = ws.create(tr, chosen)
@@ -565,8 +715,7 @@ def make_handler(state: State):
                         state.beh.reset_analysis()
                         state.eng.say(None, L(f"Setup {ws.mode.lower()} mis à jour, version {out['version'][1:]}. Recharge-le au garage, je refais l'analyse.",
                                               f"{'Qualifying' if ws.mode == 'Qualif' else 'Race'} setup updated, version {out['version'][1:]}. "
-                                              "Reload it in the garage, I'll redo the analysis.",
-                                              f"{'Sıralama' if ws.mode == 'Qualif' else 'Yarış'} setup'ı güncellendi, {out['version'][1:]}. sürüm. " "Garajdan yeniden yükle, analizi baştan yapacağım."),
+                                              "Reload it in the garage, I'll redo the analysis."),
                                       elapsed=state.snap.elapsed)
                 body = json.dumps(out).encode()
                 self.send_response(200)
@@ -594,10 +743,9 @@ def make_handler(state: State):
                         v.say(voices.L_ready(name), urgent=True)
                     else:   # l'ancienne voix prévient ; la nouvelle se présentera une fois téléchargée
                         v.say(L(f"Je télécharge la voix de {name}, {'elle' if voices.engineer_female() else 'il'} prend la radio dans une minute.",
-                                f"Downloading {name}'s voice, it'll take over the radio in a minute.",
-                                f"{name} sesi indiriliyor, bir dakika içinde telsizi devralacak."), urgent=True)
+                                f"Downloading {name}'s voice, it'll take over the radio in a minute."), urgent=True)
             elif self.path == "/api/voice/test":
-                v.say(L("Radio check. Tu m'entends bien ? On est prêts pour la course.", "Radio check. Do you copy? We're ready to race.", "Telsiz kontrol. Beni duyuyor musun? Yarışa hazırız."))
+                v.say(L("Radio check. Tu m'entends bien ? On est prêts pour la course.", "Radio check. Do you copy? We're ready to race."))
             else:
                 self.send_error(404)
                 return
@@ -675,7 +823,6 @@ def ensure_packages() -> None:
     needed = {"piper": "piper-tts", "faster_whisper": "faster-whisper", "sounddevice": "sounddevice", "pygame": "pygame-ce"}
     if sys.platform == "win32":
         needed.update({"pystray": "pystray", "PIL": "Pillow", "webview": "pywebview"})
-    needed["edge_tts"] = "edge-tts"
     missing = [pkg for mod, pkg in needed.items() if importlib.util.find_spec(mod) is None]
     if not missing:
         return
@@ -708,6 +855,8 @@ class _Tee:
 
 
 LMU_STEAM_ID = 2399420
+ACEVO_STEAM_ID = 3058630   # Assetto Corsa EVO
+GAME_NAMES = {"lmu": "Le Mans Ultimate", "acevo": "Assetto Corsa EVO"}
 
 
 def _steam_exe() -> str | None:
@@ -760,20 +909,51 @@ def set_setups_dir(state, raw: str) -> dict:
             except Exception:
                 pass
             return {"ok": True, "dir": str(c)}
-    return {"ok": False, "error": i18n.L("Ce dossier ne contient pas les setups de LMU.", "This folder doesn't contain LMU setups.", "Bu klasörde LMU setup'ı yok.")}
+    return {"ok": False, "error": i18n.L("Ce dossier ne contient pas les setups de LMU.", "This folder doesn't contain LMU setups.")}
 
 
-def launch_lmu() -> bool:
-    """Lance Le Mans Ultimate par Steam : steam.exe -applaunch (pas de fenêtre de confirmation),
-    sinon le lien steam://rungameid/…"""
+# options de lancement de LMU dans Steam (appinfo) : 0 = normal, 2 = « vr » (+VR, SteamVR), 3 = « openxr » (+XR)
+LMU_MODES = {"normal": "default", "vr": "vr", "openxr": "openxr"}
+
+
+def sd_state(state) -> dict:
+    """Résumé pour le Stream Deck : place, essence, écarts, box, et l'état des boutons."""
+    s, p = getattr(state, "snap", None), getattr(state, "plan", None)
+    sp = getattr(state, "spotter", None)
+    r = state.radio
+    out = {"ok": True, "lang": i18n.LANG, "connected": bool(s and s.connected), "on_track": bool(s and s.on_track),
+           "radio": r.state, "voice_on": state.voice.enabled, "quiet": state.voice.quiet,
+           "spotter": bool(sp and sp.enabled)}
+    if s and s.on_track:
+        out.update({"pos": s.class_position or s.position, "cars": s.num_cars, "fuel": round(s.fuel, 1),
+                    "fuel_cap": s.fuel_capacity, "energy": s.energy, "gap_ahead": s.gap_class_ahead,
+                    "gap_behind": s.gap_class_behind, "last": s.last_lap, "best": s.best_lap,
+                    "in_pits": s.in_pits, "car": s.car_state})
+    out["keys"] = lmukeys.available()
+    if p:
+        out.update({"range_laps": p.range_laps, "box_in": p.laps_until_box, "fuel_per_lap": p.fuel_per_lap})
+    return out
+
+
+def launch_lmu(mode: str = "ask", game: str = "lmu") -> bool:
+    """Lance Le Mans Ultimate par Steam. mode « ask » : steam.exe -applaunch (Steam propose ses options s'il y en a) ;
+    « normal » / « vr » / « openxr » : on demande directement cette option à Steam (steam://launch/<id>/<type>)."""
+    if game == "acevo":
+        return launch_steam_game(ACEVO_STEAM_ID, "Assetto Corsa EVO")
     url = f"steam://rungameid/{LMU_STEAM_ID}"
     try:
         if sys.platform == "win32":
             exe = _steam_exe()
-            if exe:
-                import subprocess
-                subprocess.Popen([exe, "-applaunch", str(LMU_STEAM_ID)], close_fds=True,
-                                 creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+            import subprocess
+            flags = getattr(subprocess, "DETACHED_PROCESS", 0)
+            if mode in LMU_MODES:
+                url = f"steam://launch/{LMU_STEAM_ID}/{LMU_MODES[mode]}"
+                if exe:
+                    subprocess.Popen([exe, url], close_fds=True, creationflags=flags)
+                else:
+                    os.startfile(url)
+            elif exe:
+                subprocess.Popen([exe, "-applaunch", str(LMU_STEAM_ID)], close_fds=True, creationflags=flags)
             else:
                 os.startfile(url)
         else:
@@ -786,11 +966,32 @@ def launch_lmu() -> bool:
         return False
 
 
+def launch_steam_game(app_id: int, name: str) -> bool:
+    """Lance un jeu Steam (sans option de lancement particulière)."""
+    try:
+        if sys.platform == "win32":
+            exe = _steam_exe()
+            import subprocess
+            if exe:
+                subprocess.Popen([exe, "-applaunch", str(app_id)], close_fds=True,
+                                 creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+            else:
+                os.startfile(f"steam://rungameid/{app_id}")
+        else:
+            import webbrowser
+            webbrowser.open(f"steam://rungameid/{app_id}")
+        print(f"  Lancement de {name} par Steam…")
+        return True
+    except Exception as e:
+        print(f"  Impossible de lancer {name} : {e!r}")
+        return False
+
+
 def autolaunch_lmu(state) -> None:
     """Option : si LMU n'est pas déjà lancé quelques secondes après l'ouverture d'Apex, on le démarre."""
     time.sleep(6)
     if state.radio.cfg.get("autolaunch_lmu") and not getattr(state.snap, "connected", False):
-        launch_lmu()
+        launch_lmu(state.radio.cfg.get("lmu_mode", "ask"), state.radio.cfg.get("game", "lmu"))
 
 
 def main() -> None:
@@ -798,6 +999,8 @@ def main() -> None:
     sys.stdout = _Tee(sys.stdout, log)
     sys.stderr = _Tee(sys.stderr, log)
     print(f"Python {sys.version.split()[0]} · {sys.platform}")
+    # (1.2.10 mettait Apex en priorité « inférieure à la normale » : quand le jeu occupe le processeur, la lecture
+    # rapide (spotter, analyse du setup) n'était plus assez souvent lue. On reste en priorité normale.)
     ensure_packages()
     ap = argparse.ArgumentParser()
     ap.add_argument("--demo", action="store_true", help="course simulée, sans le jeu")
@@ -827,7 +1030,7 @@ def main() -> None:
     UPD.start()
     url = f"http://localhost:{PORT}"
     print("=" * 56)
-    print(f"  APEX//RADIO {UPD.version} — " + ("MODE DÉMO" if args.demo else "Le Mans Ultimate"))
+    print(f"  APEX//RADIO {UPD.version} — " + ("MODE DÉMO" if args.demo else "Le Mans Ultimate / Assetto Corsa EVO"))
     print(f"  Tableau de bord : {url}")
     print(f"  Sur téléphone : http://{local_ip()}:{PORT}/tel")
     print(f"  Tes données : {DATA}")

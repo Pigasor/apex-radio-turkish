@@ -1,0 +1,19 @@
+{
+  "name": "apex-radio-streamdeck",
+  "version": "0.3.0",
+  "private": true,
+  "type": "module",
+  "description": "Plugin Stream Deck pour Apex Radio",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "build": "node build.mjs",
+    "pack": "node build.mjs && python3 profile/build_profile.py && streamdeck pack com.apexradio.streamdeck.sdPlugin --output dist --force"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "2.1.2"
+  },
+  "devDependencies": {
+    "@elgato/cli": "1.10.4",
+    "esbuild": "0.28.2"
+  }
+}

@@ -11,11 +11,16 @@ Voices (Piper models, chosen in the dashboard; downloaded only when selected):
   Kristin (English)                  Public domain    en_US-kristin-medium · LibriVox recordings (https://librivox.org)
   John (English)                     Public domain    en_US-john-medium · LibriVox recordings (https://librivox.org)
   Northern (English)                 CC BY-SA 4.0     en_GB-northern_english_male-medium · OpenSLR 83 (http://www.openslr.org/83/)
-  Kaan (Turkish, offline)            CC BY-NC-SA 4.0  tr_TR-dfki-medium · DFKI / MaryTTS (https://github.com/marytts/dfki-ot-data) · non-commercial use only; bundled with the Turkish installer
+  Kerstin (German)                   CC0 + CC BY 4.0  de_DE-kerstin-medium · OHF-Voice voice-datasets (CC0), fine-tuned from Hi-Fi TTS 92 (CC BY 4.0, https://www.openslr.org/109/)
+  Thorsten (German)                  CC0              de_DE-thorsten-medium · Thorsten-Voice (https://github.com/thorstenMueller/Thorsten-Voice)
+  Sharvard (Spanish)                 CC BY 3.0 + 4.0  es_ES-sharvard-medium · Sharvard corpus, University of Edinburgh (CC BY 3.0, https://datashare.ed.ac.uk/handle/10283/574), fine-tuned from Hi-Fi TTS 92 (CC BY 4.0, https://www.openslr.org/109/)
+  Davefx (Spanish)                   CC0              es_ES-davefx-medium · OHF-Voice voice-datasets (CC0), fine-tuned from the rdh base model (CC0)
+  Paola (Italian)                    CC0 + CC BY 4.0  it_IT-paola-medium · OHF-Voice voice-datasets (CC0), fine-tuned from Hi-Fi TTS 92 (CC BY 4.0, https://www.openslr.org/109/)
+  Faber (Portuguese, Brazil)         CC0 + CC BY 4.0  pt_BR-faber-medium · OHF-Voice voice-datasets (CC0), fine-tuned from Hi-Fi TTS 92 (CC BY 4.0, https://www.openslr.org/109/)
+  Cadu (Portuguese, Brazil)          CC0              pt_BR-cadu-medium · OHF-Voice voice-datasets (CC0), fine-tuned from the rdh base model (CC0)
+  Nathalie (Dutch)                   CC0 + CC BY 4.0  nl_BE-nathalie-medium · OHF-Voice voice-datasets (CC0), fine-tuned from Hi-Fi TTS 92 (CC BY 4.0, https://www.openslr.org/109/)
+  Pim (Dutch)                        CC0              nl_NL-pim-medium · OHF-Voice voice-datasets (CC0), fine-tuned from the rdh base model (CC0)
   Voice models: rhasspy/piper-voices (https://huggingface.co/rhasspy/piper-voices)
-Ceren / Kaan (Turkish, online)     Microsoft service    tr-TR-EmelNeural / tr-TR-AhmetNeural, Edge read-aloud service; needs internet, message text is sent to Microsoft
-edge-tts                           LGPL-3.0             https://github.com/rany2/edge-tts · used as a separate, replaceable library
-aiohttp, certifi, tabulate         Apache-2.0, MPL-2.0, MIT
 faster-whisper                     MIT                  https://github.com/SYSTRAN/faster-whisper
 CTranslate2                        MIT                  https://github.com/OpenNMT/CTranslate2
 Whisper "small" model              MIT                  OpenAI
@@ -34,6 +39,7 @@ pythonnet, clr_loader              MIT
 bottle, proxy_tools                MIT
 Microsoft Edge WebView2 Runtime    Microsoft licence    Part of Windows, not bundled
 Orbitron font (dashboard)          SIL OFL 1.1          Loaded from Google Fonts
+Tabler Icons (Stream Deck profile) MIT                  Drawn into key images; licence in streamdeck/profile/fonts/TABLER-LICENSE.txt
 
-Voices and speech models are downloaded on first use from Hugging Face; the Turkish installer bundles the DFKI Turkish voice and the Whisper "small" model.
+Voices and speech models are downloaded on first use from Hugging Face; they are not bundled.
 Le Mans Ultimate is a trademark of its owners. Apex Radio is not affiliated with Studio 397, Motorsport Games or the ACO.

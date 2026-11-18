@@ -29,7 +29,7 @@ jobs:
           # fichiers de l'appli
           $files = Get-ChildItem -File | Where-Object { $_.Name -notin @("Lancer.bat", "Demo.bat", "build_public.py", ".gitignore", ".gitattributes", "CLAUDE.md", "CHANGELOG.md") }
           Copy-Item $files build\app\
-          Copy-Item -Recurse ui, vendor build\app\
+          Copy-Item -Recurse ui, vendor, traductions build\app\
           # lanceur ApexRadio.exe (compilateur C# de .NET Framework, présent sur Windows)
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /codepage:65001 /target:winexe /optimize+ /win32icon:apex.ico /r:System.Windows.Forms.dll /out:build\app\ApexRadio.exe launcher\ApexRadio.cs
@@ -45,29 +45,10 @@ jobs:
           build\app\python\python.exe -m pip install --no-warn-script-location -r requirements.txt
           build\app\python\python.exe -c "import piper, faster_whisper, sounddevice, pygame, pystray, PIL, webview; print('composants OK')"
 
-      - name: Voix turque + reconnaissance vocale incluses (rien à télécharger au 1er lancement)
-        shell: pwsh
-        run: |
-          $m = "build\app\bundled"   # pas « models » : paths.migrate() le déplacerait hors du dossier de l'appli
-          New-Item -ItemType Directory -Force "$m\whisper\small" | Out-Null
-          $files = @{
-            "$m\tr_TR-dfki-medium.onnx"      = "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx"
-            "$m\tr_TR-dfki-medium.onnx.json" = "https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/dfki/medium/tr_TR-dfki-medium.onnx.json"
-          }
-          foreach ($f in "config.json", "tokenizer.json", "vocabulary.txt", "model.bin") {
-            $files["$m\whisper\small\$f"] = "https://huggingface.co/Systran/faster-whisper-small/resolve/main/$f"
-          }
-          foreach ($dest in $files.Keys) {
-            curl.exe -fL --retry 10 --retry-all-errors --retry-delay 5 -C - -o $dest $files[$dest]
-            if ($LASTEXITCODE -ne 0) { throw "téléchargement impossible : $($files[$dest])" }
-          }
-          Get-ChildItem -Recurse $m -File | ForEach-Object { "{0,12:N0}  {1}" -f $_.Length, $_.FullName }
-          build\app\python\python.exe -c "from faster_whisper import WhisperModel; WhisperModel(r'build\app\bundled\whisper\small', device='cpu', compute_type='int8'); from piper import PiperVoice; PiperVoice.load(r'build\app\bundled\tr_TR-dfki-medium.onnx', config_path=r'build\app\bundled\tr_TR-dfki-medium.onnx.json'); print('modèles OK')"
-
       - name: Test de démarrage (import de l'appli)
         shell: pwsh
         working-directory: build\app
-        run: python\python.exe -c "import strategy, questions, laptimes, behavior, setups, tactics, alerts, debrief, i18n, updates, desktop, pystray; print('appli OK')"
+        run: python\python.exe -c "import phrases, strategy, questions, laptimes, behavior, setups, tactics, alerts, debrief, i18n, updates, desktop, pystray; print('appli OK')"
 
       - name: Test de la fenêtre intégrée (WebView2)
         shell: pwsh
@@ -75,12 +56,23 @@ jobs:
         working-directory: build\app
         run: python\python.exe ..\..\.github\scripts\smoke_window.py
 
+      - name: Processus nommé « Apex Radio » (copie de pythonw.exe)
+        shell: pwsh
+        working-directory: build\app
+        run: |
+          Copy-Item python\pythonw.exe python\ApexRadio.exe
+          try {
+            Invoke-WebRequest "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile rcedit.exe
+            .\rcedit.exe python\ApexRadio.exe --set-version-string FileDescription "Apex Radio" --set-version-string ProductName "Apex Radio" --set-version-string OriginalFilename "ApexRadio.exe" --set-version-string InternalName "ApexRadio" --set-icon ..\..\apex.ico
+            Remove-Item rcedit.exe
+          } catch { Write-Warning "rcedit indisponible : nom de fichier seulement ($_)" }
+          $p = Start-Process python\ApexRadio.exe -ArgumentList '-c "import webview, piper, sys; sys.exit(7)"' -Wait -PassThru
+          if ($p.ExitCode -ne 7) { throw "ApexRadio.exe ne démarre pas Python correctement (code $($p.ExitCode))" }
+          Write-Host "ApexRadio.exe OK"
+
       - name: Installateur (Inno Setup)
         shell: pwsh
         run: |
-          foreach ($f in "build\app\bundled\whisper\small\model.bin", "build\app\bundled\tr_TR-dfki-medium.onnx") {
-            if (-not (Test-Path $f)) { throw "modèle absent avant l'installateur : $f" }
-          }
           if (-not (Get-Command iscc -ErrorAction SilentlyContinue)) { choco install innosetup -y --no-progress }
           $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
           if (-not $iscc) { $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }

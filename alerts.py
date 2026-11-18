@@ -18,6 +18,7 @@ import random
 import sys
 import threading
 import time
+from collections import deque
 import urllib.request
 
 from i18n import L, dec
@@ -35,7 +36,7 @@ def set_encourage(level: str) -> None:
 
 
 def WHEEL_NAME(i: int) -> str:
-    return L("avant gauche|avant droite|arrière gauche|arrière droite", "front left|front right|rear left|rear right", "ön sol|ön sağ|arka sol|arka sağ").split("|")[i]
+    return L("avant gauche|avant droite|arrière gauche|arrière droite", "front left|front right|rear left|rear right").split("|")[i]
 
 
 def class_name(c: str) -> str:
@@ -44,14 +45,22 @@ def class_name(c: str) -> str:
                       ("LMP2", "LMP2"), ("LMP3", "LMP3")):
         if key in u:
             return name
-    return c or L("voiture", "car", "araç")
+    return c or L("voiture", "car")
+
+
+def _sec(x: float, en: bool = False) -> str:
+    """2,3 secondes / 0,8 seconde"""
+    v = abs(x)
+    if en:
+        return f"{v:.1f} second{'s' if v >= 2 else ''}"
+    return dec(f"{v:.1f} seconde{'s' if v >= 2 else ''}")
 
 
 def _dix(x: float) -> str:
     d = round(abs(x) * 10)
     if d >= 10:
-        return dec(L(f"{abs(x):.1f} seconde", f"{abs(x):.1f} seconds", f"{abs(x):.1f} saniye"))
-    return L(f"{max(1, d)} dixième" + ("s" if d > 1 else ""), f"{max(1, d)} tenth" + ("s" if d > 1 else ""), f"onda {max(1, d)} saniye")
+        return dec(L(f"{abs(x):.1f} seconde{'s' if abs(x) >= 2 else ''}", f"{abs(x):.1f} seconds"))
+    return L(f"{max(1, d)} dixième{'s' if d > 1 else ''}", f"{max(1, d)} tenth{'s' if d > 1 else ''}")
 
 
 # ======================================================================= 1. spotter
@@ -78,7 +87,12 @@ class Spotter:
         now = time.monotonic()
         x, z = m["me"]
         self.hist.append((now, x, z))
-        self.hist = [h for h in self.hist if now - h[0] < 0.35]
+        # 0,35 s d'historique pour connaître ta direction ; si les lectures arrivent espacées (PC chargé),
+        # on garde au moins la précédente (jusqu'à 1 s) au lieu de te croire à l'arrêt
+        keep = [h for h in self.hist if now - h[0] < 0.35]
+        if len(keep) < 2 and len(self.hist) >= 2 and now - self.hist[-2][0] < 1.0:
+            keep = self.hist[-2:]
+        self.hist = keep
         t0, x0, z0 = self.hist[0]
         dx, dz = x - x0, z - z0
         dist = math.hypot(dx, dz)
@@ -113,8 +127,8 @@ class Spotter:
     def _set(self, left: bool, right: bool, now: float, quiet: bool = False) -> None:
         state = "both" if left and right else "left" if left else "right" if right else "clear"
         if state != self.state and not quiet:
-            msg = {"both": L("Des deux côtés !", "Three wide!", "Üç araç yan yana!"), "left": L("À gauche !", "Car left!", "Solda araç!"),
-                   "right": L("À droite !", "Car right!", "Sağda araç!"), "clear": L("Dégagé.", "Clear.", "Temiz.")}[state]
+            msg = {"both": L("Des deux côtés !", "Three wide!"), "left": L("À gauche !", "Car left!"),
+                   "right": L("À droite !", "Car right!"), "clear": L("Dégagé.", "Clear.")}[state]
             # pas deux fois la même annonce en quelques secondes ; « dégagé » seulement après une vraie annonce
             if now - self.last_said.get(state, -99) >= self.SAME_SIDE_GAP and (state != "clear" or self.state != "clear"):
                 self.last_said[state] = now
@@ -126,7 +140,7 @@ class Spotter:
 class Traffic:
     GLOBAL_GAP = 30.0        # s : pas plus d'une annonce de trafic toutes les 30 s
 
-    CATCH_WINDOW = (8.0, 25.0)  # s : on prévient quand on va rattraper une voiture plus lente dans 8 à 25 s
+    CATCH_WINDOW = (18.0, 32.0)  # s : on prévient environ 30 s avant de rattraper une voiture plus lente
 
     def __init__(self, behavior=None) -> None:
         self.beh = behavior
@@ -153,6 +167,7 @@ class Traffic:
         pace = {k: sorted(v)[len(v) // 2] for k, v in bests.items()}
         mine = pace.get(me["c"]) or my_lap
         now = time.monotonic()
+        self._learn_speed(s, me)
         if now - self.last < self.GLOBAL_GAP:
             return
         for c in s.cars:
@@ -168,40 +183,93 @@ class Traffic:
                 if 1.0 < gap < 3.0 and prev is not None and prev > gap and now - self.said.get(key, -999) > 90:
                     self.said[key] = self.last = now
                     catch = gap / -delta
-                    when = L("elle sera sur toi dans ce tour", "it'll be on you this lap", "bu tur sana yetişir") if catch < 1 else \
-                        L(f"elle sera sur toi dans {math.ceil(catch)} tours", f"it'll be on you in {math.ceil(catch)} laps", f"{math.ceil(catch)} tur sonra sana yetişir")
+                    when = L("elle sera sur toi dans ce tour", "it'll be on you this lap") if catch < 1 else \
+                        L(f"elle sera sur toi dans {math.ceil(catch)} tours", f"it'll be on you in {math.ceil(catch)} laps")
                     say(None, L(f"{name} qui arrive derrière, {gap:.0f} seconde{'s' if round(gap) > 1 else ''}, {when}.",
-                                f"{name} coming up behind, {gap:.0f} second{'s' if round(gap) != 1 else ''}, {when}.",
-                                f"Arkadan {name} geliyor, {gap:.0f} saniye geride, {when}."))
+                                f"{name} coming up behind, {gap:.0f} second{'s' if round(gap) != 1 else ''}, {when}."))
         self._slower_ahead(s, me, pace, mine, speed, now, say)
+
+    NB = 200   # le tour découpé en 200 tronçons : ta vitesse habituelle dans chacun
+
+    def _learn_speed(self, s, me) -> None:
+        """Retient ta vitesse le long du tour (lente en virage, rapide en ligne droite)."""
+        if getattr(self, "vtrack", None) != s.track:
+            self.vtrack, self.vbin = s.track, [0.0] * self.NB
+        v = me.get("spd") or s.speed
+        if v and v > 5:
+            b = int(me["f"] * self.NB) % self.NB
+            self.vbin[b] = v if not self.vbin[b] else 0.7 * self.vbin[b] + 0.3 * v
+
+    def _predict(self, L, f_me, d, ratio):
+        """Où et quand tu rattrapes une voiture à d mètres devant, qui roule `ratio` fois plus lentement que toi
+        (même profil de vitesse que toi, à l'échelle). On fait avancer les deux voitures pas à pas : c'est juste
+        même quand la rencontre a lieu après une grande ligne droite ou une série de virages."""
+        vb = getattr(self, "vbin", None)
+        if not vb or sum(1 for v in vb if v) < 0.8 * self.NB:
+            return None
+        known = [v for v in vb if v]
+        avg = sum(known) / len(known)
+        vel = lambda f: vb[int((f % 1) * self.NB) % self.NB] or avg
+        pm, ps, t, dt = f_me, f_me + d / L, 0.0, 0.2
+        while t < 90:
+            pm += vel(pm) * dt / L
+            ps += vel(ps) / ratio * dt / L
+            t += dt
+            if pm >= ps:
+                return t, ps % 1
+        return None
 
     def _slower_ahead(self, s, me, pace, mine, speed, now, say) -> None:
         """Catégorie plus lente devant : on prévient où tu vas la rattraper, pour anticiper le dépassement.
         Une seule annonce à la fois (la plus proche), pas plus d'une fois toutes les 2 minutes par voiture."""
         L = s.track_len
-        slow = []
+        v_me = L / mine                                  # vitesse MOYENNE sur le tour (pas la vitesse du moment :
+        slow = []                                        # en sortie de virage ou en bout de ligne droite, elle fausse tout)
+        hist = getattr(self, "dist_hist", None)
+        if hist is None:
+            hist = self.dist_hist = {}
         for c in s.cars:
             if c.get("me") or c.get("pits") or c["c"] == me["c"] or c["c"] not in pace:
                 continue
             if pace[c["c"]] - mine <= 0.02 * mine:      # pas nettement plus lente
                 continue
-            gap = ((c["f"] - me["f"]) % 1) * L / speed  # temps pour arriver là où elle est
+            d = ((c["f"] - me["f"]) % 1) * L             # mètres jusqu'à elle
             key = (c["id"], "front")
+            h = hist.setdefault(key, deque(maxlen=40))
+            if h and d > h[-1][1] + 0.3 * L:             # elle vient d'être dépassée / tour bouclé : on repart à zéro
+                h.clear()
+            h.append((now, d))
+            gap = d / v_me                               # secondes pour arriver là où elle est
             prev = self.prev_gap.get(key)
             self.prev_gap[key] = gap
-            if gap < 8:
+            if gap < 20:                                 # au-delà, trop loin pour estimer
                 slow.append((gap, prev, c, key))
         slow.sort(key=lambda x: x[0])
         if now - self.last < self.GLOBAL_GAP:
             return
-        lo, hi = self.CATCH_WINDOW
+        # ~30 s avant sur les grands circuits ; sur un petit (tour de 50 s), 30 s c'est plus d'un demi-tour et trop
+        # d'imprévus (bagarre, arrêt, trafic) : on prévient au plus 40 % d'un tour avant, pour rester juste
+        target = min(30.0, 0.4 * mine)
+        lo, hi = max(8.0, target - 12.0), target + 2.0
         for gap, prev, c, key in slow:
             if prev is None or prev <= gap or now - self.said.get(key, -999) < 120:
                 continue
-            closing = speed - L / pace[c["c"]]           # m/s gagnés sur elle
+            v_slow = L / pace[c["c"]]
+            closing = v_me - v_slow                       # m/s gagnés sur elle, d'après les rythmes au tour
+            h = hist.get(key) or []
+            old = next(((t0, d0) for t0, d0 in h if now - t0 >= 8.0), None)
+            if old and now - old[0] <= 25:                # rapprochement vraiment mesuré ces dernières secondes
+                meas = (old[1] - h[-1][1]) / (now - old[0])
+                if meas > 0:
+                    closing = 0.5 * closing + 0.5 * meas
             if closing <= 0:
                 continue
-            t = gap * speed / closing                     # secondes avant de la rattraper
+            d = gap * v_me
+            t = d / closing                               # secondes avant de la rattraper
+            f_catch = (c["f"] + t * v_slow / L) % 1      # là où SERA la voiture lente quand on la rejoint
+            pr = self._predict(L, me["f"], d, pace[c["c"]] / mine)
+            if pr:                                        # mieux : avec ta vitesse réelle le long du tour
+                t, f_catch = pr
             if not (lo < t < hi):                         # trop tôt (inutile) ou trop tard (déjà dessus)
                 continue
             group = [x for x in slow if x[2]["c"] == c["c"] and 0 <= x[0] - gap < 2.0]
@@ -209,17 +277,35 @@ class Traffic:
                 self.said[x[3]] = now
             self.last = now
             name = class_name(c["cls"])
-            corner = self.beh.corner_at((me["f"] + t * speed / L) % 1) if self.beh else None
-            where = L_(f", tu la rattrapes au virage {corner}", f", you'll catch it at turn {corner}", f", {corner}. virajda yakalarsın") if corner else ""
-            if gap < 1.0:
-                sec = L_("moins d'une seconde", "less than a second", "bir saniyeden az")
+            corner, before = None, False
+            if self.beh:
+                corner = self.beh.corner_at(f_catch)
+                if not corner:
+                    corner = self.beh.corner_at(f_catch, ahead=0.03)   # dans la ligne droite juste avant
+                    before = bool(corner)
+            secs = max(5, int(round(t / 5.0)) * 5)
+            n = len(group)
+            if n > 1:
+                if corner and before:
+                    msg = L_(f"{n} {name} plus lentes devant, tu les rattrapes dans {secs} secondes, avant le virage {corner}.",
+                             f"{n} slower {name} cars ahead, you'll catch them in {secs} seconds, before turn {corner}.")
+                elif corner:
+                    msg = L_(f"{n} {name} plus lentes devant, tu les rattrapes dans {secs} secondes, au virage {corner}.",
+                             f"{n} slower {name} cars ahead, you'll catch them in {secs} seconds, at turn {corner}.")
+                else:
+                    msg = L_(f"{n} {name} plus lentes devant, tu les rattrapes dans {secs} secondes.",
+                             f"{n} slower {name} cars ahead, you'll catch them in {secs} seconds.")
             else:
-                sec = L_(f"{gap:.0f} seconde{'s' if round(gap) > 1 else ''}", f"{gap:.0f} second{'s' if round(gap) != 1 else ''}", f"{gap:.0f} saniye")
-            if len(group) > 1:
-                where = where.replace("la rattrapes", "les rattrapes").replace("catch it", "catch them")
-                say(None, L_(f"{len(group)} {name} devant, à {sec}{where}.", f"{len(group)} {name} cars ahead, {sec}{where}.", f"Önde {len(group)} {name} var, {sec} ileride{where}."))
-            else:
-                say(None, L_(f"{name} plus lente devant, à {sec}{where}.", f"Slower {name} ahead, {sec}{where}.", f"Önde daha yavaş bir {name} var, {sec} ileride{where}."))
+                if corner and before:
+                    msg = L_(f"{name} plus lente devant, tu la rattrapes dans {secs} secondes, avant le virage {corner}.",
+                             f"Slower {name} ahead, you'll catch it in {secs} seconds, before turn {corner}.")
+                elif corner:
+                    msg = L_(f"{name} plus lente devant, tu la rattrapes dans {secs} secondes, au virage {corner}.",
+                             f"Slower {name} ahead, you'll catch it in {secs} seconds, at turn {corner}.")
+                else:
+                    msg = L_(f"{name} plus lente devant, tu la rattrapes dans {secs} secondes.",
+                             f"Slower {name} ahead, you'll catch it in {secs} seconds.")
+            say(None, msg)
             return
 
 
@@ -227,10 +313,18 @@ class Traffic:
 class GapTrend:
     EVERY = 3
 
+    LAST = None   # instance en cours, lue par questions.py (« il revient derrière ? »)
+
     def __init__(self) -> None:
         self.laps = None
         self.ahead, self.behind = [], []
         self.count = 0
+        GapTrend.LAST = self
+
+    def trend(self, side: str):
+        """Évolution de l'écart par tour (au moins 2 tours sur la même voiture) : (par tour, écart, place) ou None."""
+        rate, gap, place = self._rate(self.ahead if side == "ahead" else self.behind)
+        return None if rate is None else (rate, gap, place)
 
     def update(self, s, say) -> None:
         if not s.on_track or s.session != "course":
@@ -243,24 +337,54 @@ class GapTrend:
             return
         self.laps = s.laps_done
         self.count += 1
-        pa = (s.ahead or {}).get("place")
-        pb = (s.behind or {}).get("place")
-        self.ahead.append((pa, s.gap_class_ahead))
-        self.behind.append((pb, s.gap_class_behind))
+        # on suit la voiture par son pilote (pas par sa place, qui change à chaque dépassement)
+        a, b = s.ahead or {}, s.behind or {}
+        self.ahead.append((a.get("name") or a.get("place"), s.gap_class_ahead, a.get("place")))
+        self.behind.append((b.get("name") or b.get("place"), s.gap_class_behind, b.get("place")))
         self.ahead, self.behind = self.ahead[-4:], self.behind[-4:]
-        every = {"discret": 5, "normal": self.EVERY, "motivant": 2}[ENCOURAGE]
-        if self.count % every != 1 % every or s.in_pits:
+        if s.in_pits or s.laps_done < 2:
             return
-        msg = self._ahead_msg() or self._behind_msg()
-        msg = msg and msg.replace("PNone", L("la voiture", "the car", "araç"))
+        # tendance (on se rapproche, il s'échappe…) : chaque tour en « motivant », 1 sur 2 en normal, 1 sur 4 en discret
+        every = {"discret": 4, "normal": 2, "motivant": 1}[ENCOURAGE]
+        msg = None
+        if self.count % every == 0:
+            msg = self._ahead_msg() or self._behind_msg()
+        # sinon, un simple point sur les écarts de temps en temps
+        point_every = {"discret": 6, "normal": 3, "motivant": 2}[ENCOURAGE]
+        if not msg and self.count - self.last_point >= point_every:
+            msg = self._point(s)
         if msg:
-            say(None, msg)
+            self.last_point = self.count
+            say(None, msg.replace("PNone", L("la voiture", "the car")))
+
+    last_point = 0
 
     @staticmethod
     def _rate(series):
-        if len(series) < 4 or any(g is None for _, g in series) or len({p for p, _ in series}) != 1:
+        """Évolution par tour sur les 3 derniers tours derrière la même voiture (au moins 2 tours)."""
+        tail = []
+        for x in reversed(series):
+            if x[1] is None or (tail and x[0] != tail[0][0]):
+                break
+            tail.insert(0, x)
+        tail = tail[-3:]
+        if len(tail) < 2:
             return None, None, None   # pas assez de tours, ou ce n'est plus la même voiture
-        return (series[-1][1] - series[0][1]) / 3, series[-1][1], series[-1][0]
+        return (tail[-1][1] - tail[0][1]) / (len(tail) - 1), tail[-1][1], tail[-1][2]
+
+    def _point(self, s):
+        """« P12 à 2,3 secondes devant, P14 à 1,1 seconde derrière. »"""
+        a = self.ahead[-1] if self.ahead else (None, None, None)
+        b = self.behind[-1] if self.behind else (None, None, None)
+        parts = []
+        if a[1] is not None and a[1] < 30:
+            parts.append(L(f"P{a[2]} à {_sec(a[1])} devant", f"P{a[2]} {_sec(a[1], en=True)} ahead"))
+        if b[1] is not None and b[1] < 30:
+            parts.append(L(f"P{b[2]} à {_sec(b[1])} derrière", f"P{b[2]} {_sec(b[1], en=True)} behind"))
+        if not parts:
+            return None
+        head = var("point", [("Point écarts :", "Gaps:"), ("Les écarts :", "Gap check:"), ("Côté écarts,", "On the gaps,")])
+        return f"{head} {L(', ', ', ').join(parts)}."
 
     # phrases d'ingénieur, tirées au hasard pour ne pas répéter toujours la même chose
     @staticmethod
@@ -268,10 +392,9 @@ class GapTrend:
         if ENCOURAGE == "discret":
             return ""              # juste l'info, sans encouragement
         i = random.randrange(len(fr))
-        out = " " + L(fr[i], en[i], PEP_TR.get(en[i]))
+        out = " " + L(fr[i], en[i])
         if ENCOURAGE == "motivant" and random.random() < 0.5:
-            j = random.randrange(len(MORE_PEP_FR))
-            out += " " + L(MORE_PEP_FR[j], MORE_PEP_EN[j], PEP_TR.get(MORE_PEP_EN[j]))
+            out += " " + more_pep()
         return out
 
     def _ahead_msg(self):
@@ -280,23 +403,29 @@ class GapTrend:
             return None
         if rate < -0.12:
             if gap < 1.0:
-                return L(f"Tu es dans les roues de P{place}, attaque !", f"You're on P{place}'s gearbox, attack!", f"P{place} hemen önünde, saldır!") + self._pep(
+                return var("att", [(f"Tu es dans les roues de P{place}, attaque !", f"You're on P{place}'s gearbox, attack!"),
+                                    (f"Tu es collé à P{place}, c'est le moment d'attaquer !", f"You're glued to P{place}, time to attack!"),
+                                    (f"P{place} est juste devant, à moins d'une seconde. Attaque !", f"P{place} is just ahead, under a second. Attack!")]) + self._pep(
                     ["Mets-lui la pression, montre-toi dans ses rétros.", "Il est à portée, cherche l'ouverture au freinage.",
                      "Il commence à craquer, reste collé et attends sa faute."],
                     ["Put him under pressure, show yourself in his mirrors.", "He's in range, look for a gap under braking.",
                      "He's starting to crack, stay close and wait for his mistake."])
             n = math.ceil((gap - 0.8) / -rate)
-            return L(f"Tu reprends {_dix(rate)} par tour sur P{place}, dans ses roues dans {n} tour{'s' if n > 1 else ''}.",
-                     f"You're gaining {_dix(rate)} a lap on P{place}, on his gearbox in {n} lap{'s' if n > 1 else ''}.",
-                     f"P{place} ile farkı tur başına {_dix(rate)} kapatıyorsun, {n} tur sonra dibindesin.") + self._pep(
+            return var("gain", [(f"Tu reprends {_dix(rate)} par tour sur P{place}, dans ses roues dans {n} tour{'s' if n > 1 else ''}.",
+                                     f"You're gaining {_dix(rate)} a lap on P{place}, on his gearbox in {n} lap{'s' if n > 1 else ''}."),
+                                    (f"Tu reviens sur P{place}, {_dix(rate)} par tour. Tu seras sur lui dans {n} tour{'s' if n > 1 else ''}.",
+                                     f"You're closing on P{place}, {_dix(rate)} a lap. You'll be on him in {n} lap{'s' if n > 1 else ''}."),
+                                    (f"P{place} est à portée : tu lui prends {_dix(rate)} par tour.",
+                                     f"P{place} is in range: you're taking {_dix(rate)} a lap off him.")]) + self._pep(
                     ["Continue comme ça !", "Pousse, il perd du temps !", "Super rythme, va le chercher !",
                      "Il est en difficulté, mets-lui la pression !"],
                     ["Keep it up!", "Push, he's losing time!", "Great pace, go get him!", "He's struggling, put the pressure on!"])
         if rate < -0.05 and gap < 5:
-            return L(f"Tu grappilles sur P{place}, petit à petit.", f"You're chipping away at P{place}, bit by bit.", f"P{place} ile farkı yavaş yavaş kapatıyorsun.") + self._pep(
+            return L(f"Tu grappilles sur P{place}, petit à petit.", f"You're chipping away at P{place}, bit by bit.") + self._pep(
                 ["Continue comme ça.", "Reste régulier, ça va payer."], ["Keep it going.", "Stay consistent, it'll pay off."])
         if rate > 0.15:
-            return L(f"P{place} s'échappe de {_dix(rate)} par tour.", f"P{place} is pulling away by {_dix(rate)} a lap.", f"P{place} tur başına {_dix(rate)} uzaklaşıyor.") + self._pep(
+            return var("esc", [(f"P{place} s'échappe de {_dix(rate)} par tour.", f"P{place} is pulling away by {_dix(rate)} a lap."),
+                                   (f"P{place} prend le large, {_dix(rate)} par tour.", f"P{place} is getting away, {_dix(rate)} a lap.")]) + self._pep(
                 ["Accroche-toi, ne le laisse pas filer.", "Reste concentré, fais ta course.", "Pas de panique, la course est longue."],
                 ["Hang on, don't let him go.", "Stay focused, run your own race.", "No panic, it's a long race."])
         return None
@@ -307,49 +436,51 @@ class GapTrend:
             return None
         if rate < -0.12:
             if gap < 1.0:
-                return L(f"P{place} est dans tes roues, défends !", f"P{place} is right behind you, defend!", f"P{place} hemen arkanda, savun!") + self._pep(
+                return var("def", [(f"P{place} est dans tes roues, défends !", f"P{place} is right behind you, defend!"),
+                                    (f"Attention, P{place} est collé derrière toi. Défends ta place !", f"Careful, P{place} is glued to you. Defend your place!"),
+                                    (f"P{place} est juste derrière, à moins d'une seconde !", f"P{place} is right behind, under a second!")]) + self._pep(
                     ["Ferme l'intérieur aux freinages.", "Pas d'erreur, soigne tes sorties de virage.", "Ne lui laisse aucune ouverture."],
                     ["Cover the inside into the braking zones.", "No mistakes, nail your corner exits.", "Don't give him any gap."])
             n = math.ceil((gap - 0.8) / -rate)
-            return L(f"P{place} revient de {_dix(rate)} par tour, il sera sur toi dans {n} tour{'s' if n > 1 else ''}.",
-                     f"P{place} is closing by {_dix(rate)} a lap, he'll be on you in {n} lap{'s' if n > 1 else ''}.",
-                     f"P{place} tur başına {_dix(rate)} yaklaşıyor, {n} tur sonra sana yetişir.") + self._pep(
+            return var("close", [(f"P{place} revient de {_dix(rate)} par tour, il sera sur toi dans {n} tour{'s' if n > 1 else ''}.",
+                                      f"P{place} is closing by {_dix(rate)} a lap, he'll be on you in {n} lap{'s' if n > 1 else ''}."),
+                                     (f"Attention derrière : P{place} te reprend {_dix(rate)} par tour.",
+                                      f"Watch your mirrors: P{place} is taking {_dix(rate)} a lap off you.")]) + self._pep(
                     ["Il est plus rapide, pousse un peu plus.", "Ne lâche rien, garde ton rythme.",
                      "Reste propre, fais tes trajectoires et il ne passera pas."],
                     ["He's quicker, push a bit harder.", "Don't give up, keep your pace.",
                      "Stay clean, hit your lines and he won't get by."])
         if rate > 0.15:
-            return L(f"Tu creuses l'écart sur P{place}, {_dix(rate)} par tour.", f"You're pulling away from P{place}, {_dix(rate)} a lap.", f"P{place} ile farkı açıyorsun, tur başına {_dix(rate)}.") + self._pep(
+            return var("pull", [(f"Tu creuses l'écart sur P{place}, {_dix(rate)} par tour.", f"You're pulling away from P{place}, {_dix(rate)} a lap."),
+                                    (f"Tu prends le large sur P{place}, {_dix(rate)} par tour.", f"You're getting away from P{place}, {_dix(rate)} a lap.")]) + self._pep(
                 ["Super boulot, continue comme ça !", "Tu le décroches, garde ce rythme.", "Parfait, il ne peut pas suivre."],
                 ["Great job, keep it up!", "You're dropping him, keep this pace.", "Perfect, he can't keep up."])
         return None
 
 
-MORE_PEP_FR = ["Allez, allez !", "On y croit !", "Tu es en feu aujourd'hui !", "Superbe pilotage !", "On lâche rien !",
-               "C'est exactement ce qu'il faut faire.", "Bravo, c'est du beau travail."]
-MORE_PEP_EN = ["Come on, come on!", "We believe in it!", "You're on fire today!", "Superb driving!", "Never give up!",
-               "That's exactly what we need.", "Proud of you."]
-# Turc : les phrases d'encouragement, rangées par leur version anglaise (absente = anglais).
-PEP_TR = {
-    "Come on, come on!": "Hadi, hadi!", "We believe in it!": "Buna inanıyoruz!", "You're on fire today!": "Bugün alev alevsin!",
-    "Superb driving!": "Harika sürüş!", "Never give up!": "Asla pes etme!",
-    "That's exactly what we need.": "Tam olarak ihtiyacımız olan bu.", "Proud of you.": "Seninle gurur duyuyorum.",
-    "Put him under pressure, show yourself in his mirrors.": "Baskı kur, aynalarında görün.",
-    "He's in range, look for a gap under braking.": "Menzilde, frenajda boşluk kolla.",
-    "He's starting to crack, stay close and wait for his mistake.": "Çözülmeye başladı, yakın kal ve hatasını bekle.",
-    "Keep it up!": "Böyle devam!", "Push, he's losing time!": "Bastır, zaman kaybediyor!",
-    "Great pace, go get him!": "Harika tempo, yakala onu!", "He's struggling, put the pressure on!": "Zorlanıyor, baskıyı artır!",
-    "Keep it going.": "Böyle devam.", "Stay consistent, it'll pay off.": "İstikrarlı kal, karşılığını alacaksın.",
-    "Hang on, don't let him go.": "Dayan, kaçmasına izin verme.", "Stay focused, run your own race.": "Odaklan, kendi yarışını sür.",
-    "No panic, it's a long race.": "Panik yok, yarış uzun.",
-    "Cover the inside into the braking zones.": "Frenajlarda iç çizgiyi kapat.",
-    "No mistakes, nail your corner exits.": "Hata yok, viraj çıkışlarına özen göster.",
-    "Don't give him any gap.": "Ona hiç boşluk bırakma.",
-    "He's quicker, push a bit harder.": "O daha hızlı, biraz daha bastır.", "Don't give up, keep your pace.": "Pes etme, tempoyu koru.",
-    "Stay clean, hit your lines and he won't get by.": "Temiz kal, çizgini koru, geçemez.",
-    "Great job, keep it up!": "Harika iş, böyle devam!", "You're dropping him, keep this pace.": "Onu koparıyorsun, bu tempoyu koru.",
-    "Perfect, he can't keep up.": "Mükemmel, sana ayak uyduramıyor.",
-}
+_LAST_VAR: dict = {}
+
+
+def var(key: str, opts: list) -> str:
+    """Une formulation au hasard parmi plusieurs (fr, en), jamais deux fois la même d'affilée."""
+    idx = [i for i in range(len(opts)) if i != _LAST_VAR.get(key)] or [0]
+    i = random.choice(idx)
+    _LAST_VAR[key] = i
+    return L(*opts[i])
+
+
+MORE_PEP_FR = ["Allez, allez !", "On y croit !", "Tu es en forme aujourd'hui !", "Superbe pilotage !", "On lâche rien !",
+               "C'est exactement ce qu'il faut faire.", "Bravo, c'est du beau travail.", "Tu as le rythme aujourd'hui !",
+               "Très propre, continue.", "C'est du solide."]
+MORE_PEP_EN = ["Come on, come on!", "We believe in it!", "You're in great shape today!", "Superb driving!", "Never give up!",
+               "That's exactly what we need.", "Proud of you.", "You've got the pace today!",
+               "Very clean, keep going.", "Solid stuff."]
+
+
+def more_pep() -> str:
+    """Un encouragement en plus (réglage « motivant »), sans redire un des derniers."""
+    from phrases import pick
+    return pick("more_pep", list(zip(MORE_PEP_FR, MORE_PEP_EN)))
 
 
 # ======================================================================= 11. places gagnées / perdues
@@ -406,39 +537,39 @@ class Places:
         if abs(diff) > 3:
             return                 # gros saut : arrêts des autres, pénalité… pas un vrai dépassement
         if diff > 0:
-            n = L(f"{diff} places de plus" if diff > 1 else "Une place de plus", f"{diff} places gained" if diff > 1 else "One place up", f"{diff} sıra kazandın" if diff > 1 else "Bir sıra yükseldin")
-            pep = random.choice([L("Bien joué !", "Nice one!", "Güzel!"), L("Superbe dépassement !", "Great move!", "Harika hamle!"), L("Continue !", "Keep going!", "Devam et!")])
+            n = (L(f"{diff} places de plus", f"{diff} places gained") if diff > 1 else
+                 var("up", [("Une place de plus", "One place up"), ("Et une place de gagnée", "And that's a place gained"),
+                            ("Tu gagnes une place", "You gain a place")]))
+            pep = random.choice([L("Bien joué !", "Nice one!"), L("Superbe dépassement !", "Great move!"), L("Continue !", "Keep going!")])
             if ENCOURAGE == "motivant":
-                j = random.randrange(len(MORE_PEP_FR)); pep += " " + L(MORE_PEP_FR[j], MORE_PEP_EN[j], PEP_TR.get(MORE_PEP_EN[j]))
-            say(None, L(f"{n}, tu es P{pos}. ", f"{n}, you're P{pos}. ", f"{n}, P{pos} oldun. ") + pep)
+                pep += " " + more_pep()
+            say(None, L(f"{n}, tu es P{pos}. ", f"{n}, you're P{pos}. ") + pep)
         else:
             k = -diff
-            say(None, L(f"Tu perds {k if k > 1 else 'une'} place{'s' if k > 1 else ''}, P{pos}. ", f"You lose {k} place{'s' if k > 1 else ''}, P{pos}. ", f"{k} sıra kaybettin, P{pos}. ")
-                + random.choice([L("Accroche-toi, on va la reprendre.", "Hang on, we'll get it back.", "Dayan, geri alacağız."),
-                                 L("Pas grave, reste concentré.", "No worries, stay focused.", "Sorun değil, odaklan."),
-                                 L("Respire, la course est longue.", "Breathe, it's a long race.", "Nefes al, yarış uzun.")]))
+            say(None, L(f"Tu perds {k if k > 1 else 'une'} place{'s' if k > 1 else ''}, P{pos}. ", f"You lose {k} place{'s' if k > 1 else ''}, P{pos}. ")
+                + random.choice([L("Accroche-toi, on va la reprendre.", "Hang on, we'll get it back."),
+                                 L("Pas grave, reste concentré.", "No worries, stay focused."),
+                                 L("Respire, la course est longue.", "Breathe, it's a long race.")]))
 
     def _start_msg(self, pos, say) -> None:
         d = self.start - pos
         disc = ENCOURAGE == "discret"
         if d > 0:
             msg = L(f"Bon départ, tu as gagné {d if d > 1 else 'une'} place{'s' if d > 1 else ''}, tu es P{pos}.",
-                    f"Good start, you gained {d} place{'s' if d > 1 else ''}, you're P{pos}.",
-                    f"İyi start, {d} sıra kazandın, P{pos} oldun.")
+                    f"Good start, you gained {d} place{'s' if d > 1 else ''}, you're P{pos}.")
             if not disc:
-                msg += " " + random.choice([L("Superbe !", "Superb!", "Muhteşem!"), L("Continue comme ça !", "Keep it up!", "Böyle devam!"),
-                                            L("Excellent premier tour !", "Excellent first lap!", "Mükemmel bir ilk tur!")])
+                msg += " " + random.choice([L("Superbe !", "Superb!"), L("Continue comme ça !", "Keep it up!"),
+                                            L("Excellent premier tour !", "Excellent first lap!")])
         elif d < 0:
             msg = L(f"Premier tour difficile, tu as perdu {-d if d < -1 else 'une'} place{'s' if d < -1 else ''}, tu es P{pos}.",
-                    f"Tough first lap, you lost {-d} place{'s' if d < -1 else ''}, you're P{pos}.",
-                    f"Zor bir ilk tur, {-d} sıra kaybettin, P{pos} oldun.")
+                    f"Tough first lap, you lost {-d} place{'s' if d < -1 else ''}, you're P{pos}.")
             if not disc:
-                msg += " " + random.choice([L("Pas grave, on va les reprendre.", "No worries, we'll get them back.", "Sorun değil, geri alacağız."),
-                                            L("La course est longue, reste calme.", "It's a long race, stay calm.", "Yarış uzun, sakin kal.")])
+                msg += " " + random.choice([L("Pas grave, on va les reprendre.", "No worries, we'll get them back."),
+                                            L("La course est longue, reste calme.", "It's a long race, stay calm.")])
         else:
-            msg = L(f"Premier tour propre, tu gardes ta place, P{pos}.", f"Clean first lap, you hold your place, P{pos}.", f"Temiz bir ilk tur, yerini korudun, P{pos}.")
+            msg = L(f"Premier tour propre, tu gardes ta place, P{pos}.", f"Clean first lap, you hold your place, P{pos}.")
             if not disc:
-                msg += " " + L("Maintenant, on attaque !", "Now let's attack!", "Şimdi saldırı zamanı!")
+                msg += " " + L("Maintenant, on attaque !", "Now let's attack!")
         say(None, msg)
 
 
@@ -485,30 +616,34 @@ class Morale:
         lines = []
         if prev and last < prev - 0.3:
             d = prev - last
-            lines.append(L(f"Super tour, {d:.1f} seconde de mieux que le précédent !".replace(".", ","),
-                           f"Great lap, {d:.1f} seconds quicker than the last one!",
-                           f"Harika tur, öncekinden {d:.1f} saniye daha hızlı!"))
+            ds = dec(f"{d:.1f}")
+            lines.append(var("lap", [(f"Super tour, {ds} seconde de mieux que le précédent !",
+                                      f"Great lap, {d:.1f} seconds quicker than the last one!"),
+                                     (f"Gros tour ! {ds} seconde de mieux.", f"Big lap! {d:.1f} seconds quicker."),
+                                     (f"Excellent, tu as gagné {ds} seconde sur ce tour.",
+                                      f"Excellent, you found {d:.1f} seconds on that lap.")]))
         elif prev and abs(last - prev) < 0.4:
-            lines.append(L("Belle régularité, continue sur ce rythme.", "Nice and consistent, keep this pace.", "Güzel ve istikrarlı, bu tempoyu koru."))
+            lines.append(var("reg", [("Belle régularité, continue sur ce rythme.", "Nice and consistent, keep this pace."),
+                                     ("Très régulier, c'est parfait.", "Very consistent, that's perfect."),
+                                     ("Même chrono que le tour d'avant, super régularité.", "Same time as last lap, great consistency.")]))
         if self.trouble_lap is not None and s.laps_done - self.trouble_lap <= 6:
             lines.append(random.choice([
-                L("On a eu un coup dur, mais tu remontes. Continue comme ça !", "We had a tough moment, but you're coming back. Keep it up!", "Zor bir an yaşadık ama toparlanıyorsun. Böyle devam!"),
-                L("Oublie l'incident, regarde devant, tu vas plus vite qu'eux.", "Forget the incident, look ahead, you're quicker than them.", "Olayı unut, ileri bak, onlardan daha hızlısın."),
-                L("Belle réaction après le pépin, je sens que tu vas remonter.", "Great reaction after the trouble, I can feel you climbing back.", "Sorundan sonra harika toparladın, yeniden yükseldiğini hissediyorum.")]))
+                L("On a eu un coup dur, mais tu remontes. Continue comme ça !", "We had a tough moment, but you're coming back. Keep it up!"),
+                L("Oublie l'incident, regarde devant, tu vas plus vite qu'eux.", "Forget the incident, look ahead, you're quicker than them."),
+                L("Belle réaction après le pépin, je sens que tu vas remonter.", "Great reaction after the trouble, I can feel you climbing back.")]))
         if pos and pos <= 3:
-            lines.append(L(f"P{pos}, tu es sur le podium, garde la tête froide !", f"P{pos}, you're on the podium, stay cool!", f"P{pos}, podyumdasın, sakin kal!"))
+            lines.append(L(f"P{pos}, tu es sur le podium, garde la tête froide !", f"P{pos}, you're on the podium, stay cool!"))
         if not lines:
-            lines = [L("Tu fais du bon boulot, reste concentré.", "You're doing a good job, stay focused.", "İyi iş çıkarıyorsun, odaklan."),
-                     L("Chaque tour compte, on continue à pousser.", "Every lap counts, keep pushing.", "Her tur önemli, bastırmaya devam."),
-                     L("La course est longue, tout peut encore arriver.", "It's a long race, anything can still happen.", "Yarış uzun, her şey olabilir."),
+            lines = [L("Tu fais du bon boulot, reste concentré.", "You're doing a good job, stay focused."),
+                     L("Chaque tour compte, on continue à pousser.", "Every lap counts, keep pushing."),
+                     L("La course est longue, tout peut encore arriver.", "It's a long race, anything can still happen."),
                      L("Bien, propre et régulier, c'est comme ça qu'on gagne des places.",
-                       "Good, clean and consistent, that's how we gain places.",
-                       "Güzel, temiz ve istikrarlı; sıralar böyle kazanılır.")]
+                       "Good, clean and consistent, that's how we gain places.")]
         fresh = [l for l in lines if l != getattr(self, "last_msg", None)] or lines
         msg = random.choice(fresh)
         self.last_msg = msg
         if ENCOURAGE == "motivant" and random.random() < 0.4:
-            j = random.randrange(len(MORE_PEP_FR)); msg += " " + L(MORE_PEP_FR[j], MORE_PEP_EN[j], PEP_TR.get(MORE_PEP_EN[j]))
+            msg += " " + more_pep()
         say(None, msg)
 
 
@@ -528,21 +663,19 @@ class TrackLimits:
             self.steps = s.tl_steps
             me = next((c for c in s.cars if c.get("me")), None)
             c = self.beh.corner_at(me["f"], ahead=0.01) if me and self.beh else None
-            where = L(f" au virage {c}", f" at turn {c}", f" {c}. virajda") if c else ""
+            where = L(f" au virage {c}", f" at turn {c}") if c else ""
             if s.tl_per_penalty:
                 left = s.tl_per_penalty - s.tl_steps
                 if left > 3:
                     say(None, L(f"Limites de piste{where}, avertissement {s.tl_steps} sur {s.tl_per_penalty}.",
-                                f"Track limits{where}, warning {s.tl_steps} of {s.tl_per_penalty}.",
-                                f"Pist sınırı ihlali{where}, {s.tl_per_penalty} haktan {s.tl_steps}. uyarı."))
+                                f"Track limits{where}, warning {s.tl_steps} of {s.tl_per_penalty}."))
                     return
-                tail = L("la prochaine, c'est la pénalité !", "next one is a penalty!", "bir sonraki ceza!") if left <= 1 else \
-                    L(f"encore {left} avant la pénalité.", f"{left} more before a penalty.", f"cezaya {left} uyarı kaldı.")
+                tail = L("la prochaine, c'est la pénalité !", "next one is a penalty!") if left <= 1 else \
+                    L(f"encore {left} avant la pénalité.", f"{left} more before a penalty.")
                 say(None, L(f"Limites de piste{where}, avertissement {s.tl_steps} sur {s.tl_per_penalty}, {tail}",
-                            f"Track limits{where}, warning {s.tl_steps} of {s.tl_per_penalty}, {tail}",
-                            f"Pist sınırı ihlali{where}, {s.tl_per_penalty} haktan {s.tl_steps}. uyarı, {tail}"), urgent=left <= 1)
+                            f"Track limits{where}, warning {s.tl_steps} of {s.tl_per_penalty}, {tail}"), urgent=left <= 1)
             else:
-                say(None, L(f"Limites de piste{where}, avertissement numéro {s.tl_steps}.", f"Track limits{where}, warning number {s.tl_steps}.", f"Pist sınırı ihlali{where}, {s.tl_steps}. uyarı."))
+                say(None, L(f"Limites de piste{where}, avertissement numéro {s.tl_steps}.", f"Track limits{where}, warning number {s.tl_steps}."))
 
 
 # ======================================================================= 9. pneus et freins froids
@@ -566,7 +699,7 @@ class WarmUp:
         opt = s.tyre_opt if 40 <= (s.tyre_opt or 0) <= 150 else 80.0
         c = (s.car_class or "").upper()
         brake = 250.0 if any(k in c for k in CARBON) else 180.0
-        return opt - 15.0, brake
+        return min(opt - 20.0, 55.0), brake   # LMU vise ~90 °C mais roule vers 70 : froid = sous 55 °C
 
     def cold(self, s) -> tuple[bool, bool]:
         tyre_ok, brake_ok = self.limits(s)
@@ -605,24 +738,22 @@ class WarmUp:
             self.warned = True
             if tc and bc:
                 say(None, L("Attention, pneus froids et freins froids. Doucement au premier freinage.",
-                                "Careful, cold tyres and cold brakes. Easy on the first braking zone.",
-                                "Dikkat, lastikler ve frenler soğuk. İlk frenajda yavaş."))
+                                "Careful, cold tyres and cold brakes. Easy on the first braking zone."))
             elif tc:
                 say(None, L("Attention, pneus froids. Fais-les monter en température avant d'attaquer.",
-                                "Careful, cold tyres. Bring them up to temperature before you push.",
-                                "Dikkat, lastikler soğuk. Bastırmadan önce ısıt."))
+                                "Careful, cold tyres. Bring them up to temperature before you push."))
             elif bc:
                 say(None, L("Attention, freins froids. Freine plus tôt les premiers virages.",
-                                "Careful, cold brakes. Brake earlier for the first few corners.",
-                                "Dikkat, frenler soğuk. İlk birkaç virajda erken frenle."))
+                                "Careful, cold brakes. Brake earlier for the first few corners."))
             else:
                 self.watch = None    # déjà chaud : rien à dire
             return
         if not tc and not bc:
             self.watch = None
-            say(None, L("Pneus et freins en température. Vas-y, tu peux attaquer !",
-                            "Tyres and brakes are up to temperature. Go on, you can push now!",
-                            "Lastikler ve frenler ısındı. Hadi, artık bastırabilirsin!"))
+            say(None, var("warm", [("Pneus et freins en température. Vas-y, tu peux attaquer !",
+                                    "Tyres and brakes are up to temperature. Go on, you can push now!"),
+                                   ("Tout est chaud, pneus et freins. À toi de jouer !", "Everything's warm, tyres and brakes. Over to you!"),
+                                   ("C'est bon, pneus et freins sont prêts. Tu peux pousser !", "All good, tyres and brakes are ready. You can push!")]))
 
 
 # ======================================================================= 10. voiture en piste
@@ -631,21 +762,19 @@ def car_label(car_class: str, car: str = "") -> str:
     from setups import series_tag
     name = class_name(car_class)
     t = series_tag(car_class, car)
-    return L(f"{name}, version {t}", f"{name}, {t} version", f"{name}, {t} versiyonu") if t else name
+    return L(f"{name}, version {t}", f"{name}, {t} version") if t else name
 
 
 def car_sentence(car_class: str, car: str = "") -> str:
     if not car_class:
         return L("Je ne vois pas encore ta voiture. Va au garage ou monte dans la voiture.",
-                 "I can't see your car yet. Go to the garage or get in the car.",
-                 "Aracını henüz göremiyorum. Garaja git veya araca bin.")
+                 "I can't see your car yet. Go to the garage or get in the car.")
     from setups import series_tag
-    out = L(f"Tu es en {car_label(car_class, car)}.", f"You're in the {car_label(car_class, car)}.", f"Aracın: {car_label(car_class, car)}.")
+    out = L(f"Tu es en {car_label(car_class, car)}.", f"You're in the {car_label(car_class, car)}.")
     t = series_tag(car_class, car)
     if t:
         out += L(f" Charge bien un setup fait pour la {class_name(car_class)} {t}.",
-                 f" Make sure you load a setup made for the {t} {class_name(car_class)}.",
-                 f" {t} {class_name(car_class)} için hazırlanmış bir setup yüklediğinden emin ol.")
+                 f" Make sure you load a setup made for the {t} {class_name(car_class)}.")
     return out
 
 
@@ -702,9 +831,9 @@ class Damage:
         # carrosserie
         if sum(s.dents) > sum(self.dents):
             worst = max(s.dents)
-            say(None, L("Contact ! ", "Contact! ", "Temas! ")
-                + (L("Gros dégâts à la carrosserie.", "Heavy body damage.", "Kaportada ağır hasar.") if worst >= 2 else L("Dégâts légers à la carrosserie.", "Light body damage.", "Kaportada hafif hasar."))
-                + L(" Je regarde l'aéro et les suspensions.", " Checking aero and suspension.", " Aero ve süspansiyonu kontrol ediyorum."), urgent=True)
+            say(None, L("Contact ! ", "Contact! ")
+                + (L("Gros dégâts à la carrosserie.", "Heavy body damage.") if worst >= 2 else L("Dégâts légers à la carrosserie.", "Light body damage."))
+                + L(" Je regarde l'aéro et les suspensions.", " Checking aero and suspension."), urgent=True)
             if worst >= 2:
                 self.repair = True
             self._last_fetch = 0   # on relit l'interface de LMU tout de suite
@@ -712,14 +841,14 @@ class Damage:
         # crevaisons, roues
         for i in range(4):
             if s.flat[i] and not self.flat[i]:
-                say(None, L(f"Crevaison {WHEEL_NAME(i)} ! Rentre au stand, doucement.", f"Puncture {WHEEL_NAME(i)}! Box, take it easy.", f"{WHEEL_NAME(i).capitalize()} lastik patladı! Pite gir, yavaş."), urgent=True)
+                say(None, L(f"Crevaison {WHEEL_NAME(i)} ! Rentre au stand, doucement.", f"Puncture {WHEEL_NAME(i)}! Box, take it easy."), urgent=True)
                 self.repair = self.all = True
             if s.wheel_off[i] and not self.wheel_off[i]:
-                say(None, L(f"Roue {WHEEL_NAME(i)} perdue ! Rentre au stand.", f"Lost the {WHEEL_NAME(i)} wheel! Box now.", f"{WHEEL_NAME(i).capitalize()} tekerlek koptu! Hemen pite gir."), urgent=True)
+                say(None, L(f"Roue {WHEEL_NAME(i)} perdue ! Rentre au stand.", f"Lost the {WHEEL_NAME(i)} wheel! Box now."), urgent=True)
                 self.repair = self.all = True
         self.flat, self.wheel_off = list(s.flat), list(s.wheel_off)
         if s.part_off and not self.part_off:
-            say(None, L("Une pièce s'est détachée de la voiture.", "A part has come off the car.", "Araçtan bir parça koptu."), urgent=True)
+            say(None, L("Une pièce s'est détachée de la voiture.", "A part has come off the car."), urgent=True)
         self.part_off = s.part_off
         if s.in_pits and s.pit_state == 3:
             self.repair, self.choice, self.all = False, None, False   # arrêté au stand : on considère que c'est réglé
@@ -758,16 +887,15 @@ class Damage:
             if old is None:
                 return
             if aero is not None and (old.get("aero") or 0) + 0.05 < aero:
-                say(None, L(f"Aéro endommagé à {aero * 100:.0f} %.", f"Aero damaged {aero * 100:.0f} %.", f"Aero hasarı %{aero * 100:.0f}.")
-                    + (L(" On répare au prochain arrêt.", " We'll fix it at the next stop.", " Bir sonraki pit stopta onarırız.") if aero > 0.15 else ""))
+                say(None, L(f"Aéro endommagé à {aero * 100:.0f} %.", f"Aero damaged {aero * 100:.0f} %.")
+                    + (L(" On répare au prochain arrêt.", " We'll fix it at the next stop.") if aero > 0.15 else ""))
                 if aero > 0.15:
                     self.repair = True
             for i, v in enumerate(susp[:4]):
                 o = (old.get("susp") or [0, 0, 0, 0])[i] if old.get("susp") else 0
                 if isinstance(v, (int, float)) and v > (o or 0) + 0.05:
                     say(None, L(f"Suspension {WHEEL_NAME(i)} touchée à {v * 100:.0f} %. Attention au comportement.",
-                                f"{WHEEL_NAME(i).capitalize()} suspension damaged {v * 100:.0f} %. Watch the handling.",
-                                f"{WHEEL_NAME(i).capitalize()} süspansiyon hasarı %{v * 100:.0f}. Aracın davranışına dikkat."))
+                                f"{WHEEL_NAME(i).capitalize()} suspension damaged {v * 100:.0f} %. Watch the handling."))
                     if v > 0.15:
                         self.repair = self.all = True
         except Exception:
@@ -794,7 +922,10 @@ SKY_EN = ["clear", "few clouds", "cloudy", "overcast", "heavy overcast", "drizzl
 class Weather:
     NODES = ["START", "NODE_25", "NODE_50", "NODE_75", "FINISH"]
 
+    LAST = None   # instance en cours, lue par questions.py (« il va pleuvoir ? »)
+
     def __init__(self, demo: bool = False) -> None:
+        Weather.LAST = self
         self.demo = demo
         self.forecast = []          # [{"at": 0..1, "rain": 0..1, "sky": int, "temp": °C}]
         self.said = set()
@@ -846,6 +977,23 @@ class Weather:
         finally:
             self._fetching = False
 
+    @classmethod
+    def session_forecast(cls, which: str) -> list:
+        """Prévisions d'une autre séance (PRACTICE / QUALIFY / RACE), lues dans LMU."""
+        try:
+            sess = (lmu_get("/rest/sessions/weather") or {}).get(which) or {}
+        except Exception:
+            return []
+        out = []
+        for i, name in enumerate(cls.NODES):
+            n = sess.get(name)
+            if not n:
+                continue
+            val = lambda k: (n.get(k) or {}).get("currentValue")
+            out.append({"at": i / 4, "rain": (val("WNV_RAIN_CHANCE") or 0) / 100, "sky": int(val("WNV_SKY") or 0),
+                        "temp": val("WNV_TEMPERATURE")})
+        return out
+
     def _announce(self, s, say) -> None:
         if not self.forecast or s.time_left is None:
             return
@@ -864,11 +1012,10 @@ class Weather:
             if not raining and n["rain"] >= 0.5:
                 self.said.add(key)
                 say(None, L(f"Météo : pluie probable dans environ {mins:.0f} minutes, {n['rain'] * 100:.0f} % de risque.",
-                            f"Weather: rain likely in about {mins:.0f} minutes, {n['rain'] * 100:.0f} % chance.",
-                            f"Hava durumu: yaklaşık {mins:.0f} dakika sonra yağmur bekleniyor, olasılık %{n['rain'] * 100:.0f}."))
+                            f"Weather: rain likely in about {mins:.0f} minutes, {n['rain'] * 100:.0f} % chance."))
             elif raining and n["rain"] < 0.2 and n["sky"] <= 3:
                 self.said.add(key)
-                say(None, L(f"Météo : éclaircie prévue dans environ {mins:.0f} minutes.", f"Weather: drying up in about {mins:.0f} minutes.", f"Hava durumu: yaklaşık {mins:.0f} dakika sonra yağmur diniyor."))
+                say(None, L(f"Météo : éclaircie prévue dans environ {mins:.0f} minutes.", f"Weather: drying up in about {mins:.0f} minutes."))
 
     def ui(self, s) -> list:
         if not self.forecast or s.time_left is None:
@@ -878,5 +1025,98 @@ class Weather:
         for n in self.forecast:
             mins = (n["at"] * total - s.elapsed) / 60
             if mins >= -1:
-                out.append({"mins": round(mins), "rain": round(n["rain"] * 100), "sky": L("|".join(SKY_FR), "|".join(SKY_EN), "açık|az bulutlu|bulutlu|kapalı|çok kapalı|çisenti|hafif yağmur|yağmur|şiddetli yağmur|fırtına|sağanak").split("|")[max(0, min(10, n["sky"]))]})
+                out.append({"mins": round(mins), "rain": round(n["rain"] * 100), "sky": L("|".join(SKY_FR), "|".join(SKY_EN)).split("|")[max(0, min(10, n["sky"]))]})
         return out[:4]
+
+
+# ======================================================================= 13. voie des stands
+class PitLane:
+    """Limiteur oublié à l'entrée des stands, et trafic qui arrive quand tu ressors.
+    Le point de sortie de chaque circuit est appris à la première sortie (stands.json)."""
+    LIMIT = 17.0       # m/s (~60 km/h) : au-dessus, le limiteur aurait dû être mis
+
+    def __init__(self) -> None:
+        try:
+            from paths import DATA
+            self.file = DATA / "stands.json"
+            self.exits = json.loads(self.file.read_text(encoding="utf-8"))
+        except Exception:
+            self.file, self.exits = None, {}
+        self.was_in = False
+        self._reset(0.0)
+
+    def _reset(self, now: float) -> None:
+        self.t_in, self.lim1, self.lim2, self.stopped, self.exit_said = now, False, False, False, False
+
+    def _save(self) -> None:
+        if self.file:
+            try:
+                self.file.write_text(json.dumps(self.exits, indent=1, ensure_ascii=False), encoding="utf-8")
+            except Exception:
+                pass
+
+    def update(self, s, say) -> None:
+        if not s.on_track or not s.track or not s.track_len:
+            self.was_in = False
+            return
+        me = next((c for c in s.cars if c.get("me")), None)
+        if not me:
+            return
+        now = time.monotonic()
+        if s.in_pits and not self.was_in:
+            self._reset(now)
+        if not s.in_pits and self.was_in and self.stopped:
+            self.exits[s.track] = round(me["f"], 4)          # fin de la voie des stands : on la retient
+            self._save()
+        self.was_in = s.in_pits
+        if not s.in_pits:
+            return
+        if s.speed < 1.0:
+            self.stopped = True
+        # 1) limiteur
+        if not self.stopped and s.limiter is False and s.speed > self.LIMIT:
+            dt = now - self.t_in
+            if dt > 1.0 and not self.lim1:
+                self.lim1 = True
+                say(None, L("Limiteur !", "Pit limiter!"), urgent=True)
+            elif dt > 5.0 and not self.lim2:
+                self.lim2 = True
+                say(None, L("Limiteur, tu vas prendre une pénalité !", "Pit limiter, you'll get a penalty!"), urgent=True)
+        # 2) sortie des stands
+        if self.stopped and not self.exit_said and s.speed > 5.0 and s.session != "qualif":
+            self._exit(s, me, say)
+
+    def _exit(self, s, me, say) -> None:
+        L_len = s.track_len
+        f_exit = self.exits.get(s.track)
+        threats = []
+        if f_exit is not None:
+            d = ((f_exit - me["f"]) % 1) * L_len
+            if d > 0.3 * L_len:
+                return                                        # pas encore dans la voie de sortie
+            my_eta = d / max(s.speed, 12.0)
+            if my_eta > 8.0:
+                return                                        # on prévient à quelques secondes de la sortie
+            for c in s.cars:
+                if c.get("me") or c.get("pits") or c.get("spd", 0) < 20:
+                    continue
+                eta = ((f_exit - c["f"]) % 1) * L_len / c["spd"]
+                if -1.0 < eta - my_eta < 3.0:
+                    threats.append(c)
+        else:
+            # circuit pas encore connu : on regarde juste ce qui arrive derrière au moment où tu repars
+            for c in s.cars:
+                if c.get("me") or c.get("pits") or c.get("spd", 0) < 20:
+                    continue
+                if ((me["f"] - c["f"]) % 1) * L_len / c["spd"] < 6.0:
+                    threats.append(c)
+        self.exit_said = True
+        if len(threats) == 1:
+            name = class_name(threats[0]["cls"])
+            say(None, L(f"Attention en sortie, {name} qui arrive, reste sur ta ligne.",
+                        f"Careful on exit, {name} coming, hold your line."), urgent=True)
+        elif threats:
+            say(None, L(f"Attention en sortie, {len(threats)} voitures qui arrivent, reste sur ta ligne.",
+                        f"Careful on exit, {len(threats)} cars coming, hold your line."), urgent=True)
+        elif f_exit is not None:
+            say(None, L("Sortie des stands dégagée.", "Pit exit is clear."))

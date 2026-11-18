@@ -15,7 +15,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-REPO = "Pigasor/apex-radio-turkish"
+REPO = "ApexRadio/apex-radio"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 PAGE = f"https://github.com/{REPO}/releases/latest"
 LIST = f"https://api.github.com/repos/{REPO}/releases?per_page=30"
@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def _num(v: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:4]) or (0,)   # 4 : « 1.2.9-tr2 » > « 1.2.9-tr »
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3]) or (0,)
 
 
 def current() -> str:

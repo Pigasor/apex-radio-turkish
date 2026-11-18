@@ -1,8 +1,7 @@
-piper-tts>=1.3
+piper-tts>=1.5
 faster-whisper>=1.1
 sounddevice>=0.4
 pygame-ce>=2.5
 pystray>=0.19; sys_platform == "win32"
 Pillow>=10
 pywebview>=5; sys_platform == "win32"
-edge-tts>=7.0

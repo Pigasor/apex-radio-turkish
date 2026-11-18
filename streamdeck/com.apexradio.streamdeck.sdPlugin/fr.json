@@ -1,0 +1,45 @@
+{
+  "Name": "Apex Radio",
+  "Description": "Ingénieur de course vocal pour Le Mans Ultimate : bouton radio, spotter, infos de course en direct, commandes de la voiture qui affichent leur état réel et messages rapides dans le tchat. Nécessite l'appli gratuite Apex Radio.",
+  "Category": "Apex Radio",
+  "com.apexradio.streamdeck.radio": {
+    "Name": "Radio (parler)",
+    "Tooltip": "Reste appuyé pour parler à ton ingénieure, comme le bouton radio du volant."
+  },
+  "com.apexradio.streamdeck.info": {
+    "Name": "Info en direct",
+    "Tooltip": "Affiche la place, l'essence, les écarts, le box ou le temps au tour. Appuie : l'ingénieure le dit à la radio."
+  },
+  "com.apexradio.streamdeck.spotter": {
+    "Name": "Spotter oui/non",
+    "Tooltip": "Active ou coupe le spotter (voiture à gauche / à droite)."
+  },
+  "com.apexradio.streamdeck.quiet": {
+    "Name": "Mode silence",
+    "Tooltip": "Mode silence : seulement les messages urgents."
+  },
+  "com.apexradio.streamdeck.voice": {
+    "Name": "Radio oui/non",
+    "Tooltip": "Coupe ou remet la voix de l'ingénieure."
+  },
+  "com.apexradio.streamdeck.repeat": {
+    "Name": "Répète",
+    "Tooltip": "L'ingénieure répète son dernier message."
+  },
+  "com.apexradio.streamdeck.ask": {
+    "Name": "Question",
+    "Tooltip": "Pose à l'ingénieure la question écrite dans les réglages de la touche."
+  },
+  "com.apexradio.streamdeck.launch": {
+    "Name": "Lancer LMU",
+    "Tooltip": "Lance Le Mans Ultimate."
+  },
+  "com.apexradio.streamdeck.car": {
+    "Name": "Commande voiture",
+    "Tooltip": "Phares, contact, limiteur, essuie-glaces, TC, ABS… Apex appuie sur ta touche LMU et la touche affiche l'état réel de la voiture."
+  },
+  "com.apexradio.streamdeck.chat": {
+    "Name": "Tchat rapide",
+    "Tooltip": "Envoie un message tout prêt dans le tchat de LMU."
+  }
+}

@@ -27,6 +27,11 @@ GLOBAL_UNDER = 0.04    # équilibre moyen au-delà duquel la voiture est "global
 GLOBAL_OVER = -0.025
 SAY_EVERY = 3          # au plus une annonce de comportement tous les 3 tours
 LOCK = -0.18           # taux de glissement : roue bloquée
+FAST_V = 42.0          # m/s (~150 km/h) : vitesse mini au-delà de laquelle un virage est « rapide » (l'aéro compte plus)
+COLD_TYRE = 55.0       # °C : pneus avant froids, un blocage ne veut rien dire
+COLD_BRAKE = 180.0     # °C : freins avant froids
+LOCK_DRIVING = 2       # blocage dans 1 ou 2 virages seulement : conseil de pilotage, pas de réglage
+HOLD_LAPS = 3          # après un changement de réglage, on attend 3 tours avant de juger
 SPIN = 0.15            # taux de glissement : patinage
 WHEEL = ["avant gauche", "avant droit", "arrière gauche", "arrière droit"]
 PHASES = ["entrée", "milieu", "sortie"]
@@ -91,48 +96,15 @@ def _wheel_en(w: str) -> str:
     return WHEEL_EN[WHEEL.index(w)] if w in WHEEL else {"avant": "front", "arrière": "rear"}.get(w, w)
 
 
-# ------------------------------------------------------------ turc
-TIPS_TR = {
-    ("sous-virage", "entrée"): "fren dengesini biraz arkaya al ya da ön viraj demirini yumuşat",
-    ("sous-virage", "milieu"): "ön viraj demirini yumuşat ya da ön kanadı bir kademe artır",
-    ("sous-virage", "sortie"): "diferansiyelin güç kilidini azalt ya da önü yumuşat",
-    ("survirage", "entrée"): "fren dengesini biraz öne al ya da motor frenini azalt",
-    ("survirage", "milieu"): "arka viraj demirini yumuşat ya da arka kanadı bir kademe artır",
-    ("survirage", "sortie"): "çekiş kontrolünü bir kademe artır ya da arka viraj demirini yumuşat",
-    ("blocage", "avant"): "fren dengesini yarım puan arkaya al",
-    ("blocage", "arrière"): "fren dengesini yarım puan öne al",
-    ("patinage", ""): "çekiş kontrolünü bir kademe artır ya da gazda daha yumuşak ol",
-    ("surbraquage", ""): "direksiyonu fazla kırıyorsun, ön bırakıyor ve hız kaybediyorsun: daha az açıyla ön daha iyi tutunur",
-}
-GARAGE_TIPS_TR = {
-    ("sous-virage", "milieu"): "daha yumuşak ön viraj demiri",
-    ("sous-virage", "sortie"): "daha az diferansiyel güç kilidi ya da daha yumuşak ön viraj demiri",
-    ("sous-virage", "entrée"): "daha yumuşak ön viraj demiri",
-    ("survirage", "milieu"): "daha yumuşak arka viraj demiri ya da arka kanatta bir kademe",
-    ("survirage", "sortie"): "daha yumuşak arka viraj demiri",
-    ("survirage", "entrée"): "daha fazla diferansiyel boşta kilidi",
-}
-KIND_TR = {"sous-virage": "önden kayma", "survirage": "arkadan kayma", "blocage": "kilitlenme", "patinage": "patinaj",
-           "surbraquage": "aşırı direksiyon"}
-PHASE_TR = {"entrée": "girişinde", "milieu": "ortasında", "sortie": "çıkışında"}
-WHEEL_TR = ["ön sol", "ön sağ", "arka sol", "arka sağ"]
-CTRL_NAME_TR = {"bias": "Fren dengesi", "tc": "Çekiş kontrolü", "abs": "ABS",
-                "farb": "Ön viraj demiri", "rarb": "Arka viraj demiri"}
-
-
-def _wheel_tr(w: str) -> str:
-    return WHEEL_TR[WHEEL.index(w)] if w in WHEEL else {"avant": "ön", "arrière": "arka"}.get(w, w)
-
-
 def _tip(k: str, w: str) -> str:
-    return L(TIPS[(k, w)], TIPS_EN[(k, w)], TIPS_TR.get((k, w)))
+    return L(TIPS[(k, w)], TIPS_EN[(k, w)])
 
 
 def _garage(k: str, w) -> str:
     fr = GARAGE_TIPS.get((k, w)) or GARAGE_TIPS.get((k, None)) or ""
     if not fr:
         return ""
-    return L(fr, GARAGE_TIPS_EN.get((k, w)) or fr, GARAGE_TIPS_TR.get((k, w)))
+    return L(fr, GARAGE_TIPS_EN.get((k, w)) or fr)
 
 
 def _in_car(k: str, w: str) -> bool:
@@ -174,6 +146,11 @@ class Behavior:
         self.garage_notes = {}                  # problème -> conseil garage (pour la fin de course)
         self.garage_said = -9999.0              # dernière annonce « ça se corrige au garage »
         self.bias_start = None                  # répartition au début du relais (on ne la fait pas dériver sans fin)
+        self.bias_done = False                  # répartition déjà changée sur ce circuit : on n'y retouche plus
+        self.hold_until = 0                     # pas d'annonce avant ce tour (on laisse le temps de juger un changement)
+        self.corner_v = {}                      # virage -> vitesse mini habituelle (m/s), pour virages lents / rapides
+        self.brake_peaks = None                 # [avant, arrière] : pic de température des freins par tour (médiane)
+        self.brake_hist: deque = deque(maxlen=3)
 
     def live_controls(self, track: str) -> dict:
         """Réglages de la voiture lus en piste (pour les reporter dans le fichier de setup)."""
@@ -212,6 +189,8 @@ class Behavior:
         self.bottom = 0
         self.bals = []
         self.over = defaultdict(int)            # virage -> mesures en surbraquage
+        self.vmin = {}                          # virage -> vitesse mini sur ce tour
+        self.bpeak = [0.0, 0.0]                 # pic de température des freins avant / arrière sur ce tour
         self.dirty = False
 
     # ----------------------------------------------------------- virages
@@ -245,7 +224,13 @@ class Behavior:
             f = m["f"]
             a = m["alpha"]
             # freinage : on rattache au virage qui arrive (zone de freinage avant le virage)
-            if m["brk"] > 0.3:
+            bt = m.get("btemp")
+            if bt:
+                self.bpeak[0] = max(self.bpeak[0], bt[0], bt[1])
+                self.bpeak[1] = max(self.bpeak[1], bt[2], bt[3])
+            front_t = [sum(m["temps"][i]) / 3 for i in (0, 1)]
+            cold = min(front_t) < COLD_TYRE or (bt is not None and max(bt[0], bt[1]) < COLD_BRAKE)
+            if m["brk"] > 0.3 and not cold:              # pneus ou freins froids : un blocage ne veut rien dire
                 c = self.corner_at(f, ahead=0.04)
                 if c:
                     for i in range(4):
@@ -258,6 +243,7 @@ class Behavior:
             if abs(m["lat"]) > CORNER_LAT:
                 c = self.corner_at(f, ahead=0.02)
                 if c:
+                    self.vmin[c] = min(self.vmin.get(c, 999.0), m["speed"])
                     phase = 0 if m["brk"] > 0.15 else 2 if m["thr"] > 0.5 else 1
                     bal = (a[0] + a[1]) / 2 - (a[2] + a[3]) / 2
                     self.bals.append(bal)
@@ -299,6 +285,7 @@ class Behavior:
             if self.ctrl_track != self.map.track:
                 self.ctrl, self.ctrl_pending = {}, {}
                 self.ctrl_track = self.map.track
+                self.bias_done, self.corner_v = False, {}
             old = self.ctrl.get(k)
             if old is None:
                 self.ctrl[k] = v
@@ -313,12 +300,15 @@ class Behavior:
                 self.ctrl[k] = v
                 self.ctrl_pending.pop(k, None)
                 self._reset_linked(k)
+                self.hold_until = self.laps_seen + HOLD_LAPS
+                if k == "bias":
+                    self.bias_done = True
                 if self.say:
                     if k == "bias":
-                        val = dec(L(f"à {(1 - v) * 100:.1f} % à l'avant", f"{(1 - v) * 100:.1f} % front", f"ön %{(1 - v) * 100:.1f}"))
+                        val = dec(L(f"à {(1 - v) * 100:.1f} % à l'avant", f"{(1 - v) * 100:.1f} % front"))
                     else:
-                        val = L(f"sur {v}", f"{v}", f"{v}")
-                    self.say(None, L(f"{CTRL_NAME[k]} passée {val}, je réévalue.", f"{CTRL_NAME_EN[k]} now {val}, re-evaluating.", f"{CTRL_NAME_TR[k]} artık {val}, yeniden değerlendiriyorum."))
+                        val = L(f"sur {v}", f"{v}")
+                    self.say(None, L(f"{CTRL_NAME[k]} {'passée' if k == 'bias' else 'passé'} {val}, je réévalue.", f"{CTRL_NAME_EN[k]} now {val}, re-evaluating."))
 
     def _reset_linked(self, k: str) -> None:
         links = LINKED.get(k, set())
@@ -349,7 +339,12 @@ class Behavior:
                 found.add(("survirage", c, PHASES[ph]))
         for (c, w), k in self.locks.items():
             if k >= 2:
-                found.add(("blocage", c, WHEEL[w]))
+                found.add(("blocage", c, "avant" if w < 2 else "arrière"))
+        for c, v in self.vmin.items():
+            self.corner_v[c] = v if c not in self.corner_v else 0.7 * self.corner_v[c] + 0.3 * v
+        if min(self.bpeak) > 50:
+            self.brake_hist.append(list(self.bpeak))
+            self.brake_peaks = [sorted(x[i] for x in self.brake_hist)[len(self.brake_hist) // 2] for i in (0, 1)]
         for c, k in self.spins.items():
             if k >= 3:
                 found.add(("patinage", c, ""))
@@ -377,11 +372,19 @@ class Behavior:
         confirmed = [it for it, k in count.items() if k >= 2]
         order = {"blocage": 0, "survirage": 1, "sous-virage": 2, "surbraquage": 3, "patinage": 4}
         confirmed.sort(key=lambda it: (order[it[0]], it[1]))
-        self.issues = [{"kind": k, "corner": c, "where": w, "text": self.describe((k, c, w)), "tip": self.tip((k, c, w))}
+        self.group_n = defaultdict(int)          # (type, phase) -> nombre de virages touchés
+        for k, c, w in confirmed:
+            self.group_n[(k, w)] += 4 if c == 0 else 1
+        self.issues = [{"kind": k, "corner": c, "where": w, "text": self.describe((k, c, w)), "tip": self.tip((k, c, w)),
+                        "fast": self.fast(c), "n": self.group_n[(k, w)]}
                        for k, c, w in confirmed]
         # annonces regroupées ("sous-virage au milieu des virages 4, 5 et 6"), au plus 1 tous les 3 tours
-        if not self.say or self.laps_seen - self.last_say < SAY_EVERY:
+        import alerts   # niveau d'encouragements choisi : « motivant » parle plus souvent
+        lvl = alerts.ENCOURAGE
+        if not self.say or self.laps_seen - self.last_say < {"discret": 4, "normal": SAY_EVERY, "motivant": 2}[lvl]:
             return
+        if self.laps_seen < self.hold_until:
+            return       # un réglage vient de changer : on lui laisse 3 tours avant de juger
         groups = {}
         for k, c, w in confirmed:
             groups.setdefault((k, w), []).append(c)
@@ -391,7 +394,7 @@ class Behavior:
             new_corners = prev is None or not set(corners) <= set(prev[0])
             if self.repeats[(k, corners[0], w)] >= MAX_REPEAT and not new_corners:
                 continue   # déjà dit 2 fois : on ne radote pas (toujours dispo si tu demandes)
-            if new_corners or self.laps_seen - prev[1] >= 10:
+            if new_corners or self.laps_seen - prev[1] >= (6 if lvl == "motivant" else 10):
                 self.repeats[(k, corners[0], w)] += 1
                 self.group_said[(k, w)] = (corners, self.laps_seen)
                 self.last_say = self.laps_seen
@@ -399,18 +402,18 @@ class Behavior:
                 d = d[:1].upper() + d[1:]
                 garage = _garage(k, w)
                 if garage:
-                    self.garage_notes[(k, w)] = f"{self.describe_group(k, w, corners)}{L(' : ', ': ', ': ')}{garage}"
+                    self.garage_notes[(k, w)] = f"{self.describe_group(k, w, corners)}{L(' : ', ': ')}{garage}"
                 if _in_car(k, w):
-                    self.say(None, L(f"{d}. Conseil : {self.tip((k, corners[0], w))}.", f"{d}. Tip: {self.tip((k, corners[0], w))}.", f"{d}. Öneri: {self.tip((k, corners[0], w))}."))
+                    tip = self.tip((k, corners[0], w), corners)
+                    self.say(None, L(f"{d}. Conseil : {tip}.", f"{d}. Tip: {tip}."))
                 else:
                     if self.repeats[(k, corners[0], w)] > 1:
                         continue   # problème de garage : dit une seule fois en piste
-                    if time.monotonic() - self.garage_said < 45 * 60:
+                    if time.monotonic() - self.garage_said < {"discret": 45, "normal": 20, "motivant": 10}[lvl] * 60:
                         continue   # une seule annonce « garage » par session : le reste est noté pour la fin
                     self.garage_said = time.monotonic()
                     self.say(None, L(f"{d}. Ça se corrige au garage, je te le rappelle après la course.",
-                                     f"{d}. That's a garage fix, I'll remind you after the race.",
-                                     f"{d}. Bu garajda çözülür, yarıştan sonra hatırlatırım."))
+                                     f"{d}. That's a garage fix, I'll remind you after the race."))
                 break
 
     @staticmethod
@@ -419,16 +422,16 @@ class Behavior:
             return Behavior.describe((k, 0, w))
         if len(corners) == 1:
             return Behavior.describe((k, corners[0], w))
-        lst = ", ".join(str(c) for c in corners[:-1]) + L(f" et {corners[-1]}", f" and {corners[-1]}", f" ve {corners[-1]}")
+        lst = ", ".join(str(c) for c in corners[:-1]) + L(f" et {corners[-1]}", f" and {corners[-1]}")
         if k == "blocage":
-            return L(f"blocage {w} au freinage des virages {lst}", f"{_wheel_en(w)} lock-up braking into turns {lst}", f"{lst}. virajların frenajında {_wheel_tr(w)} kilitlenme")
+            return L(f"blocage {w} au freinage des virages {lst}", f"{_wheel_en(w)} lock-up braking into turns {lst}")
         if k == "patinage":
-            return L(f"patinage en sortie des virages {lst}", f"wheelspin on exit of turns {lst}", f"{lst}. virajların çıkışında patinaj")
+            return L(f"patinage en sortie des virages {lst}", f"wheelspin on exit of turns {lst}")
         if k == "surbraquage":
-            return L(f"trop d'angle de volant aux virages {lst}, l'avant glisse", f"too much steering at turns {lst}, the front is sliding", f"{lst}. virajlarda fazla direksiyon açısı, ön kayıyor")
+            return L(f"trop d'angle de volant aux virages {lst}, l'avant glisse", f"too much steering at turns {lst}, the front is sliding")
         if w == "milieu":
-            return L(f"{k} au milieu des virages {lst}", f"mid-corner {KIND_EN[k]} at turns {lst}", f"{lst}. virajların ortasında {KIND_TR[k]}")
-        return L(f"{k} en {w} des virages {lst}", f"{KIND_EN[k]} on {PHASE_EN.get(w, w)} at turns {lst}", f"{lst}. virajların {PHASE_TR.get(w, w)} {KIND_TR[k]}")
+            return L(f"{k} au milieu des virages {lst}", f"mid-corner {KIND_EN[k]} at turns {lst}")
+        return L(f"{k} en {w} des virages {lst}", f"{KIND_EN[k]} on {PHASE_EN.get(w, w)} at turns {lst}")
 
     def _tyres(self) -> None:
         if self.temps_n < 20:
@@ -450,86 +453,99 @@ class Behavior:
         self.tyre_findings = findings
         # texte : on regroupe avant / arrière quand les deux côtés disent la même chose
         TXT = {
-            "camber_less": (L("plus chaud{s} à l'intérieur{d} : un peu moins de carrossage", "hotter on the inside{d}: a bit less camber", "içi daha sıcak{d}: kamberi biraz azalt")),
-            "camber_more": (L("plus chaud{s} à l'extérieur : un peu plus de carrossage", "hotter on the outside: a bit more camber", "dışı daha sıcak: kamberi biraz artır")),
-            "pressure_down": (L("chaud{s} au centre : pression un peu trop haute", "hot in the middle: pressure a bit too high", "ortası sıcak: basınç biraz yüksek")),
-            "pressure_up": (L("froid{s} au centre : pression un peu trop basse", "cold in the middle: pressure a bit too low", "ortası soğuk: basınç biraz düşük")),
+            "camber_less": (L("plus chaud{s} à l'intérieur{d} : un peu moins de carrossage", "hotter on the inside{d}: a bit less camber")),
+            "camber_more": (L("plus chaud{s} à l'extérieur : un peu plus de carrossage", "hotter on the outside: a bit more camber")),
+            "pressure_down": (L("chaud{s} au centre : pression un peu trop haute", "hot in the middle: pressure a bit too high")),
+            "pressure_up": (L("froid{s} au centre : pression un peu trop basse", "cold in the middle: pressure a bit too low")),
         }
-        names = L("avant gauche|avant droit|arrière gauche|arrière droit", "front left|front right|rear left|rear right", "ön sol|ön sağ|arka sol|arka sağ").split("|")
+        names = L("avant gauche|avant droit|arrière gauche|arrière droit", "front left|front right|rear left|rear right").split("|")
         merged, single = [], []
         done = set()
         for kind in TXT:
-            for axle, (a, b) in ((L("avant", "front", "ön"), (0, 1)), (L("arrière", "rear", "arka"), (2, 3))):
+            for axle, (a, b) in ((L("avant", "front"), (0, 1)), (L("arrière", "rear"), (2, 3))):
                 if (kind, a) in findings and (kind, b) in findings:
                     dd = max(deltas.get((kind, a), 0), deltas.get((kind, b), 0))
                     d = f" ({dd:.0f}°)" if dd else ""
-                    merged.append(L(f"pneus {axle} ", f"{axle} tyres ", f"{axle} lastiklerin ") + TXT[kind].format(s="s", d=d))
+                    merged.append(L(f"pneus {axle} ", f"{axle} tyres ") + TXT[kind].format(s="s", d=d))
                     done |= {(kind, a), (kind, b)}
         for kind, i in findings:
             if (kind, i) in done:
                 continue
             dd = deltas.get((kind, i), 0)
             d = f" ({dd:.0f}°)" if dd else ""
-            single.append(L(f"pneu {names[i]} ", f"{names[i]} tyre ", f"{names[i]} lastiğin ") + TXT[kind].format(s="", d=d))
+            single.append(L(f"pneu {names[i]} ", f"{names[i]} tyre ") + TXT[kind].format(s="", d=d))
         self.tyre_tips = merged + single
         # pneus : seulement si le constat change, ou un rappel tous les 10 tours
         key = tuple(self.tyre_tips[:2])
         said, when = self.tyre_said
         if self.say and key and said is None and self.laps_seen - self.last_say >= 1:
             self.tyre_said = (key, self.laps_seen)
-            self.say(None, L("Côté pneus : ", "Tyres: ", "Lastikler: ") + " ; ".join(self.tyre_tips[:2])
-                     + L(". C'est pour le garage, je te le rappelle après la course.", ". That's for the garage, I'll remind you after the race.", ". Bu garajlık bir iş, yarıştan sonra hatırlatırım."))
+            self.say(None, L("Côté pneus : ", "Tyres: ") + " ; ".join(self.tyre_tips[:2])
+                     + L(". C'est pour le garage, je te le rappelle après la course.", ". That's for the garage, I'll remind you after the race."))
 
     # ----------------------------------------------------------- textes
     @staticmethod
     def describe(it) -> str:
         k, c, w = it
         if c == 0:
-            return L("la voiture est globalement " + ("sous-vireuse" if k == "sous-virage" else "survireuse"),
-                     "the car is " + ("understeering" if k == "sous-virage" else "oversteering") + " overall",
-                     "araç genel olarak " + ("önden kayıyor" if k == "sous-virage" else "arkadan kayıyor"))
+            return (L("la voiture est globalement sous-vireuse", "the car is understeering overall") if k == "sous-virage"
+                    else L("la voiture est globalement survireuse", "the car is oversteering overall"))
         if k == "blocage":
-            return L(f"blocage {w} au freinage du virage {c}", f"{_wheel_en(w)} lock-up braking into turn {c}", f"{c}. virajın frenajında {_wheel_tr(w)} kilitlenme")
+            return L(f"blocage {w} au freinage du virage {c}", f"{_wheel_en(w)} lock-up braking into turn {c}")
         if k == "patinage":
-            return L(f"patinage en sortie du virage {c}", f"wheelspin on exit of turn {c}", f"{c}. virajın çıkışında patinaj")
+            return L(f"patinage en sortie du virage {c}", f"wheelspin on exit of turn {c}")
         if k == "surbraquage":
-            return L(f"trop d'angle de volant au virage {c}, l'avant glisse", f"too much steering at turn {c}, the front is sliding", f"{c}. virajda fazla direksiyon açısı, ön kayıyor")
+            return L(f"trop d'angle de volant au virage {c}, l'avant glisse", f"too much steering at turn {c}, the front is sliding")
         if w == "milieu":
-            return L(f"{k} au milieu du virage {c}", f"mid-corner {KIND_EN[k]} at turn {c}", f"{c}. virajın ortasında {KIND_TR[k]}")
-        return L(f"{k} en {w} du virage {c}", f"{KIND_EN[k]} on {PHASE_EN.get(w, w)} of turn {c}", f"{c}. virajın {PHASE_TR.get(w, w)} {KIND_TR[k]}")
+            return L(f"{k} au milieu du virage {c}", f"mid-corner {KIND_EN[k]} at turn {c}")
+        return L(f"{k} en {w} du virage {c}", f"{KIND_EN[k]} on {PHASE_EN.get(w, w)} of turn {c}")
 
-    def tip(self, it) -> str:
+    def fast(self, c: int) -> bool:
+        """Virage rapide (vitesse mini habituelle au-dessus de ~150 km/h) : l'aéro y compte plus que la mécanique."""
+        return self.corner_v.get(c, 0.0) > FAST_V
+
+    def tip(self, it, corners: list | None = None) -> str:
         k, c, w = it
         b = self.bias_front
         if k == "blocage":
             front = "avant" in w
-            if b and self.bias_start is not None and abs(b - self.bias_start) >= 0.9:
-                # déjà 1 % de déplacé : on ne fait pas dériver la répartition, c'est le pilotage
-                return L(f"freine un peu moins fort à l'attaque du virage {c}, la répartition a déjà assez bougé",
-                         f"brake a little less hard into turn {c}, the bias has moved enough already",
-                         f"{c}. viraja biraz daha yumuşak frenle, fren dengesi yeterince kaydı")
-            if b:
+            n = len(corners) if corners else getattr(self, "group_n", {}).get((k, w), 1)
+            if n <= LOCK_DRIVING:
+                # un ou deux virages : zone de freinage bosselée, en descente, ou freinage trop appuyé. Pas de réglage.
+                return L("c'est le pilotage plutôt que le réglage, freine un peu moins fort à l'attaque et relâche plus progressivement",
+                         "that's driving rather than setup, brake a little less hard at the start and release more progressively")
+            abs_now = self.ctrl.get("abs")
+            if front and abs_now:
+                a = int(round(abs_now))
+                return L(f"monte l'ABS d'un cran, de {a} à {a + 1}", f"one more click of ABS, from {a} to {a + 1}")
+            if not self.bias_done and b:
                 nb = b - 0.5 if front else b + 0.5
                 return dec(L(f"passe la répartition de freinage de {b:.1f} à {nb:.1f} % à l'avant",
-                             f"move the brake bias from {b:.1f} to {nb:.1f} % front",
-                             f"fren dengesini ön %{b:.1f} değerinden %{nb:.1f} değerine al"))
-            return _tip("blocage", "avant" if front else "arrière")
+                             f"move the brake bias from {b:.1f} to {nb:.1f} % front"))
+            if front:
+                return L("freine un peu moins fort à l'attaque ; au garage, baisse un peu la pression de freinage",
+                         "brake a little less hard at the start; in the garage, lower the brake pressure a little")
+            return L("au garage, un peu plus de blocage du différentiel au lever de pied pour stabiliser l'arrière",
+                     "in the garage, a bit more diff coast lock to settle the rear")
         if k in ("patinage", "surbraquage"):
             return _tip(k, "")
+        if (k, w) == ("sous-virage", "entrée") and self.bias_done:
+            return L("au garage, barre antiroulis avant plus souple ; la répartition a déjà été réglée",
+                     "in the garage, softer front anti-roll bar; the brake bias is already set")
+        if (k, w) == ("survirage", "entrée") and self.bias_done:
+            return L("au garage, un peu plus de blocage du différentiel au lever de pied ; la répartition a déjà été réglée",
+                     "in the garage, a bit more diff coast lock; the brake bias is already set")
         if (k, w) == ("sous-virage", "entrée"):
             return dec(L(f"recule la répartition de freinage de {b:.1f} à {b - 0.5:.1f} % à l'avant",
-                         f"move the brake bias back from {b:.1f} to {b - 0.5:.1f} % front",
-                         f"fren dengesini arkaya al: ön %{b:.1f} değerinden %{b - 0.5:.1f} değerine") if b else
-                       L("recule un peu la répartition de freinage", "move the brake bias back a little", "fren dengesini biraz arkaya al"))
+                         f"move the brake bias back from {b:.1f} to {b - 0.5:.1f} % front") if b else
+                       L("recule un peu la répartition de freinage", "move the brake bias back a little"))
         if (k, w) == ("survirage", "entrée"):
             return dec(L(f"avance la répartition de freinage de {b:.1f} à {b + 0.5:.1f} % à l'avant",
-                         f"move the brake bias forward from {b:.1f} to {b + 0.5:.1f} % front",
-                         f"fren dengesini öne al: ön %{b:.1f} değerinden %{b + 0.5:.1f} değerine") if b else
-                       L("avance un peu la répartition de freinage", "move the brake bias forward a little", "fren dengesini biraz öne al"))
+                         f"move the brake bias forward from {b:.1f} to {b + 0.5:.1f} % front") if b else
+                       L("avance un peu la répartition de freinage", "move the brake bias forward a little"))
         if (k, w) == ("survirage", "sortie"):
             return L("monte le contrôle de traction d'un cran, et dose l'accélération en sortie",
-                     "one more click of traction control, and be smoother on exit",
-                     "çekiş kontrolünü bir kademe artır ve çıkışta daha yumuşak ol")
+                     "one more click of traction control, and be smoother on exit")
         if not _in_car(k, w):
             return _garage(k, w) or _tip(k, w)
         return _tip(k, w)
@@ -541,28 +557,27 @@ class Behavior:
             for i in self.issues:
                 g = _garage(i["kind"], i["where"])
                 if g and not any(i["text"] in n for n in notes):
-                    notes.append(f"{i['text']}{L(' : ', ': ', ': ')}{g}")
+                    notes.append(f"{i['text']}{L(' : ', ': ')}{g}")
             notes += self.tyre_tips[:2]
         if not notes:
             return None
-        return L("Pour le setup, voici ce que je changerais : ", "For the setup, here's what I'd change: ", "Setup için değiştireceklerim: ") + " ; ".join(notes[:4]) \
-            + L(". J'ouvre l'atelier setup avec mes propositions.", ". I'm opening the setup workshop with my suggestions.", ". Önerilerimle setup atölyesini açıyorum.")
+        return L("Pour le setup, voici ce que je changerais : ", "For the setup, here's what I'd change: ") + " ; ".join(notes[:4]) \
+            + L(". J'ouvre l'atelier setup avec mes propositions.", ". I'm opening the setup workshop with my suggestions.")
 
     def summary(self) -> str:
         with self.lock:
             if not self.map.corners():
                 return L("J'ai besoin d'un tour complet pour connaître le circuit avant d'analyser la voiture.",
-                         "I need a full lap to learn the track before analysing the car.",
-                         "Aracı analiz etmeden önce pisti öğrenmek için tam bir tura ihtiyacım var.")
+                         "I need a full lap to learn the track before analysing the car.")
             if self.laps_seen < 3:
-                return L("J'analyse encore, il me faut deux ou trois tours propres.", "Still analysing, I need two or three clean laps.", "Hâlâ analiz ediyorum, iki üç temiz tur lazım.")
+                return L("J'analyse encore, il me faut deux ou trois tours propres.", "Still analysing, I need two or three clean laps.")
             out = []
             if self.issues:
-                out.append(L(" ; ", "; ", "; ").join(f"{i['text']}{L(' : ', ': ', ': ')}{i['tip']}" for i in self.issues[:3]) + ".")
+                out.append(L(" ; ", "; ").join(f"{i['text']}{L(' : ', ': ')}{i['tip']}" for i in self.issues[:3]) + ".")
             else:
-                out.append(L("La voiture est plutôt équilibrée, rien de répétitif à signaler.", "The car is fairly balanced, nothing recurring to report.", "Araç oldukça dengeli, tekrarlayan bir sorun yok."))
+                out.append(L("La voiture est plutôt équilibrée, rien de répétitif à signaler.", "The car is fairly balanced, nothing recurring to report."))
             if self.tyre_tips:
-                out.append(L("Pneus : ", "Tyres: ", "Lastikler: ") + " ; ".join(self.tyre_tips[:2]) + ".")
+                out.append(L("Pneus : ", "Tyres: ") + " ; ".join(self.tyre_tips[:2]) + ".")
             txt = " ".join(out)
             return txt[:1].upper() + txt[1:]
 

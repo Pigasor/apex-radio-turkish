@@ -25,6 +25,7 @@ WHEELS = ("AVG", "AVD", "ARG", "ARD")  # avant gauche, avant droit, arrière gau
 @dataclass
 class Snapshot:
     connected: bool = False          # le jeu est-il lancé
+    game: str = "lmu"                # jeu lu : "lmu" (Le Mans Ultimate) ou "acevo" (Assetto Corsa EVO)
     on_track: bool = False           # le joueur est-il dans une voiture
     track: str = ""
     car: str = ""
@@ -48,7 +49,11 @@ class Snapshot:
     fuel_capacity: float = 0.0
     energy: float | None = None      # énergie virtuelle 0..1 (Hypercar / LMGT3), None si absente
     tyre_wear: list = field(default_factory=lambda: [1.0] * 4)   # 1.0 = neuf
-    tyre_temp: list = field(default_factory=lambda: [0.0] * 4)   # °C
+    tyre_temp: list = field(default_factory=lambda: [0.0] * 4)   # °C (couche intérieure de la gomme)
+    tyre_surface_temp: list = field(default_factory=lambda: [0.0] * 4)   # °C (surface, varie très vite)
+    tyre_carcass_temp: list = field(default_factory=lambda: [0.0] * 4)   # °C (carcasse, la plus stable)
+    tyre_inner_temp: list = field(default_factory=lambda: [0.0] * 4)     # °C (couche intérieure de la gomme)
+    car_state: dict = field(default_factory=dict)   # phares, contact, limiteur, essuie-glaces, TC, ABS… (Stream Deck)
     tyre_opt: float = 0.0                                        # température idéale des pneus (°C)
     brake_temp: list = field(default_factory=lambda: [0.0] * 4)  # °C
     tyre_pressure: list = field(default_factory=lambda: [0.0] * 4)  # kPa
@@ -67,6 +72,7 @@ class Snapshot:
     ahead: dict | None = None        # voiture devant dans ta catégorie
     behind: dict | None = None       # voiture derrière dans ta catégorie
     cars: list = field(default_factory=list)  # toutes les voitures, pour la carte
+    rivals: list = field(default_factory=list)  # les autres voitures de ta catégorie (place, cpos, gap, tours…)
     session_code: int = 0            # code LMU de la session (0-13)
     track_len: float = 0.0           # longueur du tour (m)
     tl_steps: int = 0                # limites de piste : avertissements cumulés
@@ -83,6 +89,8 @@ class Snapshot:
     driver: str = ""
     lap_time: float | None = None    # temps écoulé dans le tour en cours (s)
     penalties: int = 0               # pénalités à purger (drive-through / stop-go)
+    limiter: bool | None = None      # limiteur de vitesse des stands (None : pas de limiteur sur cette voiture)
+    speed: float = 0.0               # ta vitesse (m/s)
 
     @property
     def done(self) -> bool:
@@ -122,6 +130,7 @@ def dynamics_sample(tel, sc, info) -> dict:
         "opt": tel.mWheels[0].mOptimalTemp, "ride": [tel.mFrontRideHeight, tel.mRearRideHeight],
         "tc": tel.mTC, "abs": tel.mABS, "bias": tel.mRearBrakeBias,
         "farb": tel.mFrontAntiSway, "rarb": tel.mRearAntiSway,
+        "btemp": [w.mBrakeTemp - 273.15 for w in tel.mWheels],
     }
 
 
@@ -275,6 +284,17 @@ class LMUSource:
                     "sectors": split_sectors(v.mLastSector1, v.mLastSector2, v.mLastLapTime),
                     "in_pits": bool(v.mInPits)}
 
+        # toute ta catégorie, pour les questions sur une position précise (« où est P6 ? »)
+        if me is not None:
+            for k, v in enumerate(same):
+                if v.mIsPlayer:
+                    continue
+                o = other(v)
+                o["cpos"] = k + 1
+                g = gap(v, sc) if k < me else gap(sc, v)
+                o["gap"] = (g if k < me else -g) if g is not None else None   # > 0 : devant toi
+                o["best"] = v.mBestLapTime if v.mBestLapTime > 0 else None
+                s.rivals.append(o)
         if me is not None:
             s.ahead = other(same[me - 1]) if me > 0 else None
             s.behind = other(same[me + 1]) if me + 1 < len(same) else None
@@ -320,16 +340,37 @@ class LMUSource:
         s.gap_ahead = tel.mTimeGapCarAhead if tel.mTimeGapCarAhead > 0 else None
         s.gap_behind = tel.mTimeGapCarBehind if tel.mTimeGapCarBehind > 0 else None
 
+        s.limiter = bool(tel.mSpeedLimiter) if getattr(tel, "mSpeedLimiterAvailable", 1) else None
+        s.speed = math.sqrt(tel.mLocalVel.x ** 2 + tel.mLocalVel.y ** 2 + tel.mLocalVel.z ** 2)
+
         s.fuel = tel.mFuel
+        try:
+            s.car_state = {"lights": bool(tel.mHeadlights), "ign": int(tel.mIgnitionStarter), "rpm": int(tel.mEngineRPM), "limiter": bool(tel.mSpeedLimiter),
+                     "wipers": int(tel.mWiperState), "tc": int(tel.mTC), "tc_max": int(tel.mTCMax),
+                     "tcslip": int(tel.mTCSlip), "tccut": int(tel.mTCCut), "abs": int(tel.mABS), "abs_max": int(tel.mABSMax),
+                     "map": int(tel.mMotorMap), "map_max": int(tel.mMotorMapMax),
+                     "bias": round(100 * (1 - tel.mRearBrakeBias), 1) if 0 < tel.mRearBrakeBias < 1 else None}
+        except (AttributeError, ValueError):
+            s.car_state = {}
         s.fuel_capacity = tel.mFuelCapacity
         s.energy = tel.mVirtualEnergy if tel.mVirtualEnergy > 0 else None
 
         w = tel.mWheels
         s.tyre_wear = [w[i].mWear for i in range(4)]
-        s.tyre_temp = [sum(w[i].mTemperature) / 3 - 273.15 for i in range(4)]
+        # température annoncée : couche de gomme intérieure (stable, c'est elle qui donne le grip et
+        # c'est ce qu'affichent le jeu et les outils). La surface refroidit très vite dans les lignes droites
+        # (un joueur avait 60 °C annoncés pour 85 °C en jeu) ; on la garde seulement en secours.
+        surf = [sum(w[i].mTemperature) / 3 - 273.15 for i in range(4)]
+        inner = [sum(w[i].mTireInnerLayerTemperature) / 3 - 273.15 for i in range(4)]
+        carc = [w[i].mTireCarcassTemperature - 273.15 for i in range(4)]
+        # la couche intérieure correspond à ce qu'affiche le jeu (vérifié en GT3 : 69 °C des deux côtés)
+        s.tyre_temp = [n if -30 < n < 250 else t for n, t in zip(inner, surf)]
+        s.tyre_surface_temp = surf
+        s.tyre_carcass_temp = carc
+        s.tyre_inner_temp = inner
         s.tyre_pressure = [w[i].mPressure for i in range(4)]
         s.tyre_opt = float(w[0].mOptimalTemp)
-        s.brake_temp = [float(w[i].mBrakeTemp) for i in range(4)]
+        s.brake_temp = [float(w[i].mBrakeTemp) - 273.15 for i in range(4)]   # LMU donne des kelvins, comme les pneus
         s.compound = _txt(tel.mFrontTireCompoundName)
         name = s.compound.lower()
         s.wet_tyres = any(k in name for k in ("wet", "rain", "pluie", "inter"))
@@ -349,6 +390,46 @@ class LMUSource:
             y -= 256
         s.yellow = 1 <= y <= 6 or s.game_phase == 6
         return s
+
+
+class AutoSource:
+    """Choisit tout seul le jeu lancé : Assetto Corsa EVO s'il tourne, sinon Le Mans Ultimate."""
+
+    def __init__(self) -> None:
+        from acevo import ACEvoSource
+        self.lmu = LMUSource()
+        self.acevo = ACEvoSource()
+        self.cur = self.lmu
+        self._check = 0.0
+
+    def _pick(self):
+        now = time.time()
+        if now - self._check > 2:
+            self._check = now
+            try:
+                new = self.acevo if self.acevo.alive() else self.lmu
+            except Exception:
+                new = self.lmu
+            if new is not self.cur:
+                print(f"  Jeu détecté : {'Assetto Corsa EVO' if new is self.acevo else 'Le Mans Ultimate'}")
+                self.cur = new
+        return self.cur
+
+    def read(self) -> Snapshot:
+        return self._pick().read()
+
+    def fast_sample(self) -> dict | None:
+        return self.cur.fast_sample()
+
+    def spot_sample(self) -> dict | None:
+        return self.cur.spot_sample()
+
+    def close(self) -> None:
+        for src in (self.lmu, self.acevo):
+            try:
+                src.close()
+            except Exception:
+                pass
 
 
 def demo_track(f: float) -> tuple[float, float]:
