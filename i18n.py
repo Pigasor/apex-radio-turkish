@@ -72,13 +72,15 @@ def _plain(text: str) -> str:
 
 def _tournure_regex(t: str) -> list[re.Pattern]:
     """Tournure écrite par le traducteur : des mots (dans l'ordre, d'autres mots peuvent s'intercaler),
-    « | » sépare plusieurs façons de dire, « * » = n'importe quel mot, {n} = un nombre (ex. « wo ist p{n} »)."""
+    « | » sépare plusieurs façons de dire, « * » = n'importe quel mot, « mot* » = un mot qui commence par « mot »
+    (langues à suffixes : « yakıt* » pour yakıtım, yakıtımız…), {n} = un nombre (ex. « wo ist p{n} »)."""
     out = []
     for alt in _plain(t).split("|"):
         words = alt.split()
         if not words:
             continue
         parts = [r"(?P<n>\d+)" if w == "{n}" else r"\S+" if w == "*" else
+                 re.escape(w[:-1]) + r"\w*" if w.endswith("*") else   # « yakıt* » : yakıt, yakıtım, yakıtımız…
                  re.escape(w).replace(r"\{n\}", r"(?P<n>\d+)") for w in words]
         try:
             out.append(re.compile(r"\b" + r"\s+(?:\S+\s+){0,3}?".join(parts) + r"\b"))
@@ -234,8 +236,11 @@ def plural(n: float, fr_word: str, en_word: str | None = None) -> str:
     return w + ("s" if abs(n) >= 2 or (english and abs(n) != 1) else "")
 
 
+SESSION_EN = {"course": "race", "qualif": "qualifying", "essais": "practice", "warmup": "warm-up"}
+
+
 def session(code: str) -> str:
     """Nom de session affiché ("course" -> "race"...)."""
     if LANG == "fr":
         return code
-    return {"course": "race", "qualif": "qualifying", "essais": "practice", "warmup": "warm-up"}.get(code, code)
+    return L(code, SESSION_EN.get(code, code))

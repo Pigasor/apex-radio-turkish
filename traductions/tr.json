@@ -804,151 +804,151 @@
   {
    "fr": "Mode silence : je ne te dis plus que l'urgent.",
    "en": "Quiet mode: urgent calls only.",
-   "ou": "app.py:102",
+   "ou": "app.py:104",
    "texte": "Sessiz mod: yalnızca acil çağrılar."
   },
   {
    "fr": "Fin du silence, je te redonne toutes les infos.",
    "en": "Quiet mode off, back to full info.",
-   "ou": "app.py:103",
+   "ou": "app.py:105",
    "texte": "Sessiz mod kapalı, tüm bilgilere dönüyorum."
   },
   {
    "fr": "Spotter activé.",
    "en": "Spotter on.",
-   "ou": "app.py:112",
+   "ou": "app.py:114",
    "texte": "Spotter açık."
   },
   {
    "fr": "Spotter coupé.",
    "en": "Spotter off.",
-   "ou": "app.py:112",
+   "ou": "app.py:114",
    "texte": "Spotter kapalı."
   },
   {
    "fr": "{0} de {1} à {2}, pour {3}",
    "en": "{0} from {1} to {2}, for {3}",
-   "ou": "app.py:194",
+   "ou": "app.py:196",
    "texte": "{0}: {1} değerinden {2} değerine, {3} için"
   },
   {
    "fr": "Pour le setup, je te propose : ",
    "en": "For the setup, I suggest: ",
-   "ou": "app.py:196",
+   "ou": "app.py:198",
    "texte": "Setup için önerim: "
   },
   {
    "fr": ". C'est coché dans l'atelier setup : clique sur Créer, puis recharge le setup au garage.",
    "en": ". It's ticked in the setup workshop: click Create, then reload the setup in the garage.",
-   "ou": "app.py:197",
+   "ou": "app.py:199",
    "texte": ". Setup atölyesinde işaretli: Oluştur'a tıkla, sonra setup'ı garajdan yeniden yükle."
   },
   {
    "fr": "J'ai noté des choses à améliorer, mais les réglages qui les corrigent sont déjà au bout de leur plage sur ce setup. Rien de nouveau à changer pour l'instant.",
    "en": "I noted things to improve, but the settings that fix them are already at the end of their range on this setup. Nothing new to change for now.",
-   "ou": "app.py:200",
+   "ou": "app.py:202",
    "texte": "İyileştirilecek şeyler not ettim ama onları düzelten ayarlar bu setup'ta zaten sınırında. Şimdilik değiştirilecek yeni bir şey yok."
   },
   {
    "fr": "tout",
    "en": "pneus",
-   "ou": "app.py:232",
+   "ou": "app.py:234",
    "texte": ""
   },
   {
    "fr": "Météo",
    "en": "Weather",
-   "ou": "app.py:248",
+   "ou": "app.py:250",
    "texte": "Hava durumu"
   },
   {
    "fr": "Ton setup {0} est fait pour la {1}, et tu es en {2}. Pas de souci : c'est la même voiture, je convertirai la copie APEX pour ta version.",
    "en": "Your setup {0} is made for the {1}, and you're in the {2}. No problem: it's the same car, I'll convert the APEX copy for your version.",
-   "ou": "app.py:278",
+   "ou": "app.py:280",
    "texte": "{0} setup'ın {1} için hazırlanmış, sen {2} kullanıyorsun. Sorun değil: aynı araç, APEX kopyasını senin versiyonuna çeviririm."
   },
   {
    "fr": "Attention, ton setup {0} a été fait pour la {1}, mais tu es en {2}. Charge plutôt un setup fait pour cette voiture.",
    "en": "Careful, your setup {0} was made for the {1}, but you're in the {2}. Better load a setup made for this car.",
-   "ou": "app.py:284",
+   "ou": "app.py:286",
    "texte": "Dikkat, {0} adlı setup'ın {1} için hazırlanmış, ama sen {2} kullanıyorsun. Bu araç için hazırlanmış bir setup yüklesen iyi olur."
   },
   {
    "fr": "/tel",
    "en": "/phone",
-   "ou": "app.py:548",
+   "ou": "app.py:550",
    "texte": ""
   },
   {
    "fr": "/api/ptt/down",
    "en": "/api/ptt/up",
-   "ou": "app.py:567",
+   "ou": "app.py:569",
    "texte": ""
   },
   {
    "fr": "Rien à répéter pour l'instant.",
    "en": "Nothing to repeat yet.",
-   "ou": "app.py:571",
+   "ou": "app.py:573",
    "texte": "Henüz tekrar edecek bir şey yok."
   },
   {
    "fr": "Radio en français.",
    "en": "Radio in English.",
-   "ou": "app.py:579",
+   "ou": "app.py:581",
    "texte": "Telsiz artık Türkçe."
   },
   {
    "fr": "Radio check, niveau du son.",
    "en": "Radio check, volume level.",
-   "ou": "app.py:614",
+   "ou": "app.py:616",
    "texte": "Telsiz kontrol, ses düzeyi."
   },
   {
    "fr": "/api/lmu/key",
    "en": "/api/lmu/chat",
-   "ou": "app.py:619",
+   "ou": "app.py:621",
    "texte": ""
   },
   {
    "fr": "/api/setup/dir",
    "en": "/api/setup/pickdir",
-   "ou": "app.py:665",
+   "ou": "app.py:667",
    "texte": ""
   },
   {
    "fr": "Setup remis en version {0}. Recharge-le au garage.",
    "en": "Setup restored to version {0}. Reload it in the garage.",
-   "ou": "app.py:696",
+   "ou": "app.py:698",
    "texte": "Setup {0}. sürüme döndürüldü. Garajdan yeniden yükle."
   },
   {
    "fr": "Setup {0} mis à jour, version {1}. Recharge-le au garage, je refais l'analyse.",
    "en": "{0} setup updated, version {1}. Reload it in the garage, I'll redo the analysis.",
-   "ou": "app.py:716",
+   "ou": "app.py:718",
    "texte": "Setup güncellendi, {1}. sürüm. Garajdan yeniden yükle, analizi baştan yapacağım."
   },
   {
    "fr": "Je télécharge la voix de {0}, {1} prend la radio dans une minute.",
    "en": "Downloading {0}'s voice, it'll take over the radio in a minute.",
-   "ou": "app.py:745",
+   "ou": "app.py:747",
    "texte": "{0} sesi indiriliyor, bir dakika içinde telsizi devralacak."
   },
   {
    "fr": "Radio check. Tu m'entends bien ? On est prêts pour la course.",
    "en": "Radio check. Do you copy? We're ready to race.",
-   "ou": "app.py:748",
+   "ou": "app.py:750",
    "texte": "Telsiz kontrol. Beni duyuyor musun? Yarışa hazırız."
   },
   {
    "fr": "Ce dossier ne contient pas les setups de LMU.",
    "en": "This folder doesn't contain LMU setups.",
-   "ou": "app.py:912",
+   "ou": "app.py:915",
    "texte": "Bu klasörde LMU setup'ı yok."
   },
   {
    "fr": "Radio active.",
    "en": "Radio on.",
-   "ou": "app.py:96",
+   "ou": "app.py:98",
    "texte": "Telsiz açık."
   },
   {
@@ -1744,6 +1744,30 @@
    "texte": ""
   },
   {
+   "fr": "course",
+   "en": "race",
+   "ou": "i18n.py:237",
+   "texte": "yarış"
+  },
+  {
+   "fr": "qualif",
+   "en": "qualifying",
+   "ou": "i18n.py:237",
+   "texte": "sıralama"
+  },
+  {
+   "fr": "essais",
+   "en": "practice",
+   "ou": "i18n.py:237",
+   "texte": "antrenman"
+  },
+  {
+   "fr": "warmup",
+   "en": "warm-up",
+   "ou": "i18n.py:237",
+   "texte": "ısınma"
+  },
+  {
    "fr": "avant le virage {0}",
    "en": "before turn {0}",
    "ou": "incidents.py:39",
@@ -1776,145 +1800,211 @@
   {
    "fr": "Nouveau record perso ici ! {0}, tu gagnes {1}.",
    "en": "New personal best here! {0}, {1} quicker.",
-   "ou": "laptimes.py:208",
+   "ou": "laptimes.py:210",
    "texte": "Burada yeni kişisel rekor! {0}, {1} daha hızlı."
   },
   {
    "fr": "Premier chrono de référence sur ce circuit : {0}.",
    "en": "First reference lap on this track: {0}.",
-   "ou": "laptimes.py:212",
+   "ou": "laptimes.py:214",
    "texte": "Bu pistteki ilk referans tur: {0}."
   },
   {
    "fr": "Tour invalidé, attention aux limites de piste.",
    "en": "Lap invalidated, watch the track limits.",
-   "ou": "laptimes.py:228",
+   "ou": "laptimes.py:230",
    "texte": "Tur geçersiz sayıldı, pist sınırlarına dikkat."
-  },
-  {
-   "fr": "qualif",
-   "en": "essais",
-   "ou": "laptimes.py:229",
-   "texte": "sıralama"
   },
   {
    "fr": "{0}, à {1} du record.",
    "en": "{0}, {1} off your best.",
-   "ou": "laptimes.py:231",
+   "ou": "laptimes.py:233",
    "texte": "{0}, en iyi turundan {1} geride."
   },
   {
    "fr": "{0} gagné{1} au secteur {2}",
    "en": "{0} gained in sector {2}",
-   "ou": "laptimes.py:249",
+   "ou": "laptimes.py:251",
    "texte": "{2}. sektörde {0} kazanç"
   },
   {
    "fr": "{0} perdu{1} au secteur {2}",
    "en": "{0} lost in sector {2}",
-   "ou": "laptimes.py:250",
+   "ou": "laptimes.py:252",
    "texte": "{2}. sektörde {0} kayıp"
   },
   {
    "fr": "tu perds {0} dans le secteur {1}",
    "en": "you lose {0} in sector {1}",
-   "ou": "laptimes.py:261",
+   "ou": "laptimes.py:263",
    "texte": "{1}. sektörde {0} kaybediyorsun"
   },
   {
    "fr": "tu reprends {0} dans le {1}",
    "en": "you gain {0} in sector {1}",
-   "ou": "laptimes.py:264",
+   "ou": "laptimes.py:266",
    "texte": "{1}. sektörde {0} kazanıyorsun"
   },
   {
    "fr": "Même rythme que {0}.",
    "en": "Same pace as {0}.",
-   "ou": "laptimes.py:267",
+   "ou": "laptimes.py:269",
    "texte": "Tempon {0} ile aynı."
   },
   {
    "fr": "Au total tu gagnes {0} au tour.",
    "en": "Overall you gain {0} a lap.",
-   "ou": "laptimes.py:268",
+   "ou": "laptimes.py:270",
    "texte": "Toplamda tur başına {0} kazanıyorsun."
   },
   {
    "fr": "Au total tu perds {0} au tour.",
    "en": "Overall you lose {0} a lap.",
-   "ou": "laptimes.py:269",
+   "ou": "laptimes.py:271",
    "texte": "Toplamda tur başına {0} kaybediyorsun."
   },
   {
    "fr": "Sur {0}, ",
    "en": "Against {0}, ",
-   "ou": "laptimes.py:270",
+   "ou": "laptimes.py:272",
    "texte": "Karşılaştırma, {0}: "
   },
   {
    "fr": " et ",
    "en": " and ",
-   "ou": "laptimes.py:270",
+   "ou": "laptimes.py:272",
    "texte": " ve "
   },
   {
    "fr": "both",
    "en": "ahead",
-   "ou": "laptimes.py:277",
+   "ou": "laptimes.py:279",
    "texte": "önde"
   },
   {
    "fr": "la voiture devant",
    "en": "the car ahead",
-   "ou": "laptimes.py:278",
+   "ou": "laptimes.py:280",
    "texte": "öndeki araç"
   },
   {
    "fr": "la voiture derrière",
    "en": "the car behind",
-   "ou": "laptimes.py:282",
+   "ou": "laptimes.py:284",
    "texte": "arkadaki araç"
   },
   {
    "fr": "Pas encore de record sur ce circuit dans cette catégorie.",
    "en": "No record on this track in this class yet.",
-   "ou": "laptimes.py:290",
+   "ou": "laptimes.py:292",
    "texte": "Bu pistte bu sınıfta henüz rekor yok."
   },
   {
    "fr": "Ton record ici, c'est {0}, le {1}.",
    "en": "Your record here is {0}, set on {1}.",
-   "ou": "laptimes.py:291",
+   "ou": "laptimes.py:293",
    "texte": "Buradaki rekorun {0}, tarihi {1}."
   },
   {
    "fr": " Tu es dessus aujourd'hui.",
    "en": " You matched it today.",
-   "ou": "laptimes.py:295",
+   "ou": "laptimes.py:297",
    "texte": " Bugün onu egale ettin."
   },
   {
    "fr": " Aujourd'hui tu es à {0}.",
    "en": " Today you're {0} off.",
-   "ou": "laptimes.py:296",
+   "ou": "laptimes.py:298",
    "texte": " Bugün {0} gerisindesin."
   },
   {
    "fr": " Avec tes meilleurs secteurs, le tour idéal serait {0}.",
    "en": " With your best sectors, the ideal lap would be {0}.",
-   "ou": "laptimes.py:299",
+   "ou": "laptimes.py:301",
    "texte": " En iyi sektörlerinle ideal tur {0} olurdu."
   },
   {
    "fr": "{0} secondes",
    "en": "{0} seconds",
-   "ou": "laptimes.py:38",
+   "ou": "laptimes.py:39",
    "texte": "{0} saniye"
+  },
+  {
+   "fr": "janvier",
+   "en": "January",
+   "ou": "laptimes.py:42",
+   "texte": "Ocak"
+  },
+  {
+   "fr": "février",
+   "en": "February",
+   "ou": "laptimes.py:42",
+   "texte": "Şubat"
+  },
+  {
+   "fr": "mars",
+   "en": "March",
+   "ou": "laptimes.py:42",
+   "texte": "Mart"
+  },
+  {
+   "fr": "avril",
+   "en": "April",
+   "ou": "laptimes.py:42",
+   "texte": "Nisan"
+  },
+  {
+   "fr": "mai",
+   "en": "May",
+   "ou": "laptimes.py:42",
+   "texte": "Mayıs"
+  },
+  {
+   "fr": "juin",
+   "en": "June",
+   "ou": "laptimes.py:43",
+   "texte": "Haziran"
+  },
+  {
+   "fr": "juillet",
+   "en": "July",
+   "ou": "laptimes.py:43",
+   "texte": "Temmuz"
+  },
+  {
+   "fr": "août",
+   "en": "August",
+   "ou": "laptimes.py:43",
+   "texte": "Ağustos"
+  },
+  {
+   "fr": "septembre",
+   "en": "September",
+   "ou": "laptimes.py:43",
+   "texte": "Eylül"
+  },
+  {
+   "fr": "octobre",
+   "en": "October",
+   "ou": "laptimes.py:43",
+   "texte": "Ekim"
+  },
+  {
+   "fr": "novembre",
+   "en": "November",
+   "ou": "laptimes.py:44",
+   "texte": "Kasım"
+  },
+  {
+   "fr": "décembre",
+   "en": "December",
+   "ou": "laptimes.py:44",
+   "texte": "Aralık"
   },
   {
    "fr": "moins d'un dixième",
    "en": "less than a tenth",
-   "ou": "laptimes.py:59",
+   "ou": "laptimes.py:61",
    "texte": "saniyenin onda birinden az"
   },
   {
@@ -3492,61 +3582,67 @@
   {
    "fr": "aucun",
    "en": "none",
-   "ou": "radio.py:128",
+   "ou": "radio.py:133",
    "texte": "yok"
   },
   {
    "fr": "clavier · {0}",
    "en": "keyboard · {0}",
-   "ou": "radio.py:130",
+   "ou": "radio.py:135",
    "texte": "klavye · {0}"
   },
   {
    "fr": "{0} · bouton {1}",
    "en": "{0} · button {1}",
-   "ou": "radio.py:131",
+   "ou": "radio.py:136",
    "texte": "{0} · tuş {1}"
   },
   {
    "fr": "Reconnaissance vocale indisponible : {0}",
    "en": "Speech recognition unavailable: {0}",
-   "ou": "radio.py:191",
+   "ou": "radio.py:197",
    "texte": "Ses tanıma kullanılamıyor: {0}"
+  },
+  {
+   "fr": "Téléchargement de la reconnaissance vocale : {0} % (~{1}, une seule fois)",
+   "en": "Downloading speech recognition: {0} % (~{1}, only once)",
+   "ou": "radio.py:234",
+   "texte": "Ses tanıma indiriliyor: %{0} (yalnızca bir kez)"
   },
   {
    "fr": "Aucun micro trouvé. Branche ton micro ou ton casque, puis choisis-le dans la liste.",
    "en": "No microphone found. Plug in your mic or headset, then pick it in the list.",
-   "ou": "radio.py:263",
+   "ou": "radio.py:316",
    "texte": "Mikrofon bulunamadı. Mikrofonunu veya kulaklığını tak, sonra listeden seç."
   },
   {
    "fr": "Le micro n'enregistre que du silence. Choisis ton micro dans la liste ci-dessous, et vérifie Paramètres Windows > Confidentialité > Microphone (« Autoriser les applications de bureau »).",
    "en": "The mic is only recording silence. Pick your mic in the list below, and check Windows Settings > Privacy > Microphone (\"Let desktop apps access your microphone\").",
-   "ou": "radio.py:290",
+   "ou": "radio.py:343",
    "texte": "Mikrofon yalnızca sessizlik kaydediyor. Aşağıdaki listeden mikrofonunu seç ve Windows Ayarları > Gizlilik > Mikrofon bölümünü kontrol et (\"Masaüstü uygulamalarının mikrofonunuza erişmesine izin verin\")."
   },
   {
    "fr": "La reconnaissance vocale se charge encore…",
    "en": "Speech recognition is still loading…",
-   "ou": "radio.py:300",
+   "ou": "radio.py:353",
    "texte": "Ses tanıma hâlâ yükleniyor…"
   },
   {
    "fr": "Ce bouton sert déjà à la radio : choisis-en un autre.",
    "en": "That button is already your radio button: pick another one.",
-   "ou": "radio.py:416",
+   "ou": "radio.py:469",
    "texte": "Bu tuş zaten telsiz tuşun: başka birini seç."
   },
   {
    "fr": "prêt",
    "en": "erreur",
-   "ou": "radio.py:493",
+   "ou": "radio.py:546",
    "texte": ""
   },
   {
    "fr": "Micro indisponible : {0}. Choisis ton micro dans la liste ci-dessous, et vérifie Paramètres Windows > Son > Entrée (micro par défaut) et Confidentialité > Microphone.",
    "en": "Microphone unavailable: {0}. Pick your mic in the list below, and check Windows Settings > Sound > Input (default mic) and Privacy > Microphone.",
-   "ou": "radio.py:506",
+   "ou": "radio.py:559",
    "texte": "Mikrofon kullanılamıyor: {0}. Aşağıdaki listeden mikrofonunu seç ve Windows Ayarları > Ses > Giriş (varsayılan mikrofon) ile Gizlilik > Mikrofon bölümlerini kontrol et."
   },
   {
@@ -4452,7 +4548,7 @@
   {
    "fr": "Ici {0}, je prends la radio.",
    "en": "{0} here, I've got the radio.",
-   "ou": "voice.py:76",
+   "ou": "voice.py:92",
    "texte": "Ben {0}, telsiz bende."
   },
   {
@@ -5832,7 +5928,7 @@
    "fr": "combien d'essence",
    "en": "how much fuel",
    "tournures": [
-    "ne kadar yakıt|yakıt ne kadar|yakıtım ne kadar|yakıt kaldı|kaç litre|yakıt durumu|ne kadar benzin|benzin ne kadar|depoda ne kadar"
+    "ne kadar yakıt*|yakıt* ne kadar|yakıt* kaldı|kaç litre kaldı|yakıt durum*|ne kadar benzin*|benzin* ne kadar|depo* ne kadar"
    ]
   },
   {
@@ -5841,7 +5937,7 @@
    "fr": "quelle est ma conso",
    "en": "what's my consumption",
    "tournures": [
-    "tüketim|tüketimim|yakıt tüketimi|ne kadar yakıyorum|ne kadar harcıyorum|tüketimim ne"
+    "tüketim*|ne kadar yakıyor*|ne kadar harcıyor*"
    ]
   },
   {
@@ -5850,7 +5946,7 @@
    "fr": "combien d'essence pour la course",
    "en": "how much fuel for the race",
    "tournures": [
-    "yarış için ne kadar yakıt|yarış için yakıt|başlangıç yakıtı|ne kadar yakıt almalıyım|kaç litre almalıyım|kaç litreyle başlamalıyım|kaç litre koymalıyım"
+    "yarış için * yakıt*|yarış için yakıt*|başlangıç yakıt*|ne kadar yakıt almalı*|kaç litre almalı*|kaç litre* başla*|kaç litre koymalı*"
    ]
   },
   {
@@ -5859,7 +5955,7 @@
    "fr": "combien d'énergie virtuelle",
    "en": "how much virtual energy",
    "tournures": [
-    "enerji|enerjim|sanal enerji|batarya|enerji ne kadar"
+    "enerji*|batarya*"
    ]
   },
   {
@@ -5868,7 +5964,7 @@
    "fr": "comment sont mes pneus",
    "en": "how are my tyres",
    "tournures": [
-    "lastik|lastikler|lastiklerim|lastiklerin|lastik durumu|lastik aşınması|aşınma|lastik sıcaklığı|lastik basıncı"
+    "lastik*|aşınma*"
    ]
   },
   {
@@ -5877,7 +5973,7 @@
    "fr": "comment vont mes freins",
    "en": "how are my brakes",
    "tournures": [
-    "fren|frenler|frenlerim|fren sıcaklığı|frenler nasıl"
+    "fren|frenler*|fren sıcaklığı"
    ]
   },
   {
@@ -5886,7 +5982,7 @@
    "fr": "y a des dégâts",
    "en": "any damage",
    "tournures": [
-    "hasar|hasar var mı|hasarlı mı|araç hasarlı|tamir gerekli mi|onarım gerekli mi"
+    "hasar*|tamir gerek*|onarım gerek*"
    ]
   },
   {
@@ -5895,7 +5991,7 @@
    "fr": "les écarts devant et derrière",
    "en": "gaps ahead and behind",
    "tournures": [
-    "farklar|aradaki farklar|farklar ne|fark ne durumda"
+    "farklar*|aradaki fark*|fark* ne durumda"
    ]
   },
   {
@@ -5904,7 +6000,7 @@
    "fr": "l'écart devant",
    "en": "gap ahead",
    "tournures": [
-    "öndeki fark|öndekiyle fark|önümdekiyle fark|öndeki araçla fark|öndekiyle aram|önümdeki ne kadar uzakta"
+    "öndeki* fark*|önümdeki* fark*|öndeki* ara*|önümdeki* ne kadar|öndekine ne kadar"
    ]
   },
   {
@@ -5913,7 +6009,7 @@
    "fr": "l'écart derrière",
    "en": "gap behind",
    "tournures": [
-    "arkadaki fark|arkadakiyle fark|arkamdakiyle fark|arkadaki araçla fark|arkadakiyle aram|arkamdaki ne kadar uzakta"
+    "arkadaki* fark*|arkamdaki* fark*|arkadaki* ara*|arkamdaki* ne kadar|arkadakine ne kadar"
    ]
   },
   {
@@ -5922,7 +6018,7 @@
    "fr": "il revient derrière",
    "en": "is he catching me",
    "tournures": [
-    "yaklaşıyor mu|arkadaki yaklaşıyor|yetişiyor mu|arkadan geliyor mu|beni yakalıyor mu|arkadaki geliyor mu"
+    "yaklaşıyor*|yetişiyor*|arkadan geliyor*|beni yakalıyor*"
    ]
   },
   {
@@ -5931,7 +6027,7 @@
    "fr": "c'est qui devant",
    "en": "who's ahead",
    "tournures": [
-    "önümde kim var|önde kim var|öndeki kim|önümdeki kim"
+    "önümde kim|önde kim|öndeki kim"
    ]
   },
   {
@@ -5940,7 +6036,7 @@
    "fr": "c'est qui derrière",
    "en": "who's behind",
    "tournures": [
-    "arkamda kim var|arkada kim var|arkadaki kim|arkamdaki kim"
+    "arkamda kim|arkada kim|arkadaki kim"
    ]
   },
   {
@@ -5949,7 +6045,7 @@
    "fr": "qui est le leader",
    "en": "who's leading",
    "tournures": [
-    "lider kim|kim lider|kim önde gidiyor|liderle fark|lidere fark|birinci kim|kim birinci"
+    "lider*|kim önde gidiyor|birinci kim|kim birinci"
    ]
   },
   {
@@ -5958,7 +6054,7 @@
    "fr": "quelle position",
    "en": "what position",
    "tournures": [
-    "kaçıncıyım|kaçıncı sıradayım|pozisyonum|pozisyon|sıralamam|kaçıncı sırada|sıram ne|kaçıncı"
+    "kaçıncı*|pozisyon*|sıralama*|sıram*"
    ]
   },
   {
@@ -5976,7 +6072,7 @@
    "fr": "où est p{n}",
    "en": "where is P{n}",
    "tournures": [
-    "p{n} nerede|p{n} ne durumda|p{n} kaç saniye|p{n} ne kadar uzakta"
+    "p{n} nerede|p{n} ne durumda|p{n} kaç saniye|p{n} ne kadar"
    ]
   },
   {
@@ -5985,7 +6081,7 @@
    "fr": "dans quel secteur p{n} est plus rapide",
    "en": "where is P{n} faster",
    "tournures": [
-    "p{n} hangi sektörde|p{n} nerede hızlı|p{n} nerede daha hızlı"
+    "p{n} hangi sektör*|p{n} nerede hızlı|p{n} nerede daha hızlı"
    ]
   },
   {
@@ -5994,7 +6090,7 @@
    "fr": "combien de tours restants",
    "en": "how many laps left",
    "tournures": [
-    "kaç tur kaldı|kaç tur|kalan tur|kaç tur daha|tur kaldı"
+    "kaç tur|kalan tur*|tur kaldı"
    ]
   },
   {
@@ -6003,7 +6099,7 @@
    "fr": "combien de temps reste",
    "en": "how much time left",
    "tournures": [
-    "ne kadar süre kaldı|kalan süre|kaç dakika kaldı|süre ne kadar|ne kadar zaman kaldı|süre kaldı"
+    "ne kadar süre|kalan süre|kaç dakika|süre kaldı|ne kadar zaman"
    ]
   },
   {
@@ -6012,7 +6108,7 @@
    "fr": "mon dernier tour",
    "en": "my last lap",
    "tournures": [
-    "son tur|son turum|tur zamanım|tur zamanı|son tur zamanım|son turum ne"
+    "son tur*|tur zaman*|tur süre*"
    ]
   },
   {
@@ -6021,7 +6117,7 @@
    "fr": "mon meilleur tour",
    "en": "my best lap",
    "tournures": [
-    "en iyi tur|en iyi turum|en hızlı turum|en iyi zamanım|en iyi tur zamanım"
+    "en iyi tur*|en hızlı tur*|en iyi zaman*"
    ]
   },
   {
@@ -6030,7 +6126,7 @@
    "fr": "est-ce que je suis rapide",
    "en": "am I fast",
    "tournures": [
-    "hızlı mıyım|yavaş mıyım|tempom nasıl|tempom|hızım nasıl"
+    "hızlı mıyım|yavaş mıyım|tempo*|hızım nasıl"
    ]
   },
   {
@@ -6039,7 +6135,7 @@
    "fr": "mon record ici",
    "en": "my personal best here",
    "tournures": [
-    "rekor|rekorum|kişisel rekor|ideal tur|buradaki rekorum"
+    "rekor*|ideal tur*"
    ]
   },
   {
@@ -6048,7 +6144,7 @@
    "fr": "où je perds du temps",
    "en": "where am I losing time",
    "tournures": [
-    "nerede zaman kaybediyorum|nerede kaybediyorum|hangi sektör|sektörler|sektörlerim|hangi sektörde"
+    "nerede zaman kaybed*|nerede kaybed*|hangi sektör*|sektör*"
    ]
   },
   {
@@ -6057,7 +6153,7 @@
    "fr": "où je perds sur celui de devant",
    "en": "where am I losing to the car ahead",
    "tournures": [
-    "öndekine göre nerede kaybediyorum|öndeki nerede hızlı|öndeki hangi sektörde|öndeki araca göre nerede"
+    "öndeki* göre nerede|öndeki* nerede hızlı|öndeki* hangi sektör*|önümdeki* göre nerede"
    ]
   },
   {
@@ -6066,7 +6162,7 @@
    "fr": "mon tour est valide",
    "en": "is my lap valid",
    "tournures": [
-    "tur geçerli mi|turum geçerli mi|geçerli mi|tur sayılıyor mu|turum sayılıyor mu"
+    "geçerli mi|sayılıyor mu|sayılacak mı"
    ]
   },
   {
@@ -6075,7 +6171,7 @@
    "fr": "limites de piste",
    "en": "track limits",
    "tournures": [
-    "pist sınırı|pist sınırları|track limit|track limits|kaç uyarı|uyarı aldım mı"
+    "pist sınır*|track limit*|kaç uyarı|uyarı aldım*"
    ]
   },
   {
@@ -6084,7 +6180,7 @@
    "fr": "j'ai une pénalité",
    "en": "do I have a penalty",
    "tournures": [
-    "ceza|cezam var mı|ceza var mı|ceza aldım mı|drive through|stop and go"
+    "ceza*|drive through|stop and go"
    ]
   },
   {
@@ -6093,7 +6189,7 @@
    "fr": "il y a un drapeau",
    "en": "any flags",
    "tournures": [
-    "bayrak|bayrak var mı|hangi bayrak|sarı bayrak|kırmızı bayrak"
+    "bayrak*"
    ]
   },
   {
@@ -6102,7 +6198,7 @@
    "fr": "c'est la safety car",
    "en": "is it a safety car",
    "tournures": [
-    "güvenlik aracı|safety car|tüm pistte sarı|nötralizasyon"
+    "güvenlik aracı*|safety car|nötralizasyon*"
    ]
   },
   {
@@ -6111,7 +6207,7 @@
    "fr": "quelle météo",
    "en": "what's the weather",
    "tournures": [
-    "hava|hava durumu|hava nasıl|pist sıcaklığı|hava sıcaklığı"
+    "hava durum*|hava nasıl|pist sıcaklığı|hava sıcaklığı|hava"
    ]
   },
   {
@@ -6120,7 +6216,7 @@
    "fr": "il va pleuvoir",
    "en": "will it rain",
    "tournures": [
-    "yağmur|yağmur yağacak mı|yağacak mı|yağıyor mu|yağmur var mı|yağmur geliyor mu"
+    "yağmur*|yağacak*|yağıyor*"
    ]
   },
   {
@@ -6129,7 +6225,7 @@
    "fr": "fais-moi le point",
    "en": "give me an update",
    "tournures": [
-    "genel durum|durum ne|durum nedir|özet|rapor|nasıl gidiyor|durum raporu|son durum"
+    "genel durum*|durum ne|durum nedir|özet*|rapor*|nasıl gidiyor*|son durum"
    ]
   },
   {
@@ -6138,7 +6234,7 @@
    "fr": "comment se comporte la voiture",
    "en": "how is the car behaving",
    "tournures": [
-    "araç nasıl davranıyor|davranış|önden kayıyor|arkadan kayıyor|denge|araç nasıl"
+    "araç nasıl davran*|davranış*|önden kay*|arkadan kay*|denge*"
    ]
   },
   {
@@ -6147,7 +6243,7 @@
    "fr": "un conseil de réglage",
    "en": "any setup advice",
    "tournures": [
-    "setup|ayar önerisi|setup önerisi|ne değiştireyim|ayar tavsiyesi|tavsiye|setup tavsiyesi"
+    "setup*|setap*|ayar öneri*|ayar tavsiye*|ne değiştireyim|tavsiye*"
    ]
   },
   {
@@ -6156,7 +6252,7 @@
    "fr": "quand est-ce que je rentre au stand",
    "en": "when do I pit",
    "tournures": [
-    "ne zaman pite|ne zaman pit|ne zaman box|pit stop ne zaman|ne zaman giriyorum|ne zaman duruyorum|ne zaman gireceğim|pite ne zaman"
+    "ne zaman pit*|ne zaman box|pit stop ne zaman|ne zaman gir*|ne zaman dur*"
    ]
   },
   {
@@ -6165,7 +6261,7 @@
    "fr": "combien d'arrêts j'ai fait",
    "en": "how many stops have I made",
    "tournures": [
-    "kaç pit stop|kaç kez pite|kaç kere pite|kaç kez durdum|kaç kere durdum"
+    "kaç pit stop|kaç kez pit*|kaç kere pit*|kaç kez dur*|kaç kere dur*"
    ]
   },
   {
@@ -6175,7 +6271,7 @@
    "en": "prepare the pit stop",
    "ordre": true,
    "tournures": [
-    "pit stopu hazırla|pit menüsünü ayarla|pit menüsünü hazırla|pite hazırla|menüyü ayarla|pit stop hazırla|pit stopu ayarla"
+    "pit stop* hazırla|pit stop* ayarla|pit menü* ayarla|pit menü* hazırla|pite hazırla|menüyü ayarla|pit stop* hazırlayın|pit menü* ayarlayın"
    ]
   },
   {
@@ -6185,7 +6281,7 @@
    "en": "repair everything",
    "ordre": true,
    "tournures": [
-    "hepsini tamir et|her şeyi tamir et|tamamen tamir et|tam onarım yap|hepsini onar|her şeyi onar"
+    "hepsini tamir et|her şeyi tamir et|tamamen tamir et|tam onarım yap|hepsini onar|her şeyi onar|hepsini tamir edin"
    ]
   },
   {
@@ -6195,7 +6291,7 @@
    "en": "repair the bodywork",
    "ordre": true,
    "tournures": [
-    "kaportayı tamir et|sadece kaporta|kaporta onarımı yap|kaportayı onar"
+    "kaporta* tamir et|sadece kaporta|kaporta onarımı yap|kaportayı onar|kaportayı tamir edin"
    ]
   },
   {
@@ -6205,7 +6301,7 @@
    "en": "no repairs",
    "ordre": true,
    "tournures": [
-    "tamir etme|tamir yok|onarım yok|onarma|tamir istemiyorum|tamirsiz|onarım yapma"
+    "tamir etme|tamir yok|onarım yok|onarma|tamir istemiyorum|tamirsiz|onarım yapma|tamir etmeyin"
    ]
   },
   {
@@ -6215,7 +6311,7 @@
    "en": "no fuel",
    "ordre": true,
    "tournures": [
-    "yakıt alma|yakıt yok|yakıt koyma|benzin alma|yakıt almayalım|yakıt istemiyorum"
+    "yakıt alma|yakıt yok|yakıt koyma|benzin alma|yakıt almayalım|yakıt istemiyorum|yakıt koymayın"
    ]
   },
   {
@@ -6225,7 +6321,7 @@
    "en": "change all four tyres",
    "ordre": true,
    "tournures": [
-    "dört lastiği değiştir|dört lastiği de değiştir|bütün lastikleri değiştir|tüm lastikleri değiştir|dört yeni lastik|lastiklerin hepsini değiştir|dört lastik değişsin"
+    "dört lastiği değiştir|dört lastiği değiştirin|dört lastiği değiştirelim|dört lastiği değişsin|dört lastiği yenile|dört lastiği de değiştir|dört lastiği de değiştirin|dört lastiği de değiştirelim|dört lastiği de değişsin|dört lastiği de yenile|bütün lastikleri değiştir|bütün lastikleri değiştirin|bütün lastikleri değiştirelim|bütün lastikleri değişsin|bütün lastikleri yenile|tüm lastikleri değiştir|tüm lastikleri değiştirin|tüm lastikleri değiştirelim|tüm lastikleri değişsin|tüm lastikleri yenile|lastiklerin hepsini değiştir|lastiklerin hepsini değiştirin|lastiklerin hepsini değiştirelim|lastiklerin hepsini değişsin|lastiklerin hepsini yenile|dört yeni lastik"
    ]
   },
   {
@@ -6235,7 +6331,7 @@
    "en": "keep the tyres",
    "ordre": true,
    "tournures": [
-    "lastikleri değiştirme|lastikler kalsın|lastik değiştirme|lastikleri tut|yeni lastik yok|lastik değişmesin|lastik değişimi yok"
+    "lastik* değiştirme|lastikler kalsın|lastikleri tut|yeni lastik yok|lastik değişmesin|lastik değişimi yok|lastikleri değiştirmeyin"
    ]
   },
   {
@@ -6245,7 +6341,7 @@
    "en": "change the two fronts",
    "ordre": true,
    "tournures": [
-    "ön lastikleri değiştir|ön lastikler değişsin|yeni ön lastik|ön lastikleri yenile|öndekileri değiştir"
+    "ön lastikleri değiştir|ön lastikleri değiştirin|ön lastikleri değiştirelim|ön lastikleri değişsin|ön lastikleri yenile|ön lastikler değiştir|ön lastikler değiştirin|ön lastikler değiştirelim|ön lastikler değişsin|ön lastikler yenile|öndekileri değiştir|öndekileri değiştirin|öndekileri değiştirelim|öndekileri değişsin|öndekileri yenile|yeni ön lastik"
    ]
   },
   {
@@ -6255,7 +6351,7 @@
    "en": "change the two rears",
    "ordre": true,
    "tournures": [
-    "arka lastikleri değiştir|arka lastikler değişsin|yeni arka lastik|arka lastikleri yenile|arkadakileri değiştir"
+    "arka lastikleri değiştir|arka lastikleri değiştirin|arka lastikleri değiştirelim|arka lastikleri değişsin|arka lastikleri yenile|arka lastikler değiştir|arka lastikler değiştirin|arka lastikler değiştirelim|arka lastikler değişsin|arka lastikler yenile|arkadakileri değiştir|arkadakileri değiştirin|arkadakileri değiştirelim|arkadakileri değişsin|arkadakileri yenile|yeni arka lastik"
    ]
   },
   {
@@ -6265,7 +6361,7 @@
    "en": "change the left tyres",
    "ordre": true,
    "tournures": [
-    "sol lastikleri değiştir|sol lastikler değişsin|yeni sol lastik|soldakileri değiştir"
+    "sol lastikleri değiştir|sol lastikleri değiştirin|sol lastikleri değiştirelim|sol lastikleri değişsin|sol lastikleri yenile|sol lastikler değiştir|sol lastikler değiştirin|sol lastikler değiştirelim|sol lastikler değişsin|sol lastikler yenile|soldakileri değiştir|soldakileri değiştirin|soldakileri değiştirelim|soldakileri değişsin|soldakileri yenile|yeni sol lastik"
    ]
   },
   {
@@ -6275,7 +6371,7 @@
    "en": "change the right tyres",
    "ordre": true,
    "tournures": [
-    "sağ lastikleri değiştir|sağ lastikler değişsin|yeni sağ lastik|sağdakileri değiştir"
+    "sağ lastikleri değiştir|sağ lastikleri değiştirin|sağ lastikleri değiştirelim|sağ lastikleri değişsin|sağ lastikleri yenile|sağ lastikler değiştir|sağ lastikler değiştirin|sağ lastikler değiştirelim|sağ lastikler değişsin|sağ lastikler yenile|sağdakileri değiştir|sağdakileri değiştirin|sağdakileri değiştirelim|sağdakileri değişsin|sağdakileri yenile|yeni sağ lastik"
    ]
   },
   {
@@ -6285,7 +6381,7 @@
    "en": "only the front left",
    "ordre": true,
    "tournures": [
-    "sadece ön sol|ön sol lastiği değiştir|ön solu değiştir|ön sol değişsin"
+    "sadece ön sol|ön sol lastiği değiştir|ön sol lastiği değiştirin|ön sol lastiği değiştirelim|ön sol lastiği değişsin|ön sol lastiği yenile|ön solu değiştir|ön solu değiştirin|ön solu değiştirelim|ön solu değişsin|ön solu yenile|ön sol değiştir|ön sol değiştirin|ön sol değiştirelim|ön sol değişsin|ön sol yenile"
    ]
   },
   {
@@ -6295,7 +6391,7 @@
    "en": "only the front right",
    "ordre": true,
    "tournures": [
-    "sadece ön sağ|ön sağ lastiği değiştir|ön sağı değiştir|ön sağ değişsin"
+    "sadece ön sağ|ön sağ lastiği değiştir|ön sağ lastiği değiştirin|ön sağ lastiği değiştirelim|ön sağ lastiği değişsin|ön sağ lastiği yenile|ön sağı değiştir|ön sağı değiştirin|ön sağı değiştirelim|ön sağı değişsin|ön sağı yenile|ön sağ değiştir|ön sağ değiştirin|ön sağ değiştirelim|ön sağ değişsin|ön sağ yenile"
    ]
   },
   {
@@ -6305,7 +6401,7 @@
    "en": "only the rear left",
    "ordre": true,
    "tournures": [
-    "sadece arka sol|arka sol lastiği değiştir|arka solu değiştir|arka sol değişsin"
+    "sadece arka sol|arka sol lastiği değiştir|arka sol lastiği değiştirin|arka sol lastiği değiştirelim|arka sol lastiği değişsin|arka sol lastiği yenile|arka solu değiştir|arka solu değiştirin|arka solu değiştirelim|arka solu değişsin|arka solu yenile|arka sol değiştir|arka sol değiştirin|arka sol değiştirelim|arka sol değişsin|arka sol yenile"
    ]
   },
   {
@@ -6315,7 +6411,7 @@
    "en": "only the rear right",
    "ordre": true,
    "tournures": [
-    "sadece arka sağ|arka sağ lastiği değiştir|arka sağı değiştir|arka sağ değişsin"
+    "sadece arka sağ|arka sağ lastiği değiştir|arka sağ lastiği değiştirin|arka sağ lastiği değiştirelim|arka sağ lastiği değişsin|arka sağ lastiği yenile|arka sağı değiştir|arka sağı değiştirin|arka sağı değiştirelim|arka sağı değişsin|arka sağı yenile|arka sağ değiştir|arka sağ değiştirin|arka sağ değiştirelim|arka sağ değişsin|arka sağ yenile"
    ]
   },
   {
@@ -6325,7 +6421,7 @@
    "en": "cancel",
    "ordre": true,
    "tournures": [
-    "iptal|iptal et|vazgeç|boş ver|unut gitsin|vazgeçtim"
+    "iptal*|vazgeç*|boş ver|unut gitsin"
    ]
   },
   {
@@ -6334,7 +6430,7 @@
    "fr": "silence",
    "en": "be quiet",
    "tournures": [
-    "sessiz ol|sus|sessiz mod|sessiz modu aç|daha az konuş|sadece acil"
+    "sessiz ol|sus|sessiz modu aç|sessiz moda geç|daha az konuş|sadece acil"
    ]
   },
   {
@@ -6343,7 +6439,7 @@
    "fr": "reparle",
    "en": "talk again",
    "tournures": [
-    "tekrar konuş|konuşabilirsin|sessiz modu kapat|tüm bilgiler|konuşmaya devam"
+    "tekrar konuş|konuşabilirsin|sessiz modu kapat|tüm bilgi*|konuşmaya devam"
    ]
   },
   {
@@ -6361,7 +6457,7 @@
    "fr": "tu m'entends",
    "en": "can you hear me",
    "tournures": [
-    "beni duyuyor musun|duyuyor musun|telsiz kontrol|beni duyabiliyor musun|sesim geliyor mu|radyo kontrol"
+    "duyuyor musun|duyabiliyor musun|telsiz kontrol|sesim geliyor*|radyo kontrol"
    ]
   },
   {
@@ -6370,7 +6466,7 @@
    "fr": "merci",
    "en": "thanks",
    "tournures": [
-    "teşekkürler|teşekkür ederim|sağ ol|sağol|eyvallah|teşekkür"
+    "teşekkür*|sağ ol|sağol|eyvallah"
    ]
   },
   {

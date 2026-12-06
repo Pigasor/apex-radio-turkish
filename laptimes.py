@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from telemetry import Snapshot
+import i18n
 from i18n import L as tr, dec, en
 
 HERE = Path(__file__).parent
@@ -38,17 +39,18 @@ def _say_lap(t: float) -> str:
     return dec(f"{int(m)} minute {r:.2f}") if m else dec(tr(f"{r:.2f} secondes", f"{r:.2f} seconds"))
 
 
-MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août",
-        "septembre", "octobre", "novembre", "décembre"]
+MOIS = [("janvier", "January"), ("février", "February"), ("mars", "March"), ("avril", "April"), ("mai", "May"),
+        ("juin", "June"), ("juillet", "July"), ("août", "August"), ("septembre", "September"), ("octobre", "October"),
+        ("novembre", "November"), ("décembre", "December")]
 
 
 def _say_date(d: str) -> str:
     try:
         j, m, a = d.split("/")
-        if en():
-            return ["January", "February", "March", "April", "May", "June", "July", "August", "September",
-                    "October", "November", "December"][int(m) - 1] + f" {int(j)}"
-        return f"{int(j)} {MOIS[int(m) - 1]}"
+        fr_m, en_m = MOIS[int(m) - 1]
+        if i18n.LANG == "en":
+            return f"{en_m} {int(j)}"
+        return f"{int(j)} {tr(fr_m, en_m)}"
     except Exception:
         return d
 

@@ -55,14 +55,16 @@ PORT = 8765
 
 
 def system_lang() -> str:
-    """Premier lancement : français si Windows est en français, sinon anglais."""
+    """Premier lancement : la langue de Windows si Apex la connaît (français, anglais, traductions/), sinon l'anglais."""
     try:
+        import locale
         if sys.platform == "win32":
             import ctypes
-            lid = ctypes.windll.kernel32.GetUserDefaultUILanguage()
-            return "fr" if (lid & 0x3FF) == 0x0C else "en"
-        import locale
-        return "fr" if (locale.getlocale()[0] or "").lower().startswith("fr") else "en"
+            code = locale.windows_locale.get(ctypes.windll.kernel32.GetUserDefaultUILanguage(), "en")
+        else:
+            code = locale.getlocale()[0] or "en"
+        code = code.lower()[:2]
+        return code if code in i18n.available() else "en"
     except Exception:
         return "fr"
 
@@ -823,6 +825,7 @@ def ensure_packages() -> None:
     needed = {"piper": "piper-tts", "faster_whisper": "faster-whisper", "sounddevice": "sounddevice", "pygame": "pygame-ce"}
     if sys.platform == "win32":
         needed.update({"pystray": "pystray", "PIL": "Pillow", "webview": "pywebview"})
+    needed["edge_tts"] = "edge-tts"   # voix turques en ligne (Ceren, Kaan)
     missing = [pkg for mod, pkg in needed.items() if importlib.util.find_spec(mod) is None]
     if not missing:
         return

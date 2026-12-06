@@ -26,6 +26,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 from paths import DATA, LOCAL  # noqa: E402
 MODELS = LOCAL / "models"
+BUNDLED = HERE / "bundled"   # fournie avec l'installateur (pas « models » : paths.migrate() le déplacerait)
 import i18n
 
 # Voix proposées : seulement des licences libres sans restriction commerciale (vérifié sur les MODEL_CARD de Piper).
@@ -51,12 +52,27 @@ VOICES = {
     "cadu":     ("pt", "pt_BR-cadu-medium", "pt/pt_BR/cadu/medium/", 0, "Cadu", False, 63),
     "nathalie": ("nl", "nl_BE-nathalie-medium", "nl/nl_BE/nathalie/medium/", 0, "Nathalie", True, 63),
     "pim":      ("nl", "nl_NL-pim-medium", "nl/nl_NL/pim/medium/", 0, "Pim", False, 63),
+    # turc : Ceren et Kaan parlent avec les voix neuronales de Microsoft (en ligne, voir ONLINE) ;
+    # sans internet, c'est la voix Piper indiquée ici (DFKI, CC BY-NC-SA 4.0 : usage non commercial) qui prend le relais
+    "ceren":    ("tr", "tr_TR-dfki-medium", "tr/tr_TR/dfki/medium/", 0, "Ceren", True, 63),
+    "kaan":     ("tr", "tr_TR-dfki-medium", "tr/tr_TR/dfki/medium/", 0, "Kaan", False, 63),
+    "kaan_cd":  ("tr", "tr_TR-dfki-medium", "tr/tr_TR/dfki/medium/", 0, "Kaan", False, 63),   # « Kaan · çevrimdışı » dans le menu
 }
-DEFAULT = {"fr": "jessica", "en": "lj", "de": "kerstin", "es": "sharvard", "it": "paola", "pt": "faber", "nl": "nathalie"}
+# id -> (voix Microsoft, débit, hauteur). Service de lecture à voix haute d'Edge (paquet edge-tts) : il faut internet,
+# et le texte des messages part chez Microsoft. Pas une API officielle : si elle ne répond plus, Piper prend le relais.
+ONLINE = {"ceren": ("tr-TR-EmelNeural", "+5%", "+10Hz"), "kaan": ("tr-TR-AhmetNeural", "+8%", "+0Hz")}
+# préparés dès le chargement de la voix en ligne : spotter d'abord, puis les messages urgents au texte fixe
+PREWARM_TR = ("Üç araç yan yana!", "Solda araç!", "Sağda araç!", "Temiz.", "Tüm pistte sarı bayrak! Yavaşla.",
+              "Sarı bayrak bitti, yarış devam ediyor.", "Damalı bayrak! Tebrikler.", "Bu tur box.",
+              "Dikkat, lastikler ve frenler soğuk. İlk frenajda yavaş.",
+              "Lastikler ve frenler ısındı. Hadi, artık bastırabilirsin!",
+              "Cezayı çekmek için son tur, bu turun sonunda pite gir!", "Araçtan bir parça koptu.")
+DEFAULT = {"fr": "jessica", "en": "lj", "de": "kerstin", "es": "sharvard", "it": "paola", "pt": "faber", "nl": "nathalie", "tr": "kaan"}
 # prononciation des symboles, et virgule décimale (3,6) ou point (3.6), par langue de voix
 SPOKEN = {"fr": (" pour cent", " degrés", True), "en": (" percent", " degrees", False), "de": (" Prozent", " Grad", True),
           "es": (" por ciento", " grados", True), "it": (" per cento", " gradi", True),
-          "pt": (" por cento", " graus", True), "nl": (" procent", " graden", True)}
+          "pt": (" por cento", " graus", True), "nl": (" procent", " graden", True),
+          "tr": (" yüzde", " derece", True)}   # turc : « yüzde 50 » (avant le nombre), voir spoken()
 CHOICE = dict(DEFAULT)   # langue -> id de voix choisie (rempli depuis config.json au démarrage)
 
 
@@ -87,8 +103,9 @@ def engineer_female() -> bool:
 def catalog(lang: str | None = None) -> list[dict]:
     """Voix proposées pour une langue, pour le menu du tableau de bord."""
     lang = voice_lang(lang)
-    return [{"id": k, "name": v[4], "female": v[5], "mb": v[6],
-             "ready": (MODELS / f"{v[1]}.onnx").exists()}
+    return [{"id": k, "name": v[4], "female": v[5], "mb": v[6], "online": k in ONLINE,
+             "label": v[4] + (" · çevrimdışı" if k.endswith("_cd") else ""),
+             "ready": k in ONLINE or (MODELS / f"{v[1]}.onnx").exists() or (BUNDLED / f"{v[1]}.onnx").exists()}
             for k, v in VOICES.items() if v[0] == lang]
 BASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 SPEAKER = 0
@@ -96,14 +113,122 @@ SPEED = 0.92         # < 1 = plus rapide
 RADIO_EFFECT = True
 
 
-def spoken(text: str) -> str:
-    """Adapte le texte pour qu'il soit bien prononcé."""
+_TR_UNITS = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+_TR_UNITS_ORD = ["", "birinci", "ikinci", "üçüncü", "dördüncü", "beşinci", "altıncı", "yedinci", "sekizinci", "dokuzuncu"]
+_TR_TENS = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
+_TR_TENS_ORD = ["", "onuncu", "yirminci", "otuzuncu", "kırkıncı", "ellinci", "altmışıncı", "yetmişinci", "sekseninci", "doksanıncı"]
+
+
+def ordinal_tr(n: int) -> str:
+    """5 -> « beşinci », 12 -> « on ikinci », 120 -> « yüz yirminci » (1 à 999)."""
+    if not 0 < n < 1000:
+        return f"{n}."
+    h, t, u = n // 100, n // 10 % 10, n % 10
+    words = [] if not h else ["yüz"] if h == 1 else [_TR_UNITS[h], "yüz"]
+    if u:
+        words += [_TR_TENS[t], _TR_UNITS_ORD[u]]
+    elif t:
+        words.append(_TR_TENS_ORD[t])
+    else:
+        words[-1] = "yüzüncü"
+    return " ".join(w for w in words if w)
+
+
+# ------------------------------------------------------------ prononciation (turc)
+# eSpeak met l'accent turc sur la dernière syllabe. C'est faux pour certains mots courants (« HAdi », « HArika »),
+# pour le présent en -iyor (« kazaNIyorsun ») et pour l'impératif négatif (« bıRAKma »).
+# Mot (sans accent graphique, minuscules) -> syllabe accentuée, comptée depuis 1.
+_TR_STRESS = {
+    "hadi": 1, "haydi": 1, "harika": 1, "harikasın": 1, "şimdi": 1, "sonra": 1, "nasıl": 1, "belki": 1, "biraz": 1,
+    "yani": 1, "işte": 1, "hemen": 1, "henüz": 1, "artık": 1, "önce": 1, "aynı": 1, "yalnızca": 1, "kimse": 1,
+    "nerede": 1, "evet": 1, "hayır": 1, "merhaba": 2, "lütfen": 1, "süper": 1, "bravo": 1, "yine": 1, "ancak": 1,
+    "hâlâ": 1, "hala": 1, "çünkü": 1, "sakın": 1, "yavaş": 1, "aferin": 1, "tamamen": 2, "gerçekten": 2,
+    "bırakma": 2, "etme": 1, "verme": 1, "yapma": 1, "kaçırma": 2, "zorlama": 2, "unutma": 2, "durma": 1,
+}
+_TR_VOWELS = set("aeiouyæɑɐəɛɪɔʊœøɯʏ")
+
+
+def _vowel_starts(ph: str) -> list[int]:
+    """Position de la voyelle de chaque syllabe : la voix a appris l'accent juste avant la voyelle (« hˈadɪ »)."""
+    return [i for i, c in enumerate(ph) if c in _TR_VOWELS and (i == 0 or ph[i - 1] not in _TR_VOWELS)]
+
+
+def _restress(ph: str, syllable: int) -> str:
+    bare = ph.replace("ˈ", "")
+    st = _vowel_starts(bare)
+    if not 1 <= syllable <= len(st):
+        return ph
+    k = st[syllable - 1]
+    return bare[:k] + "ˈ" + bare[k:]
+
+
+def _tr_word_stress(word: str, ph: str) -> str:
+    w = word.lower().replace("i̇", "i")
+    if w in _TR_STRESS:
+        return _restress(ph, _TR_STRESS[w])
+    m = re.search(r"(.*?[aeıioöuü])yor(um|sun|uz|sunuz|lar|du|muş)?$", w)
+    if m and "ˈ" in ph:   # présent : accent sur la voyelle juste avant -yor
+        n = sum(1 for c in m.group(1) if c in "aeıioöuü")
+        return _restress(ph, n)
+    return ph
+
+
+def tr_stress(pv) -> None:
+    """Corrige l'accent des mots turcs dans la phonémisation de Piper (une seule fois par voix chargée)."""
+    if getattr(pv, "_tr_stress", False):
+        return
+    original = pv.phonemize
+
+    def phonemize(text: str) -> list[list[str]]:
+        words = re.findall(r"[^\W\d_]+(?:'[^\W\d_]+)?", text)
+        fixes = {}
+        for w in {w.lower() for w in words}:
+            parts = original(w)
+            if len(parts) != 1:
+                continue
+            ph = "".join(parts[0])
+            new = _tr_word_stress(w, ph)
+            if new != ph:
+                fixes[ph] = new
+        out = []
+        for sent in original(text):
+            s = "".join(sent)
+            for old, new in sorted(fixes.items(), key=lambda x: -len(x[0])):
+                s = re.sub(r"(?<![^\s,.!?;:])" + re.escape(old) + r"(?![^\s,.!?;:])", new, s)
+            out.append(list(s))
+        return out
+
+    pv.phonemize = phonemize
+    pv._tr_stress = True
+
+
+# mots étrangers écrits comme ils se prononcent en turc
+_TR_SPELL = [
+    (re.compile(r"\bsetup", re.I), "setap"), (re.compile(r"\bundercut", re.I), "andırkat"),
+    (re.compile(r"\bovercut", re.I), "ovırkat"), (re.compile(r"\bslick", re.I), "slik"),
+    (re.compile(r"\bspotter", re.I), "spotır"), (re.compile(r"\bHypercar", re.I), "hayperkar"),
+    (re.compile(r"\bELMS\b"), "E L M S"), (re.compile(r"\bWEC\b"), "vek"),
+    (re.compile(r"\bGT(\d)\b"), r"Ge Te \1"), (re.compile(r"\bGTE\b"), "Ge Te E"),
+    (re.compile(r"\bLMP(\d)\b"), r"L M P \1"), (re.compile(r"\bLMU\b"), "L M U"),
+]
+
+
+def spoken(text: str, keep_excl: bool = False) -> str:
+    """Adapte le texte pour qu'il soit bien prononcé. keep_excl : garder « ! » (voix en ligne : meilleure intonation)."""
     pct, deg, comma = SPOKEN.get(voice_lang(), SPOKEN["en"])
     if comma:
         text = re.sub(r"(\d)\.(\d)", r"\1,\2", text)      # 3.6 -> 3,6
+    if voice_lang() == "tr":
+        text = re.sub(r"%\s?(\d+(?:,\d+)?)", r"yüzde \1", text)   # %50 (écriture turque) -> yüzde 50
+        text = re.sub(r"(\d+(?:,\d+)?)\s?%", r"yüzde \1", text)   # 50 % -> yüzde 50
+        # « 5. virajda » -> « beşinci virajda » : sinon la voix s'arrête au point
+        text = re.sub(r"\b(\d{1,3})\. (?=[a-zçğıöşü])", lambda m: ordinal_tr(int(m.group(1))) + " ", text)
+        for rx, rep in _TR_SPELL:
+            text = rx.sub(rep, text)
     text = text.replace("%", pct).replace("°", deg)
     text = re.sub(r"\bP(\d+)\b", r"P \1", text)
-    text = text.replace("!", ".")
+    if not keep_excl:
+        text = text.replace("!", ".")
     return text
 
 
@@ -187,6 +312,8 @@ class Voice:
         self._piper = None
         self.loaded = None          # (langue, id de voix) actuellement chargé
         self.downloading = None     # {"name": ..., "pct": ...} pendant un téléchargement
+        self._cache: dict = {}      # (voix en ligne, texte) -> (pcm16, débit) : phrases déjà reçues
+        self._offline_until = 0.0   # voix en ligne injoignable : Piper jusqu'à cette heure
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ------------------------------------------------------------ chargement
@@ -210,6 +337,10 @@ class Voice:
             self.speaker = speaker
             self.loaded = (voice_lang(), vid)
             self.engine = f"Piper · {shown}"
+            if vid in ONLINE:
+                self.engine = f"Microsoft · {shown}"
+                # les phrases du spotter doivent partir tout de suite : on les prépare dès maintenant
+                threading.Thread(target=self._prewarm, args=(vid,), daemon=True).start()
         except Exception as e:
             import traceback; traceback.print_exc()
             self.loaded = (voice_lang(), current_id())   # pas de nouvel essai à chaque annonce
@@ -223,7 +354,8 @@ class Voice:
     @staticmethod
     def _files(vid: str) -> tuple[Path, Path]:
         name = VOICES[vid][1]
-        return MODELS / f"{name}.onnx", MODELS / f"{name}.onnx.json"
+        d = BUNDLED if (BUNDLED / f"{name}.onnx").exists() and (BUNDLED / f"{name}.onnx.json").exists() else MODELS
+        return d / f"{name}.onnx", d / f"{name}.onnx.json"
 
     def _fetch(self, vid: str) -> None:
         """Télécharge les fichiers d'une voix (une seule fois)."""
@@ -279,6 +411,10 @@ class Voice:
         text = re.sub(r"(?<=\w)#\s*|#(?=\s)", " ", text)   # pseudos du type « Yin# Long » : ne pas lire « dièse »
         if voice_lang() == "fr":
             text = speakable_fr(text)
+        if voice_lang() == "tr":
+            # moins d'aléa sur la durée des sons : sinon la voix turque étire des voyelles au hasard (« haaadi »)
+            cfg = SynthesisConfig(speaker_id=cfg.speaker_id, length_scale=SPEED, noise_scale=0.5, noise_w_scale=0.35)
+            tr_stress(self._piper)
         for chunk in self._piper.synthesize(text, syn_config=cfg):
             pcm += chunk.audio_int16_bytes
             rate = chunk.sample_rate
@@ -288,6 +424,119 @@ class Voice:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
             w.writeframes(data)
         return buf.getvalue()
+
+    def _online_pcm(self, vid: str, text: str, timeout: float = 8.0) -> tuple[bytes, int]:
+        """Texte -> PCM 16 bits mono avec la voix Microsoft de vid (mis en cache)."""
+        key = (vid, text)
+        if key in self._cache:
+            return self._cache[key]
+        import asyncio
+        import edge_tts
+        name, rate, pitch = ONLINE[vid]
+
+        async def fetch() -> bytes:
+            buf = bytearray()
+            async for ch in edge_tts.Communicate(text, name, rate=rate, pitch=pitch).stream():
+                if ch["type"] == "audio":
+                    buf += ch["data"]
+            return bytes(buf)
+
+        mp3 = asyncio.run(asyncio.wait_for(fetch(), timeout))
+        if not mp3:
+            raise ConnectionError("pas d'audio")
+        import av
+        rs = av.AudioResampler(format="s16", layout="mono", rate=24000)
+        with av.open(io.BytesIO(mp3)) as c:
+            pcm = b"".join(bytes(f.planes[0])[: f.samples * 2] for fr in c.decode(audio=0) for f in rs.resample(fr))
+        out = (pcm, 24000)
+        if len(self._cache) > 300:
+            self._cache.pop(next(iter(self._cache)))
+        self._cache[key] = out
+        return out
+
+    def _quiet_fetch(self, vid: str, text: str, timeout: float = 20.0) -> bool:
+        try:
+            self._online_pcm(vid, text, timeout)
+            return True
+        except Exception as e:
+            print(f"  Voix en ligne : {text!r} pas reçu ({e!r})")
+            return False
+
+    def _prewarm(self, vid: str) -> None:
+        import time as _t
+        for msg in PREWARM_TR:
+            for attempt in range(3):   # le 1er contact avec le service peut être lent
+                if current_id() != vid or self._quiet_fetch(vid, spoken(msg, keep_excl=True)):
+                    break
+                _t.sleep(5)
+
+    def _render_online(self, vid: str, text: str, spot: bool, urgent: bool = False) -> bytes | None:
+        """None : pas de voix en ligne (hors connexion, trop lent, ou phrase du spotter pas encore prête)."""
+        import time as _t
+        t = spoken(text, keep_excl=True)
+        if (vid, t) not in self._cache:
+            if spot or _t.monotonic() < self._offline_until:
+                if spot:   # pas d'attente pour le spotter : Piper maintenant, la voix en ligne la prochaine fois
+                    threading.Thread(target=self._quiet_fetch, args=(vid, t), daemon=True).start()
+                return None
+            # le service répond en ~2 à 4 s, parfois bien plus : un message urgent n'attend pas plus de 5 s
+            limit = 5.0 if urgent else 10.0
+            res: dict = {}
+
+            def fetch() -> None:
+                try:
+                    self._online_pcm(vid, t, 30.0)   # finit en arrière-plan : servira la prochaine fois
+                except Exception as e:
+                    res["err"] = e
+            th = threading.Thread(target=fetch, daemon=True)
+            th.start()
+            start = _t.monotonic()
+            while th.is_alive() and _t.monotonic() - start < limit:
+                th.join(0.1)
+                self._serve_spotter()     # « à gauche » ne doit pas attendre la voix en ligne
+            if "err" in res:
+                self._offline_until = _t.monotonic() + 60
+                print(f"  Voix en ligne injoignable ({res['err']!r}) : voix hors ligne pendant une minute.")
+                return None
+            if (vid, t) not in self._cache:
+                print(f"  Voix en ligne trop lente (> {limit:.0f} s) : voix hors ligne pour ce message.")
+                return None
+        pcm, rate = self._cache[(vid, t)]
+        data = _radio(pcm, rate, self.volume) if RADIO_EFFECT else pcm
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+            w.writeframes(data)
+        return buf.getvalue()
+
+    def _serve_spotter(self) -> None:
+        """Pendant l'attente de la voix en ligne : dit tout de suite un message du spotter arrivé entre-temps."""
+        import time as _t
+        try:
+            item = self._q.get_nowait()
+        except queue.Empty:
+            return
+        if item[0] != -1:            # pas du spotter : on le remet à sa place
+            self._q.put(item)
+            return
+        _, _, text, t0, _ = item
+        if _t.monotonic() - t0 > 1.2 or not self.enabled:
+            return
+        print(f"  [radio] {text}")
+        vid = current_id()
+        t = spoken(text, keep_excl=True)
+        if (vid, t) in self._cache:
+            pcm, rate = self._cache[(vid, t)]
+            self._play_pcm(_radio(pcm, rate, self.volume) if RADIO_EFFECT else pcm, rate)
+        elif self._piper is not None:
+            self._play(self._render_piper(spoken(text)))
+
+    def _play_pcm(self, pcm: bytes, rate: int) -> None:
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+            w.writeframes(pcm)
+        self._play(buf.getvalue())
 
     def _play(self, wav: bytes) -> None:
         if sys.platform == "win32":
@@ -310,7 +559,7 @@ class Voice:
     def _worker(self) -> None:
         self._load()
         while True:
-            _, _, text, t0, spot = self._q.get()
+            prio, _, text, t0, spot = self._q.get()
             import time as _t
             if self.loaded != (voice_lang(), current_id()):   # langue ou voix changée : on charge l'autre voix
                 self._load()
@@ -320,6 +569,11 @@ class Voice:
             if not self.enabled:
                 continue
             try:
+                vid = current_id()
+                wav = self._render_online(vid, text, spot, urgent=prio == 0) if vid in ONLINE else None
+                if wav:
+                    self._play(wav)
+                    continue
                 t = spoken(text)
                 if self._piper is not None:
                     self._play(self._render_piper(t))

@@ -362,7 +362,7 @@
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="A problem since the last update? Download the previous version and install it over this one: your settings, records and setups are kept.">Un problème depuis la dernière mise à jour ? Télécharge la version précédente et installe-la par-dessus : tes réglages, records et setups sont gardés.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start">
         <a id="verprev" class="pill" href="#" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" hidden></a>
-        <a id="verall" class="pill" href="https://github.com/ApexRadio/apex-radio/releases" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" data-en="All versions">Toutes les versions</a>
+        <a id="verall" class="pill" href="https://github.com/Pigasor/apex-radio-turkish/releases" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" data-en="All versions">Toutes les versions</a>
       </div>
     </section>
     <section class="setsec"><h2>❤️ <span data-en="Support Apex Radio">Soutenir Apex Radio</span></h2>
@@ -414,9 +414,9 @@ const fmtTime = s => { if (s == null) return "–"; s = Math.max(0, s); const m 
 // couleur des messages de Jessica : alerte, stratégie, encouragement ou info
 function kind(t) {
   t = (t || "").toLowerCase();
-  if (/contact|crevaison|arrêtée|drapeau jaune|danger|dégâts|pénalité|puncture|stopped|damage|penalty|attention|careful|safety|neutralis/.test(t)) return "alert";
-  if (/box|stand|essence|carburant|énergie|pneus? (froids|neufs)|réparer|pit|fuel|energy|tyres?/.test(t)) return "strat";
-  if (/bien joué|bravo|super|superbe|record|bon départ|une place de plus|tu peux attaquer|allez|on lâche rien|régularité|en feu|fier|nice|great|good start|keep|push|proud|on fire/.test(t)) return "pep";
+  if (/contact|crevaison|arrêtée|drapeau jaune|danger|dégâts|pénalité|puncture|stopped|damage|penalty|attention|careful|safety|neutralis|temas|patladı|koptu|duran araç|pist dışı|sarı bayrak|hasar|ceza|dikkat/.test(t)) return "alert";
+  if (/box|stand|essence|carburant|énergie|pneus? (froids|neufs)|réparer|pit|fuel|energy|tyres?|yakıt|enerji|lastik|onarım/.test(t)) return "strat";
+  if (/bien joué|bravo|super|superbe|record|bon départ|une place de plus|tu peux attaquer|allez|on lâche rien|régularité|en feu|fier|nice|great|good start|keep|push|proud|on fire|harika|güzel|muhteşem|mükemmel|rekor|iyi start|böyle devam|bastır|gurur|alev|hadi/.test(t)) return "pep";
   return "info";
 }
 const lapHist = { key: null, list: [], n: null };
@@ -520,8 +520,8 @@ function render(d) {
     const dl = d.voice.downloading;
     const opts = d.voice.list.map(o => {
       const tag = o.female ? T("femme", "female") : T("homme", "male");
-      const extra = dl && dl.name === o.name ? ` · ${dl.pct} %` : (o.ready ? "" : ` · ${o.mb} Mo`);
-      return `<option value="${o.id}" ${o.id === d.voice.choice ? "selected" : ""}>${esc(o.name)} (${tag})${extra}</option>`;
+      const extra = dl && dl.name === o.name ? ` · ${dl.pct} %` : o.online ? " · internet" : (o.ready ? "" : ` · ${o.mb} Mo`);
+      return `<option value="${o.id}" ${o.id === d.voice.choice ? "selected" : ""}>${esc(o.label || o.name)} (${tag})${extra}</option>`;
     }).join("");
     if ($("vchoice").innerHTML !== opts) $("vchoice").innerHTML = opts;
   }
@@ -640,7 +640,7 @@ function render(d) {
   }).join("");
   $("tyrelaps").textContent = p.tyre_laps_left != null ? n(p.tyre_laps_left) : "–";
 
-  $("weather").textContent = p.weather ? p.weather.split(" — ")[0].replace(/, (piste humide|track ).*$/, "") : T("Sec", "Dry");
+  $("weather").textContent = p.weather ? p.weather.split(" — ")[0].replace(/, (piste humide|track |pist ).*$/, "") : T("Sec", "Dry");
   $("temps").textContent = `${n(s.air_temp, 0)}°C / ${n(s.track_temp, 0)}°C`;
   $("wet").textContent = `${n((s.wetness || 0) * 100, 0)} %`;
   $("fc").innerHTML = (d.forecast || []).filter(f => f.mins > 0).slice(0, 3).map(f =>

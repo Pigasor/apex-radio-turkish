@@ -788,7 +788,7 @@ def wheels_text(w) -> str:
     if len(w) == 1:
         return L(f"le pneu {_tyre_names(list(w))}", f"the {_tyre_names(list(w))} tyre")
     names = [_tyre_names([i]) for i in w]
-    return L("les pneus ", "the ") + ", ".join(names[:-1]) + L(" et ", " and ") + names[-1] + L("", " tyres")
+    return L("les pneus ", "the ") + ", ".join(names[:-1]) + L(" et ", " and ") + names[-1] + (" tyres" if i18n.LANG == "en" else "")
 
 
 def parse_wheels(t: str):

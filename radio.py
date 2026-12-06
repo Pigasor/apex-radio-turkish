@@ -21,6 +21,7 @@ HERE = Path(__file__).parent
 from paths import DATA, LOCAL  # noqa: E402
 CONFIG = DATA / "config.json"
 WHISPER_MODEL = "small"
+WHISPER_FILES = ("config.json", "tokenizer.json", "vocabulary.txt", "model.bin")   # model.bin en dernier : sa présence = modèle complet
 RATE = 16000
 import i18n
 from i18n import L
@@ -34,6 +35,10 @@ PROMPT = ("Radio d'ingénieur de course, Le Mans Ultimate. Questions du pilote :
           "sous-virage, survirage, répète, silence. ELMS, WEC, LMP2, Hypercar, GT3.")
 
 PROMPTS = {  # autres langues : vocabulaire de course pour aider la reconnaissance
+    "tr": ("Yarış mühendisi telsizi, Le Mans Ultimate. Pilotun soruları: Ne kadar yakıtım kaldı? Hava durumu nasıl? "
+           "Yağmur yağacak mı? Arkadaki yaklaşıyor mu? P6 nerede? Nerede zaman kaybediyorum? Lastikler ne durumda? "
+           "Ne zaman pite gireceğim? Pit stopu hazırla. Kaportayı tamir et. Farklar, pozisyon, kaç tur kaldı, son tur, "
+           "en iyi tur, ceza, setup, önden kayma, arkadan kayma, frenler, tekrarla, sessiz ol. ELMS, WEC, LMP2, Hypercar, GT3."),
     "de": ("Renningenieur-Funk, Le Mans Ultimate. Fragen des Fahrers: Wie viel Sprit habe ich noch? Wie ist das Wetter? "
            "Wird es regnen? Kommt er näher? Wo ist P6? Wo verliere ich Zeit? Wie sind die Reifen? Wann komme ich in die Box? "
            "Bereite den Stopp vor. Karosserie reparieren. Abstand, Position, Runden übrig, Rundenzeit, beste Runde, Strafe, "
@@ -181,8 +186,9 @@ class Radio:
             self.asr_loading = True
             print(f"  Reconnaissance vocale ({'précise' if model == 'medium' else 'rapide'}) : chargement "
                   f"(la 1re fois télécharge ~{'1,5 Go' if model == 'medium' else '480 Mo'})…")
-            w = WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=min(4, os.cpu_count() or 4),
-                             download_root=str(LOCAL / "models" / "whisper"))
+            w = WhisperModel(str(self._whisper_files(model)), device="cpu", compute_type="int8",
+                             cpu_threads=min(4, os.cpu_count() or 4))
+            self.detail = ""
             self._whisper = w
             self.asr_model = model
             print("  Reconnaissance vocale : prête")
@@ -192,6 +198,53 @@ class Radio:
             print("  " + self.detail)
         finally:
             self.asr_loading = False
+
+    def _whisper_files(self, model: str) -> Path:
+        """Dossier du modèle Whisper. Téléchargé une seule fois, fichier par fichier, avec la progression
+        affichée (console + tableau de bord) : sinon le téléchargement a l'air bloqué. Reprise si le serveur se fige."""
+        root = LOCAL / "models" / "whisper"
+        # déjà là : fourni avec l'installateur, notre dossier, ou le cache Hugging Face des anciennes versions
+        for d in [HERE / "bundled" / "whisper" / model, root / model, *root.glob(f"models--Systran--faster-whisper-{model}/snapshots/*")]:
+            if all((d / f).exists() for f in WHISPER_FILES):
+                return d
+        import urllib.request
+        dest = root / model
+        dest.mkdir(parents=True, exist_ok=True)
+        base = f"https://huggingface.co/Systran/faster-whisper-{model}/resolve/main/"
+        size = "1,5 Go" if model == "medium" else "480 Mo"
+        for f in WHISPER_FILES:
+            out = dest / f
+            if out.exists():
+                continue
+            part = out.with_name(f + ".part")
+            for attempt in range(30):
+                done = part.stat().st_size if part.exists() else 0
+                req = urllib.request.Request(base + f, headers={"Range": f"bytes={done}-"} if done else {})
+                try:
+                    with urllib.request.urlopen(req, timeout=30) as r, open(part, "ab" if r.status == 206 else "wb") as fh:
+                        if r.status != 206:
+                            done = 0
+                        total, shown = done + int(r.headers.get("Content-Length") or 0), -1
+                        while chunk := r.read(1 << 16):
+                            fh.write(chunk)
+                            done += len(chunk)
+                            pct = done * 100 // total if total > 1_000_000 else -1
+                            if pct >= 0 and pct != shown:
+                                shown = pct
+                                self.detail = L(f"Téléchargement de la reconnaissance vocale : {pct} % (~{size}, une seule fois)",
+                                                f"Downloading speech recognition: {pct} % (~{size}, only once)")
+                                print("\r  " + self.detail, end="", flush=True)
+                    if total and done < total:
+                        raise ConnectionError(f"{done}/{total}")
+                    break
+                except Exception as e:
+                    if attempt == 29:
+                        raise
+                    print(f"\n  {f} : {e!r}, nouvel essai…")
+                    time.sleep(min(30, 2 + attempt * 2))
+            part.replace(out)
+        print()
+        return dest
 
     def set_asr(self, mode: str) -> None:
         """Change la reconnaissance (rapide = small, précise = medium) ; l'ancienne reste active pendant le chargement."""
