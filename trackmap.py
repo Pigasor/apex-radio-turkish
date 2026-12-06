@@ -16,10 +16,11 @@ from pathlib import Path
 from telemetry import Snapshot
 
 HERE = Path(__file__).parent
-from paths import DATA, LOCAL  # noqa: E402
+from paths import DATA  # noqa: E402
+
 MAPS = DATA / "maps"
 BINS = 400
-SAMPLES = 6          # points moyennés par case avant de la figer
+SAMPLES = 6  # points moyennés par case avant de la figer
 
 
 def _fname(track: str) -> Path:
@@ -43,6 +44,12 @@ class TrackMap:
         self.saved = False
         self.version += 1
         try:
+            import cornernames
+
+            cornernames.ACTIVE = {}  # nouveau circuit : on oublie les noms de l'ancien
+        except Exception:
+            pass
+        try:
             d = json.loads(_fname(track).read_text(encoding="utf-8"))
             for i, (x, z, sec) in enumerate(d["points"]):
                 self.sum[i] = [x * SAMPLES, z * SAMPLES]
@@ -56,7 +63,8 @@ class TrackMap:
         return sum(1 for c in self.count if c) / BINS
 
     def update(self, s: Snapshot) -> None:
-        if not s.on_track or not s.track:
+        # on apprend aussi le tracé quand on regarde un coéquipier rouler (mode équipier) : les voitures bougent
+        if not (s.on_track or getattr(s, "team", None)) or not s.track:
             return
         if s.track != self.track:
             self._load(s.track)
@@ -115,6 +123,7 @@ class TrackMap:
         if getattr(self, "_corners_v", None) == self.version:
             return self._corners
         import math
+
         pts = [p for p in self.points()]
         n = len(pts)
         head, step = [], []
@@ -137,7 +146,8 @@ class TrackMap:
             if hot[i]:
                 cur.append(i)
             elif cur:
-                groups.append(cur); cur = []
+                groups.append(cur)
+                cur = []
         if cur:
             if groups and groups[0][0] == 0:
                 groups[0] = cur + groups[0]
@@ -156,8 +166,17 @@ class TrackMap:
                 continue
             mid = g[len(g) // 2]
             p = pts[mid]
-            out.append({"id": len(out) + 1, "start": g[0] / n, "end": (g[-1] + 1) / n, "mid": mid / n,
-                        "x": p[0], "z": p[1]})
+            out.append({"id": len(out) + 1, "start": g[0] / n, "end": (g[-1] + 1) / n, "mid": mid / n, "x": p[0], "z": p[1]})
+        try:  # noms des virages célèbres (le Raidillon, Mulsanne…) pour ce circuit
+            import cornernames
+
+            names = cornernames.names_for(self.track or "", out)
+            for c in out:
+                if c["id"] in names:
+                    c["name"] = names[c["id"]]
+            cornernames.ACTIVE = names
+        except Exception:
+            pass
         self._corners, self._corners_v = out, self.version
         return out
 
@@ -166,6 +185,7 @@ class TrackMap:
         if not self.saved:
             return None
         import math
+
         i0 = int(f * BINS)
         best = None
         for k in range(-6, 7):
@@ -178,5 +198,4 @@ class TrackMap:
         return best
 
     def info(self) -> dict:
-        return {"track": self.track, "version": self.version, "ready": self.saved,
-                "coverage": round(self.coverage() * 100)}
+        return {"track": self.track, "version": self.version, "ready": self.saved, "coverage": round(self.coverage() * 100)}

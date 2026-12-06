@@ -3,6 +3,7 @@ Prépare la version publique d'Apex Radio dans un dossier à part (et un .zip),
 sans aucune donnée personnelle : pas de config, records, débriefs, cartes, setups, journal, modèles.
 Usage : python build_public.py   ->  ../ApexRadio-public/ et ../ApexRadio-<version>.zip
 """
+
 import shutil
 import zipfile
 from pathlib import Path
@@ -10,10 +11,35 @@ from pathlib import Path
 VERSION = "1.0.0"
 HERE = Path(__file__).parent
 OUT = HERE.parent / "ApexRadio-public"
-FILES = ["app.py", "alerts.py", "behavior.py", "debrief.py", "i18n.py", "incidents.py", "laptimes.py", "lmu_probe.py", "lmukeys.py",
-         "phrases.py", "pitmenu.py", "questions.py", "radio.py", "setups.py", "strategy.py", "tactics.py", "telemetry.py", "trackmap.py",
-         "voice.py", "requirements.txt", "Lancer.bat", "Demo.bat", "apex.ico", "LICENSE", "README.md",
-         "THIRD_PARTY_LICENSES.txt", "LISEZMOI.txt"]
+FILES = [
+    "app.py",
+    "alerts.py",
+    "behavior.py",
+    "debrief.py",
+    "i18n.py",
+    "incidents.py",
+    "laptimes.py",
+    "lmu_probe.py",
+    "lmukeys.py",
+    "phrases.py",
+    "pitmenu.py",
+    "questions.py",
+    "radio.py",
+    "setups.py",
+    "strategy.py",
+    "tactics.py",
+    "telemetry.py",
+    "trackmap.py",
+    "voice.py",
+    "requirements.txt",
+    "Lancer.bat",
+    "Demo.bat",
+    "apex.ico",
+    "LICENSE",
+    "README.md",
+    "THIRD_PARTY_LICENSES.txt",
+    "LISEZMOI.txt",
+]
 DIRS = ["ui", "vendor", "traductions"]
 
 if OUT.exists():

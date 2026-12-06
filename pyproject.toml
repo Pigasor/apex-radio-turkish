@@ -1,0 +1,46 @@
+[project]
+name = "apex-radio"
+version = "1.5.3"   # kept equal to VERSION by `just check-version` (lci)
+description = "Voice race engineer for Le Mans Ultimate"
+readme = "README.md"
+license = "GPL-3.0-only"
+requires-python = ">=3.12,<3.13"   # the Windows installer ships embedded Python 3.12
+# Runtime dependencies: keep in sync with requirements.txt (used by the installer). `just check-requirements` verifies it.
+dependencies = [
+    "piper-tts>=1.5",
+    "faster-whisper>=1.1",
+    "sounddevice>=0.4",
+    "pygame-ce>=2.5",
+    "pystray>=0.19; sys_platform == 'win32'",
+    "Pillow>=10",
+    "pywebview>=5; sys_platform == 'win32'",
+    "vosk>=0.3.45; sys_platform != 'darwin'",   # no macOS wheel; quickcmd.py falls back to Whisper
+]   # pyLMUSharedMemory is vendored in vendor/ (added to sys.path by telemetry.py), not installed
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14",
+    "pytest>=8",
+]
+
+[tool.uv]
+package = false   # flat layout of top-level modules, run from source: nothing to build or install as a package
+
+# --- Ruff ---------------------------------------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 140
+extend-exclude = ["vendor", "streamdeck/node_modules"]
+
+[tool.ruff.lint]
+# Baseline: syntax errors + pyflakes (unused/undefined names, shadowing). Stricter rules (complexity, size) come with
+# the Phase 3 gates, as a ratchet.
+select = ["E9", "F"]
+
+[tool.ruff.format]
+quote-style = "preserve"   # the code mixes ' and " on purpose in French strings; don't churn them
+
+# --- Pytest -------------------------------------------------------------------------------------------------------
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

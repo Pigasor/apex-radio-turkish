@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Apex Radio · Comparer mes tours</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#05070B; --panel:#0A0E15; --panel2:#0D121A; --line:#18212D; --line2:#1E2A38; --text:#E8EDF5; --muted:#8C99AC; --dim:#55657a;
+    --accent:#00E5FF; --accent-rgb:0,229,255; --b:#FF9F1C; --b-rgb:255,159,28; --good:#3DFFA2; --alert:#FF2E88; --delta:#B57BFF;
+    --mono:"JetBrains Mono",Consolas,monospace; --title:"Chakra Petch","Segoe UI",sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:radial-gradient(ellipse at 20% -10%,#0D1B26 0%,var(--bg) 45%); color:var(--text);
+    font:14px/1.4 Inter,"Segoe UI",system-ui,sans-serif; min-height:100vh; }
+  header { display:flex; align-items:center; gap:14px; padding:14px 20px 10px; flex-wrap:wrap; }
+  .logo { font-family:Orbitron,var(--title); font-weight:900; font-size:20px; letter-spacing:.12em; color:var(--accent);
+    text-shadow:0 0 14px rgba(var(--accent-rgb),.7); text-decoration:none; }
+  h1 { font-family:var(--title); font-size:16px; letter-spacing:.14em; margin:0; text-transform:uppercase; color:var(--muted); }
+  .btn { font:inherit; font-size:13px; color:var(--text); background:var(--panel2); border:1px solid var(--line2); border-radius:999px;
+    padding:6px 13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.on { background:var(--text); color:#06070B; border-color:var(--text); }
+  select { font:inherit; color:var(--text); background:var(--panel2); border:1px solid var(--line2); border-radius:8px; padding:6px 8px; max-width:100%; }
+  .card { background:linear-gradient(180deg,rgba(255,255,255,.018),rgba(255,255,255,0)) var(--panel); border:1px solid var(--line);
+    border-radius:16px; min-width:0; }
+  .lbl { font-size:11px; letter-spacing:.14em; color:var(--muted); font-weight:600; text-transform:uppercase; }
+  .mono { font-family:var(--mono); }
+  .gain { color:var(--good); } .loss { color:var(--alert); }
+  main { padding:0 20px 24px; display:flex; flex-direction:column; gap:12px; }
+  /* barre de choix */
+  .pick { display:flex; gap:12px; flex-wrap:wrap; align-items:center; padding:10px 14px; }
+  .pick .grp { display:flex; align-items:center; gap:8px; min-width:0; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; flex:none; }
+  #msg { flex-basis:100%; font-size:12px; color:var(--muted); }
+  body.drag main { outline:2px dashed var(--accent); outline-offset:4px; border-radius:16px; }
+  /* cartes pilotes */
+  .drivers { display:grid; grid-template-columns:1fr 1fr auto; gap:12px; }
+  .drv { display:flex; align-items:center; gap:14px; padding:12px 16px; position:relative; overflow:hidden; }
+  .drv::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--c); box-shadow:0 0 14px var(--c); }
+  .drv .av { width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:Orbitron;
+    font-weight:900; color:#06070B; background:var(--c); box-shadow:0 0 16px var(--c); flex:none; }
+  .drv .nm { font-weight:600; font-size:15px; } .drv .sub { color:var(--muted); font-size:12px; }
+  .drv .tm { margin-left:auto; text-align:right; } .drv .tm b { font-family:var(--mono); font-size:24px; letter-spacing:.02em; }
+  .deltabox { display:flex; flex-direction:column; justify-content:center; align-items:center; padding:10px 22px; }
+  .deltabox b { font-family:var(--mono); font-size:26px; }
+  /* zone principale */
+  .work { display:grid; grid-template-columns:minmax(320px,0.9fr) minmax(0,1.3fr); gap:12px; }
+  .left { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .mapcard { padding:12px 14px; position:relative; }
+  #map, #fmap { width:100%; aspect-ratio:2.4; max-height:58vh; display:block; }
+  #map[hidden], #fmap[hidden], #mini[hidden] { display:none; }
+  #fmap { background:radial-gradient(ellipse at center,#0b1018 0%,#06080c 100%); border-radius:12px; }
+  #mini { position:absolute; left:22px; bottom:20px; width:18%; aspect-ratio:2.4; background:rgba(6,8,12,.85);
+    border:1px solid var(--line2); border-radius:10px; }
+  .maphead { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .legend { font-size:11px; color:var(--muted); display:flex; gap:12px; align-items:center; }
+  .legend i { display:inline-block; width:16px; height:4px; border-radius:2px; vertical-align:middle; margin-right:4px; }
+  /* carte virage */
+  .seg { padding:12px 14px; display:flex; flex-direction:column; gap:10px; }
+  .segnav { display:flex; align-items:center; gap:10px; }
+  .segnav button { width:30px; height:30px; padding:0; border-radius:50%; }
+  .segnav .t { flex:1; text-align:center; font-family:var(--title); font-weight:700; font-size:16px; letter-spacing:.04em; }
+  .segrow { display:grid; grid-template-columns:auto 1fr auto; gap:8px; align-items:center; font-family:var(--mono); font-size:13px; }
+  .advice { display:flex; gap:10px; align-items:flex-start; background:var(--panel2); border:1px solid var(--line2); border-radius:12px; padding:10px 12px; }
+  .advice .ic { font-size:18px; line-height:1; }
+  .advice p { margin:0; font-size:14px; } .advice small { color:var(--muted); display:block; margin-top:4px; font-family:var(--mono); font-size:11.5px; }
+  /* télémétrie */
+  .tele { padding:6px 0 0; display:flex; flex-direction:column; }
+  .tabs { display:flex; gap:4px; padding:4px 14px 8px; border-bottom:1px solid var(--line); }
+  .tabs .t { font-size:12px; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); padding:6px 10px; border-bottom:2px solid transparent; }
+  .tabs .t.on { color:var(--text); border-color:var(--good); }
+  .panel { position:relative; padding:8px 14px 4px; border-bottom:1px solid var(--line); }
+  .panel:last-child { border-bottom:0; }
+  .panel .ph { display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; }
+  .panel .vals { font-family:var(--mono); font-size:12px; display:flex; gap:12px; }
+  .panel svg { display:block; width:100%; cursor:crosshair; }
+  /* lecture */
+  .player { display:flex; align-items:center; gap:12px; padding:10px 14px; flex-wrap:wrap; }
+  #play { width:38px; height:38px; border-radius:50%; padding:0; font-size:15px; background:var(--text); color:#06070B; border:0; cursor:pointer; flex:none; }
+  #clock { font-family:var(--mono); font-size:20px; min-width:110px; }
+  #scrub { flex:1; min-width:160px; accent-color:var(--good); }
+  .seglbl { font-family:var(--mono); font-size:13px; }
+  .toggle { display:flex; background:var(--panel2); border:1px solid var(--line2); border-radius:999px; padding:2px; }
+  .toggle button { border:0; background:transparent; color:var(--muted); font:inherit; font-size:12px; padding:5px 12px; border-radius:999px; cursor:pointer; }
+  .toggle button.on { background:var(--text); color:#06070B; }
+  /* tableau des virages */
+  details.all { padding:8px 14px; }
+  details.all summary { cursor:pointer; color:var(--muted); font-size:12px; letter-spacing:.12em; text-transform:uppercase; }
+  table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+  td { padding:6px 4px; border-bottom:1px solid var(--line); } td.n { text-align:right; font-family:var(--mono); }
+  tr.cn { cursor:pointer; } tr.cn:hover td, tr.cn.sel td { background:rgba(var(--accent-rgb),.06); }
+  .empty { padding:40px; text-align:center; color:var(--muted); }
+  @media (max-width:1100px) { .work { grid-template-columns:1fr; } .drivers { grid-template-columns:1fr 1fr; } .deltabox { grid-column:1/-1; } }
+  @media (max-width:640px) { .drivers { grid-template-columns:1fr; } }
+</style></head>
+<body>
+<header>
+  <a id="back" class="btn" href="/">← <span id="tback">Tableau de bord</span></a>
+  <a class="logo" href="/">APEX//RADIO</a>
+  <h1 id="title">Comparer mes tours</h1>
+</header>
+<main>
+  <div class="card pick">
+    <span class="grp"><span class="lbl" id="lt">Circuit · voiture</span><select id="sess"></select></span>
+    <span class="grp"><span class="dot" style="background:var(--accent)"></span><select id="la"></select></span>
+    <span class="grp"><span class="dot" style="background:var(--b)"></span><select id="lb"></select></span>
+    <span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+      <button id="shareA" class="btn">⇪ <span id="tsa">Partager A</span></button>
+      <button id="shareB" class="btn">⇪ <span id="tsb">Partager B</span></button>
+      <button id="imp" class="btn">⇩ <span id="timp">Importer un tour</span></button>
+      <input id="file" type="file" accept=".apexlap,.json" multiple hidden>
+    </span>
+    <div id="msg"></div>
+  </div>
+  <div id="none" class="card empty" hidden></div>
+  <div id="view" hidden>
+    <div class="drivers">
+      <div class="card drv" style="--c:var(--accent)"><div class="av">A</div><div><div class="nm" id="na">–</div><div class="sub" id="sa"></div></div>
+        <div class="tm"><b id="ta">–</b><div class="sub" id="ra"></div></div></div>
+      <div class="card drv" style="--c:var(--b)"><div class="av">B</div><div><div class="nm" id="nb">–</div><div class="sub" id="sb"></div></div>
+        <div class="tm"><b id="tb">–</b><div class="sub" id="rb"></div></div></div>
+      <div class="card deltabox"><span class="lbl">Δ B − A</span><b id="dt">–</b></div>
+    </div>
+    <div class="card mapcard" style="margin-top:12px">
+          <div class="maphead"><span class="lbl" id="hmap">Circuit</span>
+            <span style="display:flex;gap:8px;align-items:center"><div class="toggle" id="mviews" hidden><button id="mvf" class="on">Suivi</button><button id="mvc">Circuit</button></div>
+            <div class="toggle" id="mzoom" hidden><button id="zout" title="Dézoomer">−</button><button id="zin" title="Zoomer">+</button></div></span>
+            <span class="legend"><span><i style="background:var(--good)"></i><span id="lg1">B gagne</span></span><span><i style="background:var(--alert)"></i><span id="lg2">B perd</span></span></span></div>
+          <svg id="map" viewBox="0 0 240 100"></svg>
+          <svg id="fmap" hidden></svg><svg id="mini" viewBox="0 0 240 100" hidden></svg>
+        </div>
+    <div class="work" style="margin-top:12px">
+      <div class="left">
+        <div class="card seg">
+          <div class="segnav"><button class="btn" id="segprev">‹</button><div class="t" id="segt">–</div><button class="btn" id="segnext">›</button></div>
+          <div class="segrow"><span class="dot" style="background:var(--accent)"></span><span id="segna">A</span><span id="segta">–</span></div>
+          <div class="segrow"><span class="dot" style="background:var(--b)"></span><span id="segnb">B</span><span id="segtb">–</span></div>
+          <div class="advice"><span class="ic">🎙️</span><div><p id="adv">–</p><small id="advd"></small></div></div>
+          <div id="trajbox" hidden style="margin-top:10px">
+            <div class="lbl" id="htraj" style="margin-bottom:4px">Trajectoires</div>
+            <svg id="traj" viewBox="0 0 100 70" style="width:100%;display:block;background:#070a10;border-radius:10px"></svg>
+          </div>
+        </div>
+      </div>
+      <div class="card tele">
+        <div class="tabs"><span class="t on" id="ttel">Télémétrie</span></div>
+        <div class="panel"><div class="ph"><span class="lbl" id="l0">Écart</span><span class="vals" id="v0"></span></div><svg id="c0" height="110"></svg></div>
+        <div class="panel"><div class="ph"><span class="lbl" id="l1">Gaz</span><span class="vals" id="v1"></span></div><svg id="c1" height="86"></svg></div>
+        <div class="panel"><div class="ph"><span class="lbl" id="l2">Frein</span><span class="vals" id="v2"></span></div><svg id="c2" height="86"></svg></div>
+        <div class="panel"><div class="ph"><span class="lbl" id="l3">Vitesse</span><span class="vals" id="v3"></span></div><svg id="c3" height="150"></svg></div>
+        <div class="panel" id="p4" hidden><div class="ph"><span class="lbl" id="l4">Volant</span><span class="vals" id="v4"></span></div><svg id="c4" height="96"></svg></div>
+        <div class="player">
+          <button id="play" title="Lecture">▶</button>
+          <span id="clock">0:00.000</span>
+          <input id="scrub" type="range" min="0" max="1000" value="0">
+          <span class="seglbl">Δ <span id="cdelta">–</span></span>
+          <div class="toggle"><button id="mt">Temps</button><button id="md" class="on">Distance</button></div>
+          <div class="toggle"><button id="sp1" class="on">×1</button><button id="sp2">×2</button><button id="sp4">×4</button></div>
+          <div class="toggle"><button id="talkbtn" title="Pendant la lecture, l'ingé s'arrête aux virages où il y a du temps à prendre et explique">🎙️ <span id="ttalk">Commentée</span></button></div>
+        </div>
+      </div>
+    </div>
+    <details class="card all" style="margin-top:12px"><summary id="hcorn">Tous les virages</summary><table id="corn"></table></details>
+  </div>
+</main>
+<script src="/fsel.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let LANG = "fr";
+const T = (fr, en) => LANG === "en" ? en : fr;
+let D = null, A = null, B = null, LAPS = [], want = null, SESS = [];
+let CA = null, CB = null, DL = null, ROWS = [], SEG = 0, F = 0, MODE = "dist", SPEED = 1, PLAY = null, MAP = null;
+const NB = 500;
+
+function fmt(t) { if (t == null) return "–"; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, "0")}`; }
+function sgn(x, d = 3) { return (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d); }
+function cname(c) { return c.name ? (LANG === "en" ? c.name[1] : c.name[0]) : `${T("Virage", "Turn")} ${c.id}`; }
+function esc(s) { return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function sessLabel(s) { return `${esc(s.track)}${s.wet ? " 🌧️" : ""} · ${esc(s.car)} (${s.game === "acevo" ? "AC EVO" : s.game === "ams2" ? "AMS2" : "LMU"})`; }
+
+// temps cumulé le long du tour (case par case), recalé sur le vrai chrono
+function cum(l) {
+  const L = l.L || 5000, step = L / NB, out = [0]; let t = 0;
+  for (let i = 0; i < NB; i++) { t += step / Math.max(5, l.v[i]) * 3.6; out.push(t); }
+  const k = l.lap / t; return out.map(x => x * k);
+}
+// case où l'on est à l'instant t (temps depuis la ligne)
+function idxAt(c, t) { let lo = 0, hi = NB; while (lo < hi) { const m = (lo + hi) >> 1; if (c[m] < t) lo = m + 1; else hi = m; } return Math.min(NB - 1, Math.max(0, lo - 1)); }
+
+async function init() {
+  try { const st = await (await fetch("/api/state")).json(); LANG = st.lang || "fr"; } catch (e) {}
+  document.documentElement.lang = LANG;
+  const tx = { title: ["Comparer mes tours", "Compare my laps"], tback: ["Tableau de bord", "Dashboard"], lt: ["Circuit · voiture", "Track · car"],
+    tsa: ["Partager A", "Share A"], tsb: ["Partager B", "Share B"], timp: ["Importer un tour", "Import a lap"], hmap: ["Circuit · à l'instant choisi", "Track · at the chosen moment"],  mvf: ["Suivi", "Follow"], mvc: ["Circuit", "Track"], ttalk: ["Commentée", "Commentary"],
+    lg1: ["B gagne", "B gains"], lg2: ["B perd", "B loses"], ttel: ["Télémétrie", "Telemetry"], l0: ["Écart B − A (s)", "Gap B − A (s)"],
+    l1: ["Gaz (%)", "Throttle (%)"], l2: ["Frein (%)", "Brake (%)"], l3: ["Vitesse (km/h)", "Speed (km/h)"], l4: ["Volant (% du braquage)", "Steering (% of lock)"], htraj: ["Trajectoires dans ce virage", "Lines through this corner"], hcorn: ["Tous les virages", "All corners"],
+    mt: ["Temps", "Time"], md: ["Distance", "Distance"] };
+  for (const k in tx) $(k).textContent = T(...tx[k]);
+  $("msg").textContent = T("Astuce : glisse un fichier .apexlap d'un autre pilote n'importe où sur cette page pour le comparer au tien.",
+    "Tip: drop another driver's .apexlap file anywhere on this page to compare it with yours.");
+  const list = await (await fetch("/api/laps")).json();
+  if (!list.length) {
+    $("none").hidden = false; $("view").hidden = true;
+    $("none").innerHTML = T("Pas encore de tours enregistrés.<br>Roule quelques tours propres : Apex garde ton meilleur tour et tes 10 derniers, circuit par circuit.",
+      "No laps recorded yet.<br>Drive a few clean laps: Apex keeps your best lap and your last 10, track by track.");
+    $("shareA").hidden = $("shareB").hidden = true;
+    return;
+  }
+  SESS = list;
+  $("sess").innerHTML = list.map(s => `<option value="${s.id}">${sessLabel(s)}</option>`).join("");
+  $("sess").onchange = () => load($("sess").value);
+  load(list[0].id);
+}
+// ------------------------------------------------------------ partage
+async function share(sel) {
+  const r = await (await fetch("/api/laps/export", { method: "POST", body: JSON.stringify({ id: $("sess").value, k: $(sel).value }) })).json();
+  if (!r.ok) { $("msg").textContent = T("Impossible de créer le fichier.", "Couldn't create the file."); return; }
+  $("msg").innerHTML = (r.clip ? T("✓ <b>1.</b> Fichier copié : sur Discord, va dans <b>📈-tours-partagés</b> de ton jeu, sujet du circuit, et fais <b>Ctrl+V</b> (il s'attache au message). ",
+      "✓ <b>1.</b> File copied: on Discord, go to your game's <b>📈-tours-partagés</b> forum, in the track's post, and press <b>Ctrl+V</b>. ")
+      : T("✓ Fichier prêt : ", "✓ File ready: ") + `<span class="mono">${esc(r.file)}</span>. `) +
+    T("<b>2.</b> Puis ", "<b>2.</b> Then ") + `<button id="cptxt" class="btn">📋 ${T("Copier la description", "Copy the description")}</button>` +
+    T(" et refais <b>Ctrl+V</b> dans la zone de texte avant d'envoyer.", " and press <b>Ctrl+V</b> again in the text box before sending.");
+  $("cptxt").onclick = async () => {
+    try { await navigator.clipboard.writeText(r.texte); }
+    catch (e) { const t = document.createElement("textarea"); t.value = r.texte; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+    $("cptxt").textContent = T("✓ Description copiée", "✓ Description copied");
+  };
+}
+async function importFiles(files) {
+  let last = null, bad = 0;
+  for (const f of files) {
+    try {
+      const lap = JSON.parse(await f.text());
+      const r = await (await fetch("/api/laps/import", { method: "POST", body: JSON.stringify({ lap }) })).json();
+      if (r.ok) last = r; else bad++;
+    } catch (e) { bad++; }
+  }
+  if (last) {
+    await reloadList(last.id);
+    $("msg").textContent = T(`✓ Tour importé (${last.track} · ${last.car}). Il est dans la liste avec 👤.`, `✓ Lap imported (${last.track} · ${last.car}). It's in the list with 👤.`);
+  } else if (bad) $("msg").textContent = T("Ce fichier n'est pas un tour Apex Radio (.apexlap).", "This file isn't an Apex Radio lap (.apexlap).");
+}
+async function reloadList(id) {
+  const list = await (await fetch("/api/laps")).json();
+  SESS = list; $("none").hidden = true; $("shareA").hidden = $("shareB").hidden = false;
+  $("sess").innerHTML = list.map(s => `<option value="${s.id}">${sessLabel(s)}</option>`).join("");
+  $("sess").value = id;
+  D = await (await fetch("/api/laps/" + id)).json();
+  want = (D.shared || []).length ? "s0" : null;
+  load(id);
+}
+$("shareA").onclick = () => share("la");
+$("shareB").onclick = () => share("lb");
+$("imp").onclick = () => $("file").click();
+$("file").onchange = e => { importFiles([...e.target.files]); e.target.value = ""; };
+addEventListener("dragover", e => { e.preventDefault(); document.body.classList.add("drag"); });
+addEventListener("dragleave", e => { if (e.target === document.documentElement || e.clientX <= 0) document.body.classList.remove("drag"); });
+addEventListener("drop", e => { e.preventDefault(); document.body.classList.remove("drag"); importFiles([...e.dataTransfer.files]); });
+
+async function load(id) {
+  stop();
+  D = await (await fetch("/api/laps/" + id)).json();
+  const laps = [];
+  // « 2026-11-27 10:17 » -> « 27/11 à 10h17 »
+  const quand = d => { const m = /(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/.exec(d || ""); return m ? `${m[3]}/${m[2]} ${T("à", "at")} ${m[4]}h${m[5]}` : (d || ""); };
+  const ecart = l => D.best && l.lap !== D.best.lap ? ` (+${(l.lap - D.best.lap).toFixed(3)})` : "";
+  if (D.best) laps.push({ k: "best", g: 0, l: D.best, who: T("Toi · meilleur tour", "You · best lap"), t: `★ ${fmt(D.best.lap)} — ${quand(D.best.date)}` });
+  (D.recent || []).forEach((l, i) => laps.push({ k: "r" + i, g: 1, l, who: T("Toi", "You") + (i === 0 ? T(" · dernier tour", " · last lap") : ""),
+    t: `${i === 0 ? T("Dernier · ", "Last · ") : ""}${fmt(l.lap)}${ecart(l)}${D.best && l.lap === D.best.lap ? " ★" : ""} — ${quand(l.date)}` }));
+  (D.shared || []).forEach((l, i) => laps.push({ k: "s" + i, g: 2, l, who: "👤 " + (l.driver || "?"), t: `👤 ${esc(l.driver)} · ${fmt(l.lap)}${ecart(l)}` }));
+  LAPS = laps;
+  const groupes = [T("Ton meilleur tour (record)", "Your best lap (record)"), T("Tes derniers tours (récent en haut)", "Your latest laps (newest first)"),
+                   T("Tours d'autres pilotes", "Other drivers' laps")];
+  const opts = [0, 1, 2].map(g => { const xs = laps.filter(x => x.g === g); return xs.length ?
+    `<optgroup label="${groupes[g]}">${xs.map(x => `<option value="${x.k}">${x.t}</option>`).join("")}</optgroup>` : ""; }).join("");
+  $("la").innerHTML = opts; $("lb").innerHTML = opts;
+  $("la").value = D.best ? "best" : laps[0].k;
+  $("lb").value = laps.length > 1 ? laps[1].k : laps[0].k;
+  if (D.recent && D.recent.length) $("lb").value = "r0";
+  if (want) { $("lb").value = want; want = null; }
+  if (D.best && D.recent && D.recent[0] && D.recent[0].lap === D.best.lap && laps.length > 2) $("lb").value = "r1";
+  $("la").onchange = $("lb").onchange = () => { pick(); draw(); };
+  pick(); $("view").hidden = false; draw();
+}
+function pick() {
+  const a = LAPS.find(x => x.k === $("la").value), b = LAPS.find(x => x.k === $("lb").value);
+  A = a.l; B = b.l; A.who = a.who; B.who = b.who;
+}
+
+// ------------------------------------------------------------ analyse virage par virage
+function win(c) {   // cases de l'approche (freinage) à la sortie du virage
+  const i0 = Math.floor(((c.start - 0.035 + 1) % 1) * NB), i1 = Math.floor(((c.end + 0.02) % 1) * NB), out = [];
+  for (let i = i0; ; i = (i + 1) % NB) { out.push(i); if (i === i1 || out.length > NB) break; }
+  return out;
+}
+function corners() {
+  const step = (A.L || B.L || 4000) / NB;
+  return (D.corners || []).map(c => {
+    const w = win(c), i0 = w[0], i1 = w[w.length - 1];
+    const g = i1 >= i0 ? DL[i1] - DL[i0] : (DL[NB - 1] - DL[i0]) + DL[i1];
+    const tA = i1 >= i0 ? CA[i1] - CA[i0] : CA[NB] - CA[i0] + CA[i1], tB = i1 >= i0 ? CB[i1] - CB[i0] : CB[NB] - CB[i0] + CB[i1];
+    const an = l => {
+      const bk = w.findIndex(i => l.b[i] > 12);                          // début du freinage
+      let ap = 0; w.forEach((i, k) => { if (l.v[i] < l.v[w[ap]]) ap = k; });   // point le plus lent (corde)
+      const th = w.findIndex((i, k) => k > ap && l.t[i] > 90);           // gaz à fond en sortie
+      const peak = Math.max(...w.map(i => l.b[i]));
+      return { bk, ap, th, vmin: l.v[w[ap]], peak };
+    };
+    return { c, w, g, tA, tB, a: an(A), b: an(B), step };
+  });
+}
+function advice(r) {
+  const m = k => Math.max(5, Math.round(Math.abs(k) * r.step / 5) * 5);   // mètres, arrondis à 5
+  const out = [], det = [];
+  const dB = (r.a.bk >= 0 && r.b.bk >= 0) ? r.b.bk - r.a.bk : null;        // < 0 : B freine plus tôt
+  const dV = r.b.vmin - r.a.vmin;
+  const dT = (r.a.th >= 0 && r.b.th >= 0) ? r.b.th - r.a.th : null;        // > 0 : B remet les gaz plus tard
+  if (dB !== null) det.push(T(`freinage ${dB < 0 ? m(dB) + " m plus tôt" : dB > 0 ? m(dB) + " m plus tard" : "au même endroit"}`,
+                              `braking ${dB < 0 ? m(dB) + " m earlier" : dB > 0 ? m(dB) + " m later" : "at the same spot"}`));
+  det.push(T(`corde ${Math.round(r.b.vmin)} km/h (${dV >= 0 ? "+" : "−"}${Math.abs(Math.round(dV))})`, `apex ${Math.round(r.b.vmin)} km/h (${dV >= 0 ? "+" : "−"}${Math.abs(Math.round(dV))})`));
+  if (dT !== null) det.push(T(`gaz ${dT > 0 ? m(dT) + " m plus tard" : dT < 0 ? m(dT) + " m plus tôt" : "au même endroit"}`,
+                              `throttle ${dT > 0 ? m(dT) + " m later" : dT < 0 ? m(dT) + " m earlier" : "at the same spot"}`));
+  // tête-à-queue, sortie de piste, voiture presque arrêtée : ce n'est pas un problème de pilotage « normal »
+  const inc = l => l.vmin < 35 || false;
+  if (inc(r.b) && !inc(r.a)) return { text: T(`Incident ici sur le tour B (tête-à-queue ou sortie : ${Math.round(r.b.vmin)} km/h au plus lent) : ce virage ne compte pas vraiment. Regarde plutôt les autres.`,
+    `Incident here on lap B (spin or off: ${Math.round(r.b.vmin)} km/h at the slowest): this corner doesn't really count. Look at the others.`), det, inc: true };
+  if (inc(r.a) && !inc(r.b)) return { text: T("Incident sur le tour A ici : la comparaison n'a pas de sens dans ce virage.", "Incident on lap A here: comparing this corner makes no sense."), det, inc: true };
+  if (Math.abs(r.g) < 0.04) return { text: T("Virage bien négocié : même temps que A, garde ce rythme.", "Well taken: same time as A, keep it up."), det };
+  if (r.g < 0) {
+    const why = dV > 2 ? T(`tu passes ${Math.round(dV)} km/h plus vite à la corde`, `you carry ${Math.round(dV)} km/h more at the apex`)
+      : dB > 0 ? T(`tu freines ${m(dB)} m plus tard`, `you brake ${m(dB)} m later`)
+      : dT < 0 ? T(`tu remets les gaz ${m(dT)} m plus tôt`, `you get on the throttle ${m(dT)} m earlier`) : T("ta trajectoire est plus efficace", "your line is more efficient");
+    return { text: T(`B est plus rapide ici (${sgn(r.g, 2)} s) : ${why}. À garder !`, `B is quicker here (${sgn(r.g, 2)} s): ${why}. Keep it!`), det };
+  }
+  // B perd du temps : la cause qui pèse le plus
+  const c = [];
+  if (dB !== null && dB < -1) c.push([Math.abs(dB) * 1.0, T(`Freine environ ${m(dB)} m plus tard, en relâchant la pédale progressivement à mesure que tu tournes.`,
+                                                      `Brake about ${m(dB)} m later, easing off the pedal as you turn in.`)]);
+  if (dV < -2) c.push([Math.abs(dV) * 0.9, T(`Garde plus de vitesse au point de corde : ${Math.abs(Math.round(dV))} km/h de moins que A. Relâche le frein plus tôt et laisse rouler la voiture.`,
+                                            `Carry more speed to the apex: ${Math.abs(Math.round(dV))} km/h less than A. Release the brake earlier and let the car roll.`)]);
+  if (dT !== null && dT > 1) c.push([dT * 1.0, T(`Remets les gaz environ ${m(dT)} m plus tôt en sortie, dès que la voiture est en ligne.`,
+                                                `Get on the throttle about ${m(dT)} m earlier on exit, as soon as the car is straight.`)]);
+  if (dB !== null && dB > 1 && dV < 0) c.push([dB * 0.8, T(`Tu freines ${m(dB)} m plus tard mais tu perds la sortie : freine un peu plus tôt pour mieux ressortir.`,
+                                                           `You brake ${m(dB)} m later but lose the exit: brake a bit earlier to get a better exit.`)]);
+  if (r.b.peak < r.a.peak - 15) c.push([8, T(`Appuie plus fort au début du freinage (${Math.round(r.b.peak)} % contre ${Math.round(r.a.peak)} %), puis relâche.`,
+                                             `Hit the brake harder at the start (${Math.round(r.b.peak)}% vs ${Math.round(r.a.peak)}%), then release.`)]);
+  c.sort((x, y) => y[0] - x[0]);
+  return { text: c.length ? c[0][1] : T("Le temps se perd sur la trajectoire : regarde la courbe de vitesse dans ce virage.", "Time is lost on the line: check the speed trace in this corner."), det };
+}
+
+// ------------------------------------------------------------ dessin
+let XS = null;   // abscisse de chaque case (distance ou temps de A), 0..1
+function xs() { return Array.from({ length: NB }, (_, i) => MODE === "time" ? CA[i] / CA[NB] : i / (NB - 1)); }
+function path(arr, w, h, lo, hi) {
+  return arr.map((y, i) => `${i ? "L" : "M"}${(XS[i] * w).toFixed(1)},${(h - (y - lo) / (hi - lo) * h).toFixed(1)}`).join("");
+}
+function area(arr, w, h, lo, hi, base) {
+  const y0 = (h - (base - lo) / (hi - lo) * h).toFixed(1);
+  return path(arr, w, h, lo, hi) + `L${(XS[NB - 1] * w).toFixed(1)},${y0}L0,${y0}Z`;
+}
+function bands(w, h) {
+  return (D.corners || []).map(c => {
+    const a = XS[Math.floor(c.start * NB) % NB], b = XS[Math.floor(c.end * NB) % NB];
+    const x1 = a * w, x2 = (b >= a ? b : 1) * w;
+    return `<rect x="${x1}" y="0" width="${Math.max(2, x2 - x1)}" height="${h}" fill="rgba(255,255,255,.028)"/>` +
+      `<text x="${(x1 + x2) / 2}" y="${h - 3}" fill="#3d4a5c" font-size="9" text-anchor="middle">${c.id}</text>`;
+  }).join("");
+}
+function chart(id, inner, H) {
+  const el = $(id), W = el.clientWidth || 800;
+  el.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  el.innerHTML = bands(W, H) + inner(W, H) + `<line class="cur" y1="0" y2="${H}" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>`;
+  el.onmousemove = e => { const r = el.getBoundingClientRect(); setX((e.clientX - r.left) / r.width); };
+  el.onclick = e => { const r = el.getBoundingClientRect(); setX((e.clientX - r.left) / r.width); };
+}
+function draw() {
+  CA = cum(A); CB = cum(B); DL = CB.map((t, i) => t - CA[i]).slice(0, NB); XS = xs();
+  const diff = B.lap - A.lap;
+  $("na").textContent = A.who; $("nb").textContent = B.who;
+  $("sa").textContent = A.date || ""; $("sb").textContent = B.date || "";
+  $("ta").textContent = fmt(A.lap); $("tb").textContent = fmt(B.lap);
+  $("ra").textContent = T("référence", "reference"); $("rb").innerHTML = `<span class="${diff > 0 ? "loss" : "gain"}">${sgn(diff)} s</span>`;
+  $("dt").textContent = sgn(diff) + " s"; $("dt").className = diff > 0 ? "loss" : "gain";
+  const m = Math.max(0.2, ...DL.map(Math.abs)) * 1.1;
+  chart("c0", (W, H) => `<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#ffffff1a"/>` +
+    `<defs><linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B57BFF" stop-opacity=".55"/><stop offset="1" stop-color="#B57BFF" stop-opacity=".05"/></linearGradient></defs>` +
+    `<path d="${area(DL, W, H, -m, m, 0)}" fill="url(#gd)"/><path d="${path(DL, W, H, -m, m)}" stroke="var(--delta)" fill="none" stroke-width="1.8"/>` +
+    `<text x="4" y="11" fill="#55657a" font-size="10">${sgn(m, 2)}</text><text x="4" y="${H - 14}" fill="#55657a" font-size="10">${sgn(-m, 2)}</text>`, 110);
+  const two = (key, W, H, lo, hi, col) => `<path d="${area(A[key], W, H, lo, hi, lo)}" fill="rgba(var(--accent-rgb),.10)"/>` +
+    `<path d="${path(B[key], W, H, lo, hi)}" stroke="var(--b)" fill="none" stroke-width="1.7"/>` +
+    `<path d="${path(A[key], W, H, lo, hi)}" stroke="var(--accent)" fill="none" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+  chart("c1", (W, H) => two("t", W, H, -3, 103), 86);
+  chart("c2", (W, H) => two("b", W, H, -3, 103), 86);
+  let lo = Math.min(...A.v, ...B.v), hi = Math.max(...A.v, ...B.v); lo = Math.max(0, lo - 8); hi += 8;
+  chart("c3", (W, H) => two("v", W, H, lo, hi) +
+    `<text x="4" y="11" fill="#55657a" font-size="10">${Math.round(hi)}</text><text x="4" y="${H - 14}" fill="#55657a" font-size="10">${Math.round(lo)}</text>`, 150);
+  const hasS = Array.isArray(A.s) && Array.isArray(B.s);
+  $("p4").hidden = !hasS;
+  if (hasS) {
+    const sm = Math.max(10, ...A.s.map(Math.abs), ...B.s.map(Math.abs)) * 1.08;
+    chart("c4", (W, H) => `<line x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke="#ffffff1a"/>` +
+      `<path d="${path(B.s, W, H, -sm, sm)}" stroke="var(--b)" fill="none" stroke-width="1.7"/>` +
+      `<path d="${path(A.s, W, H, -sm, sm)}" stroke="var(--accent)" fill="none" stroke-width="1.4" stroke-dasharray="3 3"/>`, 96);
+  }
+  ROWS = corners();
+  drawMap(); drawFollow(); drawTable();
+  let worst = -1;
+  ROWS.forEach((r, i) => { if (!advice(r).inc && (worst < 0 || r.g > ROWS[worst].g)) worst = i; });
+  if (worst < 0) worst = 0;
+  showSeg(ROWS.length ? worst : -1, true);
+}
+// flèche « voiture » (pointe vers +x), à poser avec translate + rotate
+const CAR = (id, col, k, lab) => `<g id="${id}"><path d="M${2.6*k},0 L${-1.9*k},${-1.5*k} L${-1.1*k},0 L${-1.9*k},${1.5*k}Z" fill="${col}" stroke="#06070B" stroke-width="${0.35*k}" stroke-linejoin="round" style="filter:drop-shadow(0 0 ${1.6*k}px ${col})"/>` +
+  `<g class="lab" transform="translate(${(lab === "A" ? -2.6 : 2.6) * k},0)"><rect x="${-2.2*k}" y="${-5.6*k}" width="${4.4*k}" height="${2.9*k}" rx="${0.8*k}" fill="${col}"/><text y="${-3.45*k}" fill="#06070B" font-size="${2.3*k}" text-anchor="middle" font-weight="800" font-family="Orbitron">${lab}</text></g></g>`;   // étiquette A à gauche, B à droite : lisibles même quand les voitures se touchent
+function placeCar(id, x, y, ang, sc = 1) {
+  const g = $(id); if (!g) return;
+  g.setAttribute("transform", `translate(${x.toFixed(2)},${y.toFixed(2)}) scale(${sc.toFixed(2)})`);
+  g.firstChild.setAttribute("transform", `rotate(${ang.toFixed(1)})`);
+}
+const cshort = c => c.name ? (LANG === "fr" ? c.name[0] : c.name[1]).replace(/^(le |la |les |l'|the )/i, "") : "";
+function drawMap() {
+  const pts = D.map;
+  if (!pts || pts.filter(Boolean).length < 50) { MAP = null; $("map").innerHTML = `<text x="120" y="50" fill="#55657a" font-size="5" text-anchor="middle">${T("Carte pas encore enregistrée", "Map not recorded yet")}</text>`; return; }
+  const ok = pts.filter(Boolean), xs_ = ok.map(p => p[0]), zs = ok.map(p => p[1]);
+  const x0 = Math.min(...xs_), x1 = Math.max(...xs_), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const s = Math.min(226 / (x1 - x0), 88 / (z1 - z0)), ox = (240 - (x1 - x0) * s) / 2, oz = (100 - (z1 - z0) * s) / 2;
+  const P = p => [ox + (p[0] - x0) * s, oz + (z1 - p[1]) * s];
+  const cx = 120, cy = 50;
+  MAP = { P, pts };
+  const n = pts.length; let base = "", seg = "";
+  for (let i = 0; i < n; i++) {
+    const a = pts[i], b = pts[(i + 1) % n]; if (!a || !b) continue;
+    const [ax, az] = P(a), [bx, bz] = P(b);
+    base += `M${ax.toFixed(2)},${az.toFixed(2)}L${bx.toFixed(2)},${bz.toFixed(2)}`;
+    const i0 = Math.floor(i / n * NB), i1 = Math.min(NB - 1, Math.floor((i + 1) / n * NB));
+    const g = DL[i1] - DL[i0], k = Math.min(1, Math.abs(g) / 0.025);
+    const col = g > 0.002 ? `rgba(255,46,136,${0.45 + 0.55 * k})` : g < -0.002 ? `rgba(61,255,162,${0.45 + 0.55 * k})` : "rgba(170,182,200,.30)";
+    seg += `<line x1="${ax.toFixed(2)}" y1="${az.toFixed(2)}" x2="${bx.toFixed(2)}" y2="${bz.toFixed(2)}" stroke="${col}" stroke-width="1.5" stroke-linecap="round"/>`;
+  }
+  // numéros (et noms) des virages, un peu à l'extérieur du tracé
+  const lab = (D.corners || []).map(c => { const p = pts[Math.round(c.mid * n) % n]; if (!p) return ""; let [x, z] = P(p);
+    const dx = x - cx, dz = z - cy, d = Math.hypot(dx, dz) || 1; x = Math.max(4, Math.min(236, x + dx / d * 6)); z = Math.max(4, Math.min(96, z + dz / d * 6));   // reste dans le cadre
+    const nm = cshort(c), anc = dx / d > 0.3 ? "start" : dx / d < -0.3 ? "end" : "middle", tx = anc === "start" ? x + 3.6 : anc === "end" ? x - 3.6 : x;
+    return `<g class="cl" data-id="${c.id}" style="cursor:pointer"><circle cx="${x.toFixed(1)}" cy="${z.toFixed(1)}" r="2.7" fill="#0A0E15" stroke="#3a4a5e" stroke-width=".4"/>` +
+      `<text x="${x.toFixed(1)}" y="${(z + 1.05).toFixed(1)}" fill="#C9D3E0" font-size="2.9" text-anchor="middle" font-family="JetBrains Mono" font-weight="700">${c.id}</text>` +
+      (nm ? `<text x="${tx.toFixed(1)}" y="${(anc === "middle" ? z + (dz > 0 ? 6 : -4) : z + 1).toFixed(1)}" fill="#8494a8" font-size="2.6" text-anchor="${anc}" font-family="Inter">${esc(nm)}</text>` : "") + `</g>`; }).join("");
+  const p0 = pts[0] ? P(pts[0]) : [0, 0], p1 = pts[1] ? P(pts[1]) : p0;
+  const ang0 = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI;
+  $("map").innerHTML =
+    `<path d="${base}" stroke="#d9e0ea" stroke-opacity=".55" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +   // bords blancs
+    `<path d="${base}" stroke="#20262f" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +                         // bitume
+    seg + `<path id="mseg" d="" stroke="#fff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" fill="none"/>` +
+    // ligne d'arrivée en damier
+    `<g transform="translate(${p0[0].toFixed(2)},${p0[1].toFixed(2)}) rotate(${ang0.toFixed(1)})">${[0, 1, 2, 3, 4, 5].map(r => [0, 1].map(c2 =>
+      `<rect x="${-1 + c2}" y="${-3 + r}" width="1" height="1" fill="${(r + c2) % 2 ? "#06070B" : "#fff"}"/>`).join("")).join("")}</g>` +
+    lab + CAR("ma", "var(--accent)", 1, "A") + CAR("mb", "var(--b)", 1, "B");
+  document.querySelectorAll("#map .cl").forEach(g => g.onclick = () => { const i = ROWS.findIndex(r => String(r.c.id) === g.dataset.id); if (i >= 0) showSeg(i); });
+}
+// ---- vue « suivi » : piste large, trajectoires des deux tours, voitures qui avancent (coordonnées en mètres)
+let FOLLOW = true, FW = null;
+function hasXZ() { return Array.isArray(A.x) && Array.isArray(B.x) && Array.isArray(A.z) && Array.isArray(B.z); }
+function setView() {
+  const f = FOLLOW && !!FW;
+  // (sur un <svg>, .hidden ne marche pas : il faut l'attribut)
+  $("fmap").toggleAttribute("hidden", !f); $("mini").toggleAttribute("hidden", !f); $("map").toggleAttribute("hidden", f);
+  $("mvf").classList.toggle("on", f); $("mvc").classList.toggle("on", !f); $("mzoom").hidden = !f;
+  $("lg1").parentElement.parentElement.style.display = "";
+  if (f) setIdx(F);
+}
+function drawFollow() {
+  FW = null; $("mviews").hidden = !hasXZ();
+  if (!hasXZ()) { setView(); return; }
+  const Y = z => -z;
+  const ln = L => L.x.map((x, i) => (i ? "L" : "M") + x.toFixed(1) + "," + Y(L.z[i]).toFixed(1)).join("") + "Z";
+  const pts = (D.map || []).filter(Boolean);
+  const trk = pts.length > 50 ? pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + "," + Y(p[1]).toFixed(1)).join("") + "Z" : ln(A);
+  let seg = "";      // trajectoire de B, verte là où B gagne du temps, rose là où il en perd
+  for (let i = 0; i < NB; i++) {
+    const k = (i + 1) % NB, g = DL[Math.min(NB - 1, i + 1)] - DL[i], a = Math.min(1, Math.abs(g) / 0.004);
+    const col = g > 0.0004 ? `rgba(255,46,136,${0.55 + 0.45 * a})` : g < -0.0004 ? `rgba(61,255,162,${0.55 + 0.45 * a})` : "var(--b)";
+    seg += `<line x1="${B.x[i]}" y1="${Y(B.z[i])}" x2="${B.x[k]}" y2="${Y(B.z[k])}" stroke="${col}" stroke-width="3.2" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+  }
+  const lab = (D.corners || []).map(c => { const i = Math.round(c.mid * NB) % NB; const x = A.x[i], y = Y(A.z[i]), nm = cshort(c);
+    return `<g><circle cx="${x}" cy="${y - 17}" r="5" fill="#0A0E15" stroke="#3a4a5e" stroke-width=".7"/><text x="${x}" y="${y - 15}" fill="#C9D3E0" font-size="5.5" text-anchor="middle" font-family="JetBrains Mono" font-weight="700">${c.id}</text>` +
+      (nm ? `<text x="${x + 7}" y="${y - 15}" fill="#8494a8" font-size="5" font-family="Inter">${esc(nm)}</text>` : "") + `</g>`; }).join("");
+  $("fmap").innerHTML =
+    `<path d="${trk}" stroke="#d9e0ea" stroke-opacity=".6" stroke-width="15.5" stroke-linejoin="round" fill="none"/>` +   // bords de piste
+    `<path d="${trk}" stroke="#20262f" stroke-width="14" stroke-linejoin="round" fill="none"/>` +                          // bitume
+    `<path d="${trk}" stroke="#2a313b" stroke-width=".4" stroke-dasharray="3 5" fill="none"/>` +
+    `<path d="${ln(A)}" stroke="var(--accent)" stroke-opacity=".9" stroke-width="2.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" fill="none"/>` + seg + lab +
+    CAR("fa", "var(--accent)", 1.9, "A") + CAR("fb", "var(--b)", 1.9, "B");
+  // mini-carte : le circuit entier avec la position de B
+  $("mini").innerHTML = MAP ? `<path d="${(() => { let d = ""; MAP.pts.forEach((p, i) => { if (p) { const [x, z] = MAP.P(p); d += (d ? "L" : "M") + x.toFixed(1) + "," + z.toFixed(1); } }); return d; })()}" stroke="#3a4a5e" stroke-width="4" fill="none" stroke-linejoin="round"/><circle id="mnb" r="5" fill="var(--b)"/>` : "";
+  FW = { Y };
+  setView();
+}
+function followPos(i, j) {
+  if (!FW || !FOLLOW) return;
+  const Y = FW.Y, bx = B.x[i], by = Y(B.z[i]), ax = A.x[j], ay = Y(A.z[j]);
+  const hd = (L, k) => {   // cap de la voiture : on cherche un point quelques mètres plus loin (les cases peuvent se répéter)
+    for (let d = 1; d < 40; d++) { const m = (k + d) % NB, dx = L.x[m] - L.x[k], dy = Y(L.z[m]) - Y(L.z[k]);
+      if (dx * dx + dy * dy > 9) return Math.atan2(dy, dx) * 180 / Math.PI; }
+    return 0; };
+  const R = ZOOMS[ZI], w = R * 2 * 2.4, h = R * 2, sc = R / 70;      // voitures de la même taille à l'écran, quel que soit le zoom
+  placeCar("fb", bx, by, hd(B, i), sc); placeCar("fa", ax, ay, hd(A, j), sc);
+  $("fmap").setAttribute("viewBox", `${(bx - w / 2).toFixed(1)} ${(by - h / 2).toFixed(1)} ${w} ${h}`);
+  const pb = mapPos(i), mb = $("mnb"); if (pb && mb) { mb.setAttribute("cx", pb[0]); mb.setAttribute("cy", pb[1]); }
+}
+// zoom de la vue Suivi : rayon visible autour de la voiture B, en mètres
+const ZOOMS = [60, 100, 160, 250];
+let ZI = 1;
+try { const z = localStorage.getItem("apex_cmp_zoom"); if (z !== null && +z >= 0 && +z < ZOOMS.length) ZI = +z; } catch (e) {}
+function zoom(d) { ZI = Math.max(0, Math.min(ZOOMS.length - 1, ZI + d)); try { localStorage.setItem("apex_cmp_zoom", ZI); } catch (e) {} setIdx(F); }
+$("zin").onclick = () => zoom(-1); $("zout").onclick = () => zoom(1);
+$("fmap").addEventListener("wheel", e => { e.preventDefault(); zoom(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+$("mvf").onclick = () => { FOLLOW = true; setView(); };
+$("mvc").onclick = () => { FOLLOW = false; setView(); };
+function mapPos(i) { if (!MAP) return null; const p = MAP.pts[Math.floor(i / NB * MAP.pts.length) % MAP.pts.length]; return p ? MAP.P(p) : null; }
+function drawTable() {
+  const rows = ROWS.map((r, i) => ({ r, i })).sort((x, y) => y.r.g - x.r.g);
+  $("corn").innerHTML = `<tr><td class="lbl">${T("Virage", "Corner")}</td><td class="n lbl">${T("écart", "gap")}</td><td class="n lbl">${T("vit. corde A / B", "apex speed A / B")}</td><td class="lbl">${T("conseil", "tip")}</td></tr>` +
+    rows.map(({ r, i }) => `<tr class="cn" data-i="${i}"><td>${esc(cname(r.c))}</td><td class="n ${r.g > 0.005 ? "loss" : r.g < -0.005 ? "gain" : ""}">${sgn(r.g, 2)} s</td>` +
+      `<td class="n">${Math.round(r.a.vmin)} / ${Math.round(r.b.vmin)}</td><td style="color:var(--muted)">${esc(advice(r).text)}</td></tr>`).join("");
+  document.querySelectorAll("tr.cn").forEach(tr => tr.onclick = () => { showSeg(+tr.dataset.i); scrollTo({ top: 0, behavior: "smooth" }); });
+}
+// trajectoires des deux tours dans le virage choisi, zoomées (les écarts font quelques mètres)
+let TRAJ = null;
+function drawTraj(r) {
+  const ok = Array.isArray(A.x) && Array.isArray(B.x) && Array.isArray(A.z) && Array.isArray(B.z);
+  $("trajbox").hidden = !ok; TRAJ = null;
+  if (!ok || !r) return;
+  const w = r.w.slice(), pad = Math.round(NB * 0.01);
+  const ids = []; for (let k = w[0] - pad; k <= w[w.length - 1] + pad; k++) ids.push(((k % NB) + NB) % NB);
+  const pts = ids.flatMap(i => [[A.x[i], A.z[i]], [B.x[i], B.z[i]]]).filter(p => p[0] != null && p[1] != null);
+  if (pts.length < 6) { $("trajbox").hidden = true; return; }
+  const x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0]));
+  const z0 = Math.min(...pts.map(p => p[1])), z1 = Math.max(...pts.map(p => p[1]));
+  const sc = Math.min(92 / Math.max(5, x1 - x0), 62 / Math.max(5, z1 - z0));
+  const ox = (100 - (x1 - x0) * sc) / 2, oz = (70 - (z1 - z0) * sc) / 2;
+  const P = (x, z) => [ox + (x - x0) * sc, oz + (z1 - z) * sc];
+  const line = L => ids.map((i, j) => { const [px, pz] = P(L.x[i], L.z[i]); return (j ? "L" : "M") + px.toFixed(2) + "," + pz.toFixed(2); }).join("");
+  const m10 = 10 * sc;    // échelle : 10 m
+  $("traj").innerHTML = `<path d="${line(A)}" stroke="#1d2836" stroke-width="${Math.max(2, 12 * sc).toFixed(1)}" stroke-linecap="round" fill="none"/>` +
+    `<path d="${line(A)}" stroke="var(--accent)" stroke-width=".9" stroke-dasharray="1.6 1.2" fill="none"/>` +
+    `<path d="${line(B)}" stroke="var(--b)" stroke-width="1" fill="none"/>` +
+    `<line x1="4" x2="${(4 + m10).toFixed(1)}" y1="66" y2="66" stroke="#55657a" stroke-width=".5"/>` +
+    `<text x="${(4 + m10 / 2).toFixed(1)}" y="64.5" fill="#55657a" font-size="2.6" text-anchor="middle">10 m</text>` +
+    `<circle id="tra" r="1.4" fill="var(--accent)"/><circle id="trb" r="1.4" fill="var(--b)"/>`;
+  TRAJ = { P, ids };
+}
+function trajPos(i, j) {
+  if (!TRAJ) return;
+  const put = (id, L, k) => { const e = $(id); if (!e) return; const show = TRAJ.ids.includes(k) && L.x[k] != null;
+    e.style.display = show ? "" : "none"; if (show) { const [x, z] = TRAJ.P(L.x[k], L.z[k]); e.setAttribute("cx", x); e.setAttribute("cy", z); } };
+  put("trb", B, i); put("tra", A, j);
+}
+function showSeg(i, quiet) {
+  if (i < 0 || !ROWS.length) { $("segt").textContent = T("Pas de virages connus", "No corners known yet"); return; }
+  SEG = (i + ROWS.length) % ROWS.length;
+  const r = ROWS[SEG], ad = advice(r);
+  $("segt").innerHTML = `${esc(cname(r.c))} <span class="${r.g > 0.005 ? "loss" : r.g < -0.005 ? "gain" : ""}" style="font-family:var(--mono);font-size:14px">${sgn(r.g, 3)}</span>`;
+  $("segna").textContent = A.who; $("segnb").textContent = B.who;
+  $("segta").textContent = r.tA.toFixed(3) + " s"; $("segtb").textContent = r.tB.toFixed(3) + " s";
+  $("adv").textContent = ad.text; $("advd").textContent = "B : " + ad.det.join(" · ");
+  if (MAP) { let d = ""; r.w.forEach((k, j) => { const p = mapPos(k); if (p) d += (j ? "L" : "M") + p[0].toFixed(2) + "," + p[1].toFixed(2); }); $("mseg").setAttribute("d", d); }
+  drawTraj(r);
+  document.querySelectorAll("tr.cn").forEach(tr => tr.classList.toggle("sel", +tr.dataset.i === SEG));
+  if (!quiet) { stop(); setIdx(r.w[0]); }
+  else setIdx(r.w[0]);
+}
+$("segprev").onclick = () => showSeg(SEG - 1);
+$("segnext").onclick = () => showSeg(SEG + 1);
+
+// ------------------------------------------------------------ curseur (souris, barre, lecture)
+function setX(x) {   // x = abscisse 0..1 dans le graphique
+  x = Math.min(0.999, Math.max(0, x));
+  let i = 0; while (i < NB - 1 && XS[i + 1] <= x) i++;
+  setIdx(i);
+}
+function setIdx(i) {
+  F = i;
+  const x = XS[i];
+  document.querySelectorAll("line.cur").forEach(l => { const W = +l.ownerSVGElement.getAttribute("viewBox").split(" ")[2]; l.setAttribute("x1", x * W); l.setAttribute("x2", x * W); });
+  const t = CB[i], j = idxAt(CA, t);      // où était A au même instant
+  const pb = mapPos(i), pa = mapPos(j);
+  const hdg = (k, p) => { for (let d = 1; d < 40; d++) { const q = mapPos((k + d) % NB);
+    if (q && Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.6) return Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI; } return 0; };
+  if (pb) placeCar("mb", pb[0], pb[1], hdg(i, pb));
+  if (pa) placeCar("ma", pa[0], pa[1], hdg(j, pa));
+  trajPos(i, j); followPos(i, j);
+  const d = DL[i];
+  $("v0").innerHTML = `<span class="${d > 0 ? "loss" : "gain"}">${sgn(d)} s</span>`;
+  const v = (k, u) => `<span style="color:var(--accent)">${Math.round(A[k][i])}${u}</span><span style="color:var(--b)">${Math.round(B[k][i])}${u}</span>`;
+  $("v1").innerHTML = v("t", "%"); $("v2").innerHTML = v("b", "%"); $("v3").innerHTML = v("v", "");
+  if (Array.isArray(A.s) && Array.isArray(B.s)) $("v4").innerHTML = v("s", "%");
+  $("clock").textContent = fmt(MODE === "time" ? CA[i] : CB[i]);
+  $("cdelta").innerHTML = `<span class="${d > 0 ? "loss" : "gain"}">${sgn(d)}</span>`;
+  if (!PLAY) $("scrub").value = Math.round(x * 1000);
+}
+$("scrub").oninput = e => { stop(); setX(e.target.value / 1000); };
+function stop() { if (PLAY) { cancelAnimationFrame(PLAY.raf); PLAY = null; } $("play").textContent = "▶"; }
+$("play").onclick = () => {
+  if (PLAY) { stop(); return; }
+  if (F >= NB - 2) setIdx(0);
+  $("play").textContent = "❚❚";
+  const t0 = performance.now(), start = CB[F];
+  let t0x = t0, startx = start, prev = F;
+  const tick = now => {
+    if (PLAY.hold && now < PLAY.hold) { PLAY.raf = requestAnimationFrame(tick); return; }
+    if (PLAY.hold) { PLAY.hold = 0; t0x = now; startx = CB[F]; }      // fin du commentaire : on repart d'ici
+    const t = startx + (now - t0x) / 1000 * SPEED;
+    if (t >= CB[NB]) { setIdx(NB - 1); stop(); return; }
+    setIdx(idxAt(CB, t)); $("scrub").value = Math.round(XS[F] * 1000);
+    if (TALK) {     // lecture commentée : arrêt à l'entrée de chaque virage où il y a du temps en jeu
+      const k = ROWS.findIndex(r => r.w[0] !== undefined && prev < r.w[0] && F >= r.w[0]);
+      if (k >= 0) {
+        const r = ROWS[k], ad = advice(r);
+        if (!ad.inc && Math.abs(r.g) >= 0.05) {
+          showSeg(k, true);
+          const dix = Math.max(1, Math.round(Math.abs(r.g) * 10));
+          const what = r.g > 0 ? T(`tu perds ${dix} dixième${dix > 1 ? "s" : ""}`, `you lose ${dix} tenth${dix > 1 ? "s" : ""}`)
+                               : T(`tu gagnes ${dix} dixième${dix > 1 ? "s" : ""}`, `you gain ${dix} tenth${dix > 1 ? "s" : ""}`);
+          const txt = `${cname(r.c)}, ${what}. ${ad.text.replace(/\s*\([^)]*\)/g, "")}`;
+          fetch("/api/say", { method: "POST", body: JSON.stringify({ text: txt }) }).catch(() => {});
+          PLAY.hold = now + 1500 + txt.length * 65;        // le temps de dire la phrase
+        }
+      }
+    }
+    prev = F;
+    PLAY.raf = requestAnimationFrame(tick);
+  };
+  PLAY = { raf: requestAnimationFrame(tick), hold: 0 };
+};
+function setMode(m) { MODE = m; $("mt").classList.toggle("on", m === "time"); $("md").classList.toggle("on", m === "dist"); const f = F; draw(); setIdx(f); }
+$("mt").onclick = () => setMode("time"); $("md").onclick = () => setMode("dist");
+[1, 2, 4].forEach(k => $("sp" + k).onclick = () => { SPEED = k; [1, 2, 4].forEach(q => $("sp" + q).classList.toggle("on", q === k)); if (PLAY) { stop(); $("play").click(); } });
+addEventListener("keydown", e => { if (e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  if (e.code === "Space") { e.preventDefault(); $("play").click(); } else if (e.key === "ArrowRight") showSeg(SEG + 1); else if (e.key === "ArrowLeft") showSeg(SEG - 1); });
+let TALK = false;
+try { TALK = localStorage.getItem("apex_cmp_talk") === "1"; } catch (e) {}
+$("talkbtn").classList.toggle("on", TALK);
+$("talkbtn").onclick = () => { TALK = !TALK; $("talkbtn").classList.toggle("on", TALK); try { localStorage.setItem("apex_cmp_talk", TALK ? "1" : "0"); } catch (e) {} };
+addEventListener("resize", () => { if (A && B) { const f = F; draw(); setIdx(f); } });
+init();
+</script>
+</body></html>

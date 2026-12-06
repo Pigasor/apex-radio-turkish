@@ -220,3 +220,43 @@ export function keyImage(kind, sd, settings) {
     }
     return frame(CYAN, "");
 }
+
+// ---- « Écran Apex » : une grande image sur tout le Stream Deck, découpée en touches.
+// Chaque touche montre sa part de l'image (viewBox), quelle que soit la taille du Stream Deck (Mini, 15, XL, Neo…).
+const FLAG_COL = { yellow: "#ffd400", sc: "#ffd400", blue: "#1e6bff" };
+
+function screenArt(sd, W, H, blinkOn) {
+    if (!sd || !sd.on_track) {
+        const sz = Math.min(H * 0.22, W / 7);
+        return `<rect width="${W}" height="${H}" fill="#08080a"/>`
+            + text(W / 2, H / 2 + sz * 0.35, "APEX//RADIO", sz, sd ? CYAN : GREY);
+    }
+    const f = sd.flag;
+    if (f === "chequered") {
+        const c = 72;  // 2 × 2 cases par touche : le damier tombe juste sur les touches
+        let sq = `<rect width="${W}" height="${H}" fill="#ffffff"/>`;
+        for (let i = 0; i < Math.ceil(W / c); i++)
+            for (let j = 0; j < Math.ceil(H / c); j++)
+                if ((i + j) % 2) sq += `<rect x="${i * c}" y="${j * c}" width="${c}" height="${c}" fill="#000"/>`;
+        return sq;
+    }
+    if (f && FLAG_COL[f]) {
+        const bg = blinkOn ? FLAG_COL[f] : "#08080a";
+        const label = f === "sc" ? "SC" : "";
+        return `<rect width="${W}" height="${H}" fill="${bg}"/>`
+            + (label ? text(W / 2, H / 2 + H * 0.25, label, H * 0.7, blinkOn ? "#08080a" : FLAG_COL[f]) : "");
+    }
+    // le rapport engagé, en très grand
+    const g = sd.gear == null ? "" : sd.gear < 0 ? "R" : sd.gear === 0 ? "N" : String(sd.gear);
+    // chiffre aussi haut que le Stream Deck (hauteur des capitales ≈ 0,72 × la taille), étiré pour couvrir ~60 % de la largeur
+    const size = (H * 0.86) / 0.72;
+    const wide = Math.max(1, (W * 0.6) / ((g.length || 1) * 0.6 * size));
+    const col = g === "R" ? RED : g === "N" ? AMBER : CYAN;
+    return `<rect width="${W}" height="${H}" fill="#08080a"/>`
+        + `<text transform="translate(${W / 2} ${H / 2 + (size * 0.72) / 2}) scale(${wide.toFixed(3)} 1)" font-family="${FONT}" font-size="${size.toFixed(1)}" font-weight="bold" fill="${col}" stroke="${WHITE}" stroke-opacity=".25" stroke-width="${(size / 60).toFixed(1)}" text-anchor="middle">${esc(g)}</text>`;
+}
+
+export function screenTile(sd, col, row, cols, rows, blinkOn) {
+    const W = cols * 144, H = rows * 144;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="144" viewBox="${col * 144} ${row * 144} 144 144">${screenArt(sd, W, H, blinkOn)}</svg>`;
+}

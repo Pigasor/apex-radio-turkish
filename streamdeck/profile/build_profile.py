@@ -9,11 +9,11 @@ HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE))
 OUT = HERE.parent / "com.apexradio.streamdeck.sdPlugin" / "profiles" / "Apex Radio.streamDeckProfile"
 PLUGIN = "com.apexradio.streamdeck"
-DEVICE = sys.argv[1] if len(sys.argv) > 1 else ""   # identifiant d'un Stream Deck précis (sinon : aucun)
+DEVICE = sys.argv[1] if len(sys.argv) > 1 else ""  # identifiant d'un Stream Deck précis (sinon : aucun)
 
-S = 144                 # taille d'une touche
-N = 24                  # images par animation
-MS = 70                 # durée d'une image (ms)
+S = 144  # taille d'une touche
+N = 24  # images par animation
+MS = 70  # durée d'une image (ms)
 BG = (6, 9, 15)
 CYAN, PINK, AMBER, GREEN, RED, WHITE = (34, 227, 255), (255, 46, 136), (255, 176, 46), (46, 229, 157), (255, 59, 92), (235, 245, 255)
 
@@ -102,7 +102,7 @@ def key_base(t, kind="cmd"):
     rgb[:] = KEY_BG
     cyan, pink = np.array(CYAN, np.float32), np.array(PINK, np.float32)
     if kind == "folder":
-        mix = 0.5 + 0.5 * np.cos(2 * np.pi * (_ANG - t))          # 1 = bleu, 0 = rose
+        mix = 0.5 + 0.5 * np.cos(2 * np.pi * (_ANG - t))  # 1 = bleu, 0 = rose
         col = mix[..., None] * cyan + (1 - mix[..., None]) * pink
         # petit éclat blanc qui fait le tour
         spark = np.clip(1 - np.abs(((_ANG - t + 0.5) % 1.0) - 0.5) * 18, 0, 1)[..., None]
@@ -111,11 +111,11 @@ def key_base(t, kind="cmd"):
         rgb = rgb * (1 - a) + col * a
     else:
         period, size = 16.0, 60.0
-        d1 = _XX + _YY                       # coin haut gauche
-        d2 = (S - 1 - _XX) + (S - 1 - _YY)   # coin bas droit
+        d1 = _XX + _YY  # coin haut gauche
+        d2 = (S - 1 - _XX) + (S - 1 - _YY)  # coin bas droit
         for d, c in ((d1, cyan), (d2, pink)):
             stripe = (((d + t * period) % period) < period * 0.55) & (d < size)
-            solid = d < 22                   # petit triangle plein dans l'angle
+            solid = d < 22  # petit triangle plein dans l'angle
             m = (stripe | solid)[..., None]
             rgb = np.where(m, c, rgb)
     im = Image.fromarray(rgb.clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")
@@ -130,7 +130,9 @@ def tile(icon, label, color=None, sub=None, anim="pulse", kind="cmd"):
     for i in range(N):
         t = i / N if anim != "none" else 0.25
         im, d = key_base(t, kind)
-        d.text((S / 2, 56 if kind == "folder" else 54), icon_char(icon), font=ic, fill=WHITE, anchor="mm", stroke_width=2, stroke_fill=WHITE)
+        d.text(
+            (S / 2, 56 if kind == "folder" else 54), icon_char(icon), font=ic, fill=WHITE, anchor="mm", stroke_width=2, stroke_fill=WHITE
+        )
         d.text((S / 2, 110 if kind == "folder" else 104), label, font=f_label, fill=WHITE, anchor="mm", stroke_width=1, stroke_fill=WHITE)
         frames.append(im)
     return frames
@@ -156,7 +158,16 @@ def adjust_tile(code, up, color=None):
 
 # touches clavier (codes Windows) : Stream Deck appuie sur la touche réglée dans LMU
 def hk(vk, qt):
-    empty = {"KeyCmd": False, "KeyCtrl": False, "KeyModifiers": 0, "KeyOption": False, "KeyShift": False, "NativeCode": 146, "QTKeyCode": 33554431, "VKeyCode": -1}
+    empty = {
+        "KeyCmd": False,
+        "KeyCtrl": False,
+        "KeyModifiers": 0,
+        "KeyOption": False,
+        "KeyShift": False,
+        "NativeCode": 146,
+        "QTKeyCode": 33554431,
+        "VKeyCode": -1,
+    }
     k = dict(empty, NativeCode=vk, QTKeyCode=qt, VKeyCode=vk)
     return {"Coalesce": True, "Hotkeys": [k, empty, empty, empty]}
 
@@ -166,9 +177,7 @@ def letter(ch):
 
 
 # ------------------------------------------------------------------ accueil animé (une lettre par touche)
-LAYOUT = [["MENU", "A", "P", "E", "X"],
-          ["R", "A", "D", "I", "O"],
-          ["EQ", "EQ", "MIC", "EQ", "EQ"]]
+LAYOUT = [["MENU", "A", "P", "E", "X"], ["R", "A", "D", "I", "O"], ["EQ", "EQ", "MIC", "EQ", "EQ"]]
 
 
 def bg_key(t, c, r):
@@ -224,8 +233,14 @@ def splash_key(c, r):
                 p = (t + k / 3) % 1
                 rr = 26 + p * 46
                 a = int(230 * (1 - p))
-                lay, bl = glow_layer(lambda g: (g.arc([cx - rr, cy - rr, cx + rr, cy + rr], 200, 340, fill=PINK + (a,), width=4),
-                                                g.arc([cx - rr, cy - rr, cx + rr, cy + rr], 20, 160, fill=PINK + (a,), width=4)), (S, S), 5)
+                lay, bl = glow_layer(
+                    lambda g: (
+                        g.arc([cx - rr, cy - rr, cx + rr, cy + rr], 200, 340, fill=PINK + (a,), width=4),
+                        g.arc([cx - rr, cy - rr, cx + rr, cy + rr], 20, 160, fill=PINK + (a,), width=4),
+                    ),
+                    (S, S),
+                    5,
+                )
                 stack(im, lay, bl, 0.8)
             lay, bl = glow_layer(lambda g: g.text((cx, cy), icon_char("microphone"), font=ic, fill=WHITE + (255,), anchor="mm"), (S, S), 8)
             stack(im, lay, bl, 0.9)
@@ -236,7 +251,7 @@ def splash_key(c, r):
             col = CYAN
             lay, bl = glow_layer(lambda g: g.text((S / 2, S / 2 + 4), kind, font=big, fill=col + (255,), anchor="mm"), (S, S), 9)
             stack(im, lay, bl, 0.35 + 0.65 * wave)
-            if wave > 0.92:   # petit éclat blanc au sommet de la vague
+            if wave > 0.92:  # petit éclat blanc au sommet de la vague
                 lay, bl = glow_layer(lambda g: g.text((S / 2, S / 2 + 4), kind, font=big, fill=WHITE + (110,), anchor="mm"), (S, S), 3)
                 stack(im, lay, bl, 0.0)
         frames.append(im)
@@ -260,9 +275,14 @@ def enc(u):
     return base64.b32hexencode(u.bytes).decode().rstrip("=") + "Z"
 
 
+VARIANT = "obs"  # "obs" : profil « Apex Radio » ; "tiktok" : profil « Apex Radio TikTok »
+
+
 class Page:
     def __init__(self, pid=None):
         self.id = uuid.UUID(pid) if pid else uuid.uuid4()
+        if VARIANT != "obs":  # autre profil : autres identifiants de pages
+            self.id = uuid.uuid5(self.id, VARIANT)
         self.actions = {}
         self.images = {}
 
@@ -294,9 +314,61 @@ SYS_PLUGIN = {
 
 
 def entry(uuid_, name, plugin_uuid, plugin_name, plugin_version, settings, st):
-    return {"ActionID": str(uuid.uuid4()), "LinkedTitle": True, "Name": name,
-            "Plugin": {"Name": plugin_name, "UUID": plugin_uuid, "Version": plugin_version},
-            "Resources": None, "Settings": settings, "State": 0, "States": [st], "UUID": uuid_}
+    return {
+        "ActionID": str(uuid.uuid4()),
+        "LinkedTitle": True,
+        "Name": name,
+        "Plugin": {"Name": plugin_name, "UUID": plugin_uuid, "Version": plugin_version},
+        "Resources": None,
+        "Settings": settings,
+        "State": 0,
+        "States": st if isinstance(st, list) else [st],
+        "UUID": uuid_,
+    }
+
+
+# Plugin officiel « OBS Studio » d'Elgato (gratuit, à installer depuis le Marketplace).
+# On ne met pas d'image : le plugin OBS dessine lui-même ses touches (rouge pendant l'enregistrement, etc.).
+OBS_NAMES = {
+    "record": "Record",
+    "record.pause": "Pause Recording",
+    "record.addchapter": "Chapter Marker",
+    "stream": "Stream",
+    "replaybuffer": "Replay Buffer",
+    "replaybuffer.save": "Save Replay Buffer",
+    "screenshot": "Screenshot",
+    "mixeraudio": "Audio Mixer",
+    "scene": "Scene",
+}
+OBS_STATES = {"record": 2, "record.pause": 2, "stream": 2, "replaybuffer": 2, "mixeraudio": 2}
+
+
+# Plugin officiel « TikTok LIVE Studio » (gratuit, Marketplace Elgato). Lui aussi dessine ses touches.
+TT_NAMES = {
+    "livestartend": "Go / end LIVE",
+    "livepauseresume": "Pause / resume LIVE",
+    "recording": "Start / stop local recording",
+    "highlight": "Highlight this moment",
+    "mic": "Mute / unmute microphone",
+    "audio": "Mute / unmute audio output",
+    "scene": "Switch scene",
+    "sayhi": "Say hi to viewers",
+    "vibe": "Dynamic effects",
+    "soundeffect": "Play sound effect",
+    "vote": 'Open "Poll & Gift vote"',
+    "livegoal": 'Open "LIVE goal"',
+}
+TT_ONE = {"highlight", "sayhi", "vote", "livegoal"}
+
+
+def tiktok(kind, title=None):
+    st = [({"Title": title} if title else {}) for _ in range(1 if kind in TT_ONE else 2)]
+    return entry(f"com.tiktok.livestudio.{kind}", TT_NAMES[kind], "com.tiktok.livestudio", "TikTok LIVE Studio", "1.1.5", {}, st)
+
+
+def obs(kind, title=None):
+    st = [({"Title": title} if title else {}) for _ in range(OBS_STATES.get(kind, 1))]
+    return entry(f"com.elgato.obsstudio.{kind}", OBS_NAMES[kind], "com.elgato.obsstudio", "OBS Studio", "6.0", {}, st)
 
 
 def sys_action(uuid_, name, image, settings=None):
@@ -308,24 +380,52 @@ def folder(page, child, frames):
 
 
 def back(page):
-    return sys_action("com.elgato.streamdeck.profile.backtoparent", "Parent Folder", page.img(tile("arrow-back-up", "RETOUR", PINK, kind="folder")))
+    return sys_action(
+        "com.elgato.streamdeck.profile.backtoparent", "Parent Folder", page.img(tile("arrow-back-up", "RETOUR", PINK, kind="folder"))
+    )
 
 
 def hotkey(page, frames, keys):
-    return entry("com.elgato.streamdeck.system.hotkey", "Hotkey", "com.elgato.streamdeck.system.hotkey",
-                 "Activate a Key Command", "1.0", keys, state(page.img(frames)))
+    return entry(
+        "com.elgato.streamdeck.system.hotkey",
+        "Hotkey",
+        "com.elgato.streamdeck.system.hotkey",
+        "Activate a Key Command",
+        "1.0",
+        keys,
+        state(page.img(frames)),
+    )
 
 
 def decor(page, frames):
-    return sys_action("com.elgato.streamdeck.system.text", "Text", page.img(frames),
-                      {"Hotkey": {"KeyModifiers": 0, "QTKeyCode": 33554431, "VKeyCode": -1}, "isSendingEnter": False, "isTypingMode": False, "pastedText": ""})
+    return sys_action(
+        "com.elgato.streamdeck.system.text",
+        "Text",
+        page.img(frames),
+        {
+            "Hotkey": {"KeyModifiers": 0, "QTKeyCode": 33554431, "VKeyCode": -1},
+            "isSendingEnter": False,
+            "isTypingMode": False,
+            "pastedText": "",
+        },
+    )
 
 
 def apex(kind, **settings):
-    names = {"radio": "Radio (talk)", "info": "Live info", "spotter": "Spotter on/off", "quiet": "Quiet mode",
-             "voice": "Radio on/off", "repeat": "Repeat", "ask": "Question", "launch": "Start LMU",
-             "car": "Car command", "chat": "Quick chat"}
-    return entry(f"{PLUGIN}.{kind}", names[kind], PLUGIN, "Apex Radio", "0.3.0", settings, state())
+    names = {
+        "radio": "Radio (talk)",
+        "info": "Live info",
+        "spotter": "Spotter on/off",
+        "quiet": "Quiet mode",
+        "voice": "Radio on/off",
+        "repeat": "Repeat",
+        "ask": "Question",
+        "launch": "Start LMU",
+        "car": "Car command",
+        "chat": "Quick chat",
+        "screen": "Apex screen",
+    }
+    return entry(f"{PLUGIN}.{kind}", names[kind], PLUGIN, "Apex Radio", "0.5.0", settings, state())
 
 
 def build():
@@ -335,9 +435,12 @@ def build():
     car = Page("5b0c1a52-7d3e-4c1e-9a51-3c8f2e6a1001")
     aids = Page("5b0c1a52-7d3e-4c1e-9a51-3c8f2e6a1002")
     chat = Page("5b0c1a52-7d3e-4c1e-9a51-3c8f2e6a1003")
+    obsp = Page("5b0c1a52-7d3e-4c1e-9a51-3c8f2e6a1004")
+    screen = Page("5b0c1a52-7d3e-4c1e-9a51-3c8f2e6a1005")
 
     # accueil : la livrée Apex Radio sur les 15 touches ; la touche MENU (en haut à gauche) ouvre le menu
     import home_styles
+
     keys = home_styles.keys_from(home_styles.livery(), home_styles.G)
     for (c, r), frames in keys.items():
         home.put(c, r, folder(home, menu, frames) if (c, r) == (0, 0) else decor(home, frames))
@@ -351,7 +454,13 @@ def build():
     m.put(4, 0, apex("quiet"))
     m.put(0, 1, apex("ask", q="fais-moi le point", label="Le point"))
     m.put(1, 1, apex("ask", q="l'état de mes pneus", label="Pneus"))
-    m.put(2, 1, apex("ask", q="la météo pour la course", label="Météo"))
+    m.put(
+        2,
+        1,
+        folder(
+            m, obsp, tile("video", "OBS", PINK, kind="folder") if VARIANT == "obs" else tile("brand-tiktok", "TIKTOK", PINK, kind="folder")
+        ),
+    )  # la météo reste dans LIVE
     m.put(3, 1, apex("repeat"))
     m.put(4, 1, apex("voice"))
     m.put(0, 2, apex("launch"))
@@ -363,8 +472,15 @@ def build():
     # en course : infos en direct
     l = live
     l.put(0, 0, back(l))
-    for (c, r), what in {(1, 0): "pos", (2, 0): "fuel", (3, 0): "gap_ahead", (4, 0): "gap_behind",
-                         (0, 1): "box", (1, 1): "last", (2, 1): "best"}.items():
+    for (c, r), what in {
+        (1, 0): "pos",
+        (2, 0): "fuel",
+        (3, 0): "gap_ahead",
+        (4, 0): "gap_behind",
+        (0, 1): "box",
+        (1, 1): "last",
+        (2, 1): "best",
+    }.items():
         l.put(c, r, apex("info", what=what))
     l.put(3, 1, apex("ask", q="l'état de mes pneus", label="Pneus"))
     l.put(4, 1, apex("ask", q="la météo pour la course", label="Météo"))
@@ -372,13 +488,27 @@ def build():
     l.put(1, 2, apex("spotter"))
     l.put(2, 2, apex("quiet"))
     l.put(3, 2, apex("repeat"))
-    l.put(4, 2, apex("ask", q="fais-moi le point", label="Le point"))
+    l.put(4, 2, folder(l, screen, tile("gauge", "ÉCRAN", CYAN, kind="folder")))  # « Le point » reste dans le menu
+
+    # écran Apex : tout le Stream Deck montre le rapport en grand et prend la couleur des drapeaux
+    e = screen
+    for r in range(3):
+        for c in range(5):
+            e.put(c, r, back(e) if (c, r) == (0, 0) else apex("screen"))
 
     # voiture : Apex appuie sur la touche LMU du joueur et la touche affiche l'état réel (phares allumés…)
     v = car
     v.put(0, 0, back(v))
-    for (c, r), cmd in {(1, 0): "ignition", (2, 0): "starter", (3, 0): "limiter", (4, 0): "lights",
-                        (0, 1): "flash", (1, 1): "wipers", (2, 1): "neutral", (3, 1): "pit_request"}.items():
+    for (c, r), cmd in {
+        (1, 0): "ignition",
+        (2, 0): "starter",
+        (3, 0): "limiter",
+        (4, 0): "lights",
+        (0, 1): "flash",
+        (1, 1): "wipers",
+        (2, 1): "neutral",
+        (3, 1): "pit_request",
+    }.items():
         v.put(c, r, apex("car", cmd=cmd))
     # touches de l'interface du jeu (pas d'état à afficher) : touches clavier de Laurent pour l'instant
     v.put(4, 1, hotkey(v, tile("player-skip-forward", "SKIP TOUR", AMBER), hk(8, 16777219)))
@@ -391,37 +521,105 @@ def build():
     # aides au pilotage : la touche affiche la valeur actuelle (TC 4, ABS 6, frein 53,5 %…)
     a = aids
     a.put(0, 0, back(a))
-    for (c, r), cmd in {(1, 0): "tc_up", (2, 0): "tc_down", (3, 0): "abs_up", (4, 0): "abs_down",
-                        (0, 1): "tccut_up", (1, 1): "tccut_down", (2, 1): "tcslip_up", (3, 1): "tcslip_down",
-                        (4, 1): "bias_fwd", (0, 2): "bias_rear", (1, 2): "map_up", (2, 2): "map_down",
-                        (3, 2): "regen_up", (4, 2): "regen_down"}.items():
+    for (c, r), cmd in {
+        (1, 0): "tc_up",
+        (2, 0): "tc_down",
+        (3, 0): "abs_up",
+        (4, 0): "abs_down",
+        (0, 1): "tccut_up",
+        (1, 1): "tccut_down",
+        (2, 1): "tcslip_up",
+        (3, 1): "tcslip_down",
+        (4, 1): "bias_fwd",
+        (0, 2): "bias_rear",
+        (1, 2): "map_up",
+        (2, 2): "map_down",
+        (3, 2): "regen_up",
+        (4, 2): "regen_down",
+    }.items():
         a.put(c, r, apex("car", cmd=cmd))
 
     # tchat : messages tout prêts (texte modifiable sous chaque touche)
     t = chat
     t.put(0, 0, back(t))
-    for (c, r), (label, text) in {(1, 0): ("SALUT", "Hi everyone!"), (2, 0): ("GL HF", "Good luck, have fun!"),
-                                  (3, 0): ("MERCI", "Thanks!"), (4, 0): ("DÉSOLÉ", "Sorry!"),
-                                  (0, 1): ("PASSE", "Go ahead, I'll let you by"), (1, 1): ("BIEN JOUÉ", "Nice move!"),
-                                  (2, 1): ("ATTENTION", "Careful, car stopped on track"), (3, 1): ("OUPS", "Oops, my bad"),
-                                  (4, 1): ("LAG", "Sorry, lag"), (0, 2): ("BONNE COURSE", "Have a good race!"),
-                                  (1, 2): ("GG", "GG, good race!"), (2, 2): ("MERCI COURSE", "Thanks for the clean race!"),
-                                  (3, 2): ("À +", "See you next race!"), (4, 2): ("BONNE NUIT", "Good night all!")}.items():
+    for (c, r), (label, text) in {
+        (1, 0): ("SALUT", "Hi everyone!"),
+        (2, 0): ("GL HF", "Good luck, have fun!"),
+        (3, 0): ("MERCI", "Thanks!"),
+        (4, 0): ("DÉSOLÉ", "Sorry!"),
+        (0, 1): ("PASSE", "Go ahead, I'll let you by"),
+        (1, 1): ("BIEN JOUÉ", "Nice move!"),
+        (2, 1): ("ATTENTION", "Careful, car stopped on track"),
+        (3, 1): ("OUPS", "Oops, my bad"),
+        (4, 1): ("LAG", "Sorry, lag"),
+        (0, 2): ("BONNE COURSE", "Have a good race!"),
+        (1, 2): ("GG", "GG, good race!"),
+        (2, 2): ("MERCI COURSE", "Thanks for the clean race!"),
+        (3, 2): ("À +", "See you next race!"),
+        (4, 2): ("BONNE NUIT", "Good night all!"),
+    }.items():
         t.put(c, r, apex("chat", label=label, text=text))
 
-    empty = Page("4722c796-e705-4a70-aabf-4440297ba767")   # page « par défaut » vide, comme dans les profils du logiciel
-    pages = [home, menu, live, car, aids, chat, empty]
+    # OBS (ou TikTok LIVE Studio) : enregistrer, streamer, garder les beaux moments ;
+    # les scènes et les sons se choisissent sous chaque touche, dans le logiciel Stream Deck
+    o = obsp
+    o.put(0, 0, back(o))
+    if VARIANT == "tiktok":
+        for (c, r), (kind, title) in {
+            (1, 0): ("livestartend", None),
+            (2, 0): ("livepauseresume", None),
+            (3, 0): ("recording", None),
+            (4, 0): ("highlight", None),
+            (0, 1): ("mic", None),
+            (1, 1): ("audio", None),
+            (2, 1): ("sayhi", None),
+            (3, 1): ("vibe", None),
+            (4, 1): ("soundeffect", None),
+            (0, 2): ("scene", "SCÈNE 1"),
+            (1, 2): ("scene", "SCÈNE 2"),
+            (2, 2): ("scene", "SCÈNE 3"),
+            (3, 2): ("vote", None),
+            (4, 2): ("livegoal", None),
+        }.items():
+            o.put(c, r, tiktok(kind, title))
+    else:
+        for (c, r), (kind, title) in {
+            (1, 0): ("record", None),
+            (2, 0): ("record.pause", None),
+            (3, 0): ("record.addchapter", None),
+            (4, 0): ("stream", None),
+            (0, 1): ("replaybuffer", None),
+            (1, 1): ("replaybuffer.save", None),
+            (2, 1): ("screenshot", None),
+            (3, 1): ("mixeraudio", "MICRO"),
+            (4, 1): ("mixeraudio", "SON JEU"),
+        }.items():
+            o.put(c, r, obs(kind, title))
+        for c in range(5):
+            o.put(c, 2, obs("scene", f"SCÈNE {c + 1}"))
+
+    empty = Page("4722c796-e705-4a70-aabf-4440297ba767")  # page « par défaut » vide, comme dans les profils du logiciel
+    pages = [home, menu, live, car, aids, chat, obsp, screen, empty]
     prof_id = "71DB85AF-2AC5-484C-88C3-4494522CC216"
+    # nouvel identifiant depuis la 0.4.0 : le logiciel Stream Deck n'écrase pas un profil déjà importé,
+    # il faut donc un profil « neuf » pour que les nouvelles touches (OBS, TikTok) apparaissent
+    prof_id = str(uuid.uuid5(uuid.UUID(prof_id), VARIANT + "-0.5")).upper()  # 0.5 : page ÉCRAN
     base = f"{prof_id}.sdProfile/"
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED) as z:
+    out = OUT if VARIANT == "obs" else OUT.with_name("Apex Radio TikTok.streamDeckProfile")
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr(base, "")
-        z.writestr(base + "manifest.json", json.dumps({
-            "Device": {"Model": "20GAA9902", "UUID": DEVICE},
-            "Name": "Apex Radio",
-            "Pages": {"Current": str(home.id), "Default": str(empty.id), "Pages": [str(home.id)]},
-            "Version": "3.0",
-        }))
+        z.writestr(
+            base + "manifest.json",
+            json.dumps(
+                {
+                    "Device": {"Model": "20GAA9902", "UUID": DEVICE},
+                    "Name": "Apex Radio OBS" if VARIANT == "obs" else "Apex Radio TikTok",
+                    "Pages": {"Current": str(home.id), "Default": str(empty.id), "Pages": [str(home.id)]},
+                    "Version": "3.0",
+                }
+            ),
+        )
         z.writestr(base + "Images/", "")
         z.writestr(base + "Profiles/", "")
         for p in pages:
@@ -438,8 +636,10 @@ def build():
     prev = HERE / "preview"
     prev.mkdir(exist_ok=True)
     save_gif(splash_preview(keys), prev / "accueil.gif")
-    print("Profil construit :", OUT, OUT.stat().st_size // 1024, "Ko")
+    print("Profil construit :", out, out.stat().st_size // 1024, "Ko")
 
 
 if __name__ == "__main__":
+    build()
+    VARIANT = "tiktok"
     build()

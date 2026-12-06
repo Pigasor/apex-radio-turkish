@@ -21,7 +21,7 @@ def _menu_overlay(f, t):
     b.stack(f, lay, bl, pulse)
 
 
-G = 44   # espace entre deux touches sur le vrai Stream Deck (en pixels d'image)
+G = 44  # espace entre deux touches sur le vrai Stream Deck (en pixels d'image)
 
 
 def livery():
@@ -76,8 +76,14 @@ def logo():
             p = (t + k / 3) % 1
             rr = H * 0.42 + p * W * 0.32
             a = int(220 * (1 - p))
-            lay, bl = b.glow_layer(lambda g: (g.arc([cx - rr, cy - rr, cx + rr, cy + rr], 150, 210, fill=b.PINK + (a,), width=5),
-                                              g.arc([cx - rr, cy - rr, cx + rr, cy + rr], -30, 30, fill=b.PINK + (a,), width=5)), (W, H), 6)
+            lay, bl = b.glow_layer(
+                lambda g: (
+                    g.arc([cx - rr, cy - rr, cx + rr, cy + rr], 150, 210, fill=b.PINK + (a,), width=5),
+                    g.arc([cx - rr, cy - rr, cx + rr, cy + rr], -30, 30, fill=b.PINK + (a,), width=5),
+                ),
+                (W, H),
+                6,
+            )
             b.stack(im, lay, bl, 0.9)
         pulse = 0.6 + 0.4 * math.sin(2 * math.pi * t)
         lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))

@@ -41,5 +41,9 @@
   "com.apexradio.streamdeck.chat": {
     "Name": "Quick chat",
     "Tooltip": "Sends a ready-made message in the LMU chat."
+  },
+  "com.apexradio.streamdeck.screen": {
+    "Name": "Apex screen",
+    "Tooltip": "Put it on every key of a page: the whole Stream Deck shows your gear in huge digits and lights up with the flag colour (yellow, blue, safety car, chequered). Press: repeat."
   }
 }

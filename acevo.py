@@ -29,142 +29,436 @@ def S(name, fields, pack=PACK):
     return type(name, (C.Structure,), {"_pack_": pack, "_fields_": fields})
 
 
-f32, i32, u32, i16, u16, i8, u8, u64, b = (C.c_float, C.c_int32, C.c_uint32, C.c_int16,
-                                          C.c_uint16, C.c_int8, C.c_uint8, C.c_uint64, C.c_bool)
+f32, i32, u32, i16, u16, i8, u8, u64, b = (
+    C.c_float,
+    C.c_int32,
+    C.c_uint32,
+    C.c_int16,
+    C.c_uint16,
+    C.c_int8,
+    C.c_uint8,
+    C.c_uint64,
+    C.c_bool,
+)
 
 
 def A(t, n):
     return t * n
 
 
-Physics = S("Physics", [
-    ("packetId", i32), ("gas", f32), ("brake", f32), ("fuel", f32), ("gear", i32), ("rpms", i32),
-    ("steerAngle", f32), ("speedKmh", f32), ("velocity", A(f32, 3)), ("accG", A(f32, 3)),
-    ("wheelSlip", A(f32, 4)), ("wheelLoad", A(f32, 4)), ("wheelsPressure", A(f32, 4)),
-    ("wheelAngularSpeed", A(f32, 4)), ("tyreWear", A(f32, 4)), ("tyreDirtyLevel", A(f32, 4)),
-    ("tyreCoreTemperature", A(f32, 4)), ("camberRAD", A(f32, 4)), ("suspensionTravel", A(f32, 4)),
-    ("drs", f32), ("tc", f32), ("heading", f32), ("pitch", f32), ("roll", f32), ("cgHeight", f32),
-    ("carDamage", A(f32, 5)), ("numberOfTyresOut", i32), ("pitLimiterOn", i32), ("abs", f32),
-    ("kersCharge", f32), ("kersInput", f32), ("autoShifterOn", i32), ("rideHeight", A(f32, 2)),
-    ("turboBoost", f32), ("ballast", f32), ("airDensity", f32), ("airTemp", f32), ("roadTemp", f32),
-    ("localAngularVel", A(f32, 3)), ("finalFF", f32), ("performanceMeter", f32),
-    ("engineBrake", i32), ("ersRecoveryLevel", i32), ("ersPowerLevel", i32), ("ersHeatCharging", i32),
-    ("ersIsCharging", i32), ("kersCurrentKJ", f32), ("drsAvailable", i32), ("drsEnabled", i32),
-    ("brakeTemp", A(f32, 4)), ("clutch", f32), ("tyreTempI", A(f32, 4)), ("tyreTempM", A(f32, 4)),
-    ("tyreTempO", A(f32, 4)), ("isAIControlled", i32), ("tyreContactPoint", A(A(f32, 3), 4)),
-    ("tyreContactNormal", A(A(f32, 3), 4)), ("tyreContactHeading", A(A(f32, 3), 4)),
-    ("brakeBias", f32), ("localVelocity", A(f32, 3)), ("P2PActivations", i32), ("P2PStatus", i32),
-    ("currentMaxRpm", i32), ("mz", A(f32, 4)), ("fx", A(f32, 4)), ("fy", A(f32, 4)),
-    ("slipRatio", A(f32, 4)), ("slipAngle", A(f32, 4)), ("tcinAction", i32), ("absInAction", i32),
-    ("suspensionDamage", A(f32, 4)), ("tyreTemp", A(f32, 4)), ("waterTemp", f32),
-    ("brakeTorque", A(f32, 4)), ("frontBrakeCompound", i32), ("rearBrakeCompound", i32),
-    ("padLife", A(f32, 4)), ("discLife", A(f32, 4)), ("ignitionOn", i32), ("starterEngineOn", i32),
-    ("isEngineRunning", i32), ("kerbVibration", f32), ("slipVibrations", f32), ("roadVibrations", f32),
-    ("absVibrations", f32),
-])
+Physics = S(
+    "Physics",
+    [
+        ("packetId", i32),
+        ("gas", f32),
+        ("brake", f32),
+        ("fuel", f32),
+        ("gear", i32),
+        ("rpms", i32),
+        ("steerAngle", f32),
+        ("speedKmh", f32),
+        ("velocity", A(f32, 3)),
+        ("accG", A(f32, 3)),
+        ("wheelSlip", A(f32, 4)),
+        ("wheelLoad", A(f32, 4)),
+        ("wheelsPressure", A(f32, 4)),
+        ("wheelAngularSpeed", A(f32, 4)),
+        ("tyreWear", A(f32, 4)),
+        ("tyreDirtyLevel", A(f32, 4)),
+        ("tyreCoreTemperature", A(f32, 4)),
+        ("camberRAD", A(f32, 4)),
+        ("suspensionTravel", A(f32, 4)),
+        ("drs", f32),
+        ("tc", f32),
+        ("heading", f32),
+        ("pitch", f32),
+        ("roll", f32),
+        ("cgHeight", f32),
+        ("carDamage", A(f32, 5)),
+        ("numberOfTyresOut", i32),
+        ("pitLimiterOn", i32),
+        ("abs", f32),
+        ("kersCharge", f32),
+        ("kersInput", f32),
+        ("autoShifterOn", i32),
+        ("rideHeight", A(f32, 2)),
+        ("turboBoost", f32),
+        ("ballast", f32),
+        ("airDensity", f32),
+        ("airTemp", f32),
+        ("roadTemp", f32),
+        ("localAngularVel", A(f32, 3)),
+        ("finalFF", f32),
+        ("performanceMeter", f32),
+        ("engineBrake", i32),
+        ("ersRecoveryLevel", i32),
+        ("ersPowerLevel", i32),
+        ("ersHeatCharging", i32),
+        ("ersIsCharging", i32),
+        ("kersCurrentKJ", f32),
+        ("drsAvailable", i32),
+        ("drsEnabled", i32),
+        ("brakeTemp", A(f32, 4)),
+        ("clutch", f32),
+        ("tyreTempI", A(f32, 4)),
+        ("tyreTempM", A(f32, 4)),
+        ("tyreTempO", A(f32, 4)),
+        ("isAIControlled", i32),
+        ("tyreContactPoint", A(A(f32, 3), 4)),
+        ("tyreContactNormal", A(A(f32, 3), 4)),
+        ("tyreContactHeading", A(A(f32, 3), 4)),
+        ("brakeBias", f32),
+        ("localVelocity", A(f32, 3)),
+        ("P2PActivations", i32),
+        ("P2PStatus", i32),
+        ("currentMaxRpm", i32),
+        ("mz", A(f32, 4)),
+        ("fx", A(f32, 4)),
+        ("fy", A(f32, 4)),
+        ("slipRatio", A(f32, 4)),
+        ("slipAngle", A(f32, 4)),
+        ("tcinAction", i32),
+        ("absInAction", i32),
+        ("suspensionDamage", A(f32, 4)),
+        ("tyreTemp", A(f32, 4)),
+        ("waterTemp", f32),
+        ("brakeTorque", A(f32, 4)),
+        ("frontBrakeCompound", i32),
+        ("rearBrakeCompound", i32),
+        ("padLife", A(f32, 4)),
+        ("discLife", A(f32, 4)),
+        ("ignitionOn", i32),
+        ("starterEngineOn", i32),
+        ("isEngineRunning", i32),
+        ("kerbVibration", f32),
+        ("slipVibrations", f32),
+        ("roadVibrations", f32),
+        ("absVibrations", f32),
+    ],
+)
 
-Tyre = S("Tyre", [
-    ("slip", f32), ("lock", b), ("pressure", f32), ("tempC", f32), ("brakeTempC", f32),
-    ("brakePressure", f32), ("tempLeft", f32), ("tempCenter", f32), ("tempRight", f32),
-    ("compoundFront", A(C.c_char, 33)), ("compoundRear", A(C.c_char, 33)), ("normPressure", f32),
-    ("normTempLeft", f32), ("normTempCenter", f32), ("normTempRight", f32), ("normBrakeTemp", f32),
-    ("normTempCore", f32), ("_pad", A(u8, 128)),
-])
-Damage = S("Damage", [
-    ("front", f32), ("rear", f32), ("left", f32), ("right", f32), ("center", f32),
-    ("suspLF", f32), ("suspRF", f32), ("suspLR", f32), ("suspRR", f32), ("_pad", A(u8, 92)),
-])
-PitInfo = S("PitInfo", [
-    ("damage", i8), ("fuel", i8), ("tyresLF", i8), ("tyresRF", i8), ("tyresLR", i8), ("tyresRR", i8),
-    ("_pad", A(u8, 58)),
-])
-Electronics = S("Electronics", [
-    ("tcLevel", i8), ("tcCutLevel", i8), ("absLevel", i8), ("escLevel", i8), ("ebbLevel", i8),
-    ("brakeBias", f32), ("engineMapLevel", i8), ("turboLevel", f32), ("ersDeploymentMap", i8),
-    ("ersRechargeMap", f32), ("ersHeatCharging", b), ("ersOvertake", b), ("drsOpen", b),
-    ("diffPower", i8), ("diffCoast", i8), ("frontBump", i8), ("frontRebound", i8), ("rearBump", i8),
-    ("rearRebound", i8), ("ignitionOn", b), ("pitLimiterOn", b), ("performanceMode", i8),
-    ("_pad", A(u8, 88)),
-])
-Instr = S("Instr", [
-    ("mainLight", i8), ("specialLight", i8), ("cockpitLight", i8), ("wiper", i8), ("rainLights", b),
-    ("dirLeft", b), ("dirRight", b), ("flashing", b), ("warning", b), ("display", i8),
-    ("displayPage", A(i8, 16)), ("headlights", b), ("_pad", A(u8, 101)),
-])
-Session = S("Session", [
-    ("phaseName", A(C.c_char, 33)), ("timeLeft", A(C.c_char, 15)), ("timeLeftMs", i32),
-    ("waitTime", A(C.c_char, 15)), ("totalLap", i32), ("currentLap", i32), ("lightsOn", i32),
-    ("lightsMode", i32), ("lapLengthKm", f32), ("endSessionFlag", i32),
-    ("timeToNextSession", A(C.c_char, 15)), ("disconnected", b), ("restartSeason", b),
-    ("uiEnableDrive", b), ("uiEnableSetup", b), ("readyBlinking", b), ("waitingPlayers", b),
-    ("_pad", A(u8, 143)),
-])
-Timing = S("Timing", [
-    ("currentLaptime", A(C.c_char, 15)), ("deltaCurrent", A(C.c_char, 15)), ("deltaCurrentP", i32),
-    ("lastLaptime", A(C.c_char, 15)), ("deltaLast", A(C.c_char, 15)), ("deltaLastP", i32),
-    ("bestLaptime", A(C.c_char, 15)), ("idealLaptime", A(C.c_char, 15)), ("totalTime", A(C.c_char, 15)),
-    ("isInvalid", b), ("_pad", A(u8, 138)),
-])
-Assists = S("Assists", [
-    ("autoGear", u8), ("autoBlip", u8), ("autoClutch", u8), ("autoClutchStart", u8),
-    ("manualIgnition", u8), ("autoPitLimiter", u8), ("standingStart", u8), ("autoSteer", f32),
-    ("arcadeStability", f32), ("_pad", A(u8, 48)),
-])
+Tyre = S(
+    "Tyre",
+    [
+        ("slip", f32),
+        ("lock", b),
+        ("pressure", f32),
+        ("tempC", f32),
+        ("brakeTempC", f32),
+        ("brakePressure", f32),
+        ("tempLeft", f32),
+        ("tempCenter", f32),
+        ("tempRight", f32),
+        ("compoundFront", A(C.c_char, 33)),
+        ("compoundRear", A(C.c_char, 33)),
+        ("normPressure", f32),
+        ("normTempLeft", f32),
+        ("normTempCenter", f32),
+        ("normTempRight", f32),
+        ("normBrakeTemp", f32),
+        ("normTempCore", f32),
+        ("_pad", A(u8, 128)),
+    ],
+)
+Damage = S(
+    "Damage",
+    [
+        ("front", f32),
+        ("rear", f32),
+        ("left", f32),
+        ("right", f32),
+        ("center", f32),
+        ("suspLF", f32),
+        ("suspRF", f32),
+        ("suspLR", f32),
+        ("suspRR", f32),
+        ("_pad", A(u8, 92)),
+    ],
+)
+PitInfo = S(
+    "PitInfo",
+    [
+        ("damage", i8),
+        ("fuel", i8),
+        ("tyresLF", i8),
+        ("tyresRF", i8),
+        ("tyresLR", i8),
+        ("tyresRR", i8),
+        ("_pad", A(u8, 58)),
+    ],
+)
+Electronics = S(
+    "Electronics",
+    [
+        ("tcLevel", i8),
+        ("tcCutLevel", i8),
+        ("absLevel", i8),
+        ("escLevel", i8),
+        ("ebbLevel", i8),
+        ("brakeBias", f32),
+        ("engineMapLevel", i8),
+        ("turboLevel", f32),
+        ("ersDeploymentMap", i8),
+        ("ersRechargeMap", f32),
+        ("ersHeatCharging", b),
+        ("ersOvertake", b),
+        ("drsOpen", b),
+        ("diffPower", i8),
+        ("diffCoast", i8),
+        ("frontBump", i8),
+        ("frontRebound", i8),
+        ("rearBump", i8),
+        ("rearRebound", i8),
+        ("ignitionOn", b),
+        ("pitLimiterOn", b),
+        ("performanceMode", i8),
+        ("_pad", A(u8, 88)),
+    ],
+)
+Instr = S(
+    "Instr",
+    [
+        ("mainLight", i8),
+        ("specialLight", i8),
+        ("cockpitLight", i8),
+        ("wiper", i8),
+        ("rainLights", b),
+        ("dirLeft", b),
+        ("dirRight", b),
+        ("flashing", b),
+        ("warning", b),
+        ("display", i8),
+        ("displayPage", A(i8, 16)),
+        ("headlights", b),
+        ("_pad", A(u8, 101)),
+    ],
+)
+Session = S(
+    "Session",
+    [
+        ("phaseName", A(C.c_char, 33)),
+        ("timeLeft", A(C.c_char, 15)),
+        ("timeLeftMs", i32),
+        ("waitTime", A(C.c_char, 15)),
+        ("totalLap", i32),
+        ("currentLap", i32),
+        ("lightsOn", i32),
+        ("lightsMode", i32),
+        ("lapLengthKm", f32),
+        ("endSessionFlag", i32),
+        ("timeToNextSession", A(C.c_char, 15)),
+        ("disconnected", b),
+        ("restartSeason", b),
+        ("uiEnableDrive", b),
+        ("uiEnableSetup", b),
+        ("readyBlinking", b),
+        ("waitingPlayers", b),
+        ("_pad", A(u8, 143)),
+    ],
+)
+Timing = S(
+    "Timing",
+    [
+        ("currentLaptime", A(C.c_char, 15)),
+        ("deltaCurrent", A(C.c_char, 15)),
+        ("deltaCurrentP", i32),
+        ("lastLaptime", A(C.c_char, 15)),
+        ("deltaLast", A(C.c_char, 15)),
+        ("deltaLastP", i32),
+        ("bestLaptime", A(C.c_char, 15)),
+        ("idealLaptime", A(C.c_char, 15)),
+        ("totalTime", A(C.c_char, 15)),
+        ("isInvalid", b),
+        ("_pad", A(u8, 138)),
+    ],
+)
+Assists = S(
+    "Assists",
+    [
+        ("autoGear", u8),
+        ("autoBlip", u8),
+        ("autoClutch", u8),
+        ("autoClutchStart", u8),
+        ("manualIgnition", u8),
+        ("autoPitLimiter", u8),
+        ("standingStart", u8),
+        ("autoSteer", f32),
+        ("arcadeStability", f32),
+        ("_pad", A(u8, 48)),
+    ],
+)
 
 
 def graphics_fields():
     return [
-        ("packetId", i32), ("status", i32), ("focusedCarIdA", u64), ("focusedCarIdB", u64),
-        ("playerCarIdA", u64), ("playerCarIdB", u64), ("rpm", u16), ("rpmLimiter", b),
-        ("changeUp", b), ("changeDown", b), ("tcActive", b), ("absActive", b), ("escActive", b),
-        ("launchActive", b), ("ignitionOn", b), ("engineRunning", b), ("kersCharging", b),
-        ("wrongWay", b), ("drsAvailable", b), ("batteryCharging", b), ("maxKjLap", b),
-        ("maxChargeKjLap", b), ("speedKmh", i16), ("speedMph", i16), ("speedMs", i16),
-        ("pitSpeedingDelta", f32), ("gear", i16), ("rpmPercent", f32), ("gasPercent", f32),
-        ("brakePercent", f32), ("handbrakePercent", f32), ("clutchPercent", f32),
-        ("steeringPercent", f32), ("ffbStrength", f32), ("carFfbMult", f32), ("waterTempPercent", f32),
-        ("waterPressure", f32), ("fuelPressure", f32), ("waterTempC", i8), ("airTempC", i8),
-        ("oilTempC", f32), ("oilPressure", f32), ("exhaustTempC", f32), ("gX", f32), ("gY", f32),
-        ("gZ", f32), ("turboBoost", f32), ("turboBoostLevel", f32), ("turboBoostPerc", f32),
-        ("steerDegrees", i32), ("currentKm", f32), ("totalKm", u32), ("totalDrivingTime", u32),
-        ("todH", i32), ("todM", i32), ("todS", i32), ("deltaTimeMs", i32), ("currentLapTimeMs", i32),
-        ("predictedLapTimeMs", i32), ("fuelL", f32), ("fuelPercent", f32), ("fuelLPerKm", f32),
-        ("kmPerFuelL", f32), ("torque", f32), ("bhp", i32), ("tyreLF", Tyre), ("tyreRF", Tyre),
-        ("tyreLR", Tyre), ("tyreRR", Tyre), ("npos", f32), ("kersChargePerc", f32),
-        ("kersCurrentPerc", f32), ("controlLockTime", f32), ("damage", Damage), ("carLocation", i32),
-        ("pitInfo", PitInfo), ("fuelUsed", f32), ("fuelPerLapA", f32), ("lapsPossible", f32),
-        ("batteryTemp", f32), ("batteryVoltage", f32), ("instFuelLPerKm", f32), ("instKmPerL", f32),
-        ("gearRpmWindow", f32), ("instr", Instr), ("instrMin", Instr), ("instrMax", Instr),
-        ("elec", Electronics), ("elecMin", Electronics), ("elecMax", Electronics),
-        ("elecModifiable", Electronics), ("totalLapCount", i32), ("position", u32),
-        ("totalDrivers", u32), ("lastLapMs", i32), ("bestLapMs", i32), ("flag", i32),
-        ("globalFlag", i32), ("maxGears", u32), ("engineType", i32), ("hasKers", b),
-        ("isLastLap", b), ("perfModeName", A(C.c_char, 33)), ("diffCoastRaw", f32),
-        ("diffPowerRaw", f32), ("raceCutGainedMs", i32), ("distanceToDeadline", i32),
-        ("raceCutDelta", f32), ("session", Session), ("timing", Timing), ("ping", i32),
-        ("latency", i32), ("cpu", i32), ("cpuAvg", i32), ("qos", i32), ("qosAvg", i32), ("fps", i32),
-        ("fpsAvg", i32), ("driverName", A(C.c_char, 33)), ("driverSurname", A(C.c_char, 33)),
-        ("carModel", A(C.c_char, 33)), ("inPitBox", b), ("inPitLane", b), ("validLap", b),
-        ("carCoords", A(A(f32, 3), 60)), ("gapAhead", f32), ("gapBehind", f32), ("activeCars", u8),
-        ("fuelPerLap", f32), ("fuelEstimatedLaps", f32), ("assists", Assists), ("maxFuel", f32),
-        ("maxTurboBoost", f32), ("singleCompound", b), ("carIds", A(A(u64, 2), 60)),
+        ("packetId", i32),
+        ("status", i32),
+        ("focusedCarIdA", u64),
+        ("focusedCarIdB", u64),
+        ("playerCarIdA", u64),
+        ("playerCarIdB", u64),
+        ("rpm", u16),
+        ("rpmLimiter", b),
+        ("changeUp", b),
+        ("changeDown", b),
+        ("tcActive", b),
+        ("absActive", b),
+        ("escActive", b),
+        ("launchActive", b),
+        ("ignitionOn", b),
+        ("engineRunning", b),
+        ("kersCharging", b),
+        ("wrongWay", b),
+        ("drsAvailable", b),
+        ("batteryCharging", b),
+        ("maxKjLap", b),
+        ("maxChargeKjLap", b),
+        ("speedKmh", i16),
+        ("speedMph", i16),
+        ("speedMs", i16),
+        ("pitSpeedingDelta", f32),
+        ("gear", i16),
+        ("rpmPercent", f32),
+        ("gasPercent", f32),
+        ("brakePercent", f32),
+        ("handbrakePercent", f32),
+        ("clutchPercent", f32),
+        ("steeringPercent", f32),
+        ("ffbStrength", f32),
+        ("carFfbMult", f32),
+        ("waterTempPercent", f32),
+        ("waterPressure", f32),
+        ("fuelPressure", f32),
+        ("waterTempC", i8),
+        ("airTempC", i8),
+        ("oilTempC", f32),
+        ("oilPressure", f32),
+        ("exhaustTempC", f32),
+        ("gX", f32),
+        ("gY", f32),
+        ("gZ", f32),
+        ("turboBoost", f32),
+        ("turboBoostLevel", f32),
+        ("turboBoostPerc", f32),
+        ("steerDegrees", i32),
+        ("currentKm", f32),
+        ("totalKm", u32),
+        ("totalDrivingTime", u32),
+        ("todH", i32),
+        ("todM", i32),
+        ("todS", i32),
+        ("deltaTimeMs", i32),
+        ("currentLapTimeMs", i32),
+        ("predictedLapTimeMs", i32),
+        ("fuelL", f32),
+        ("fuelPercent", f32),
+        ("fuelLPerKm", f32),
+        ("kmPerFuelL", f32),
+        ("torque", f32),
+        ("bhp", i32),
+        ("tyreLF", Tyre),
+        ("tyreRF", Tyre),
+        ("tyreLR", Tyre),
+        ("tyreRR", Tyre),
+        ("npos", f32),
+        ("kersChargePerc", f32),
+        ("kersCurrentPerc", f32),
+        ("controlLockTime", f32),
+        ("damage", Damage),
+        ("carLocation", i32),
+        ("pitInfo", PitInfo),
+        ("fuelUsed", f32),
+        ("fuelPerLapA", f32),
+        ("lapsPossible", f32),
+        ("batteryTemp", f32),
+        ("batteryVoltage", f32),
+        ("instFuelLPerKm", f32),
+        ("instKmPerL", f32),
+        ("gearRpmWindow", f32),
+        ("instr", Instr),
+        ("instrMin", Instr),
+        ("instrMax", Instr),
+        ("elec", Electronics),
+        ("elecMin", Electronics),
+        ("elecMax", Electronics),
+        ("elecModifiable", Electronics),
+        ("totalLapCount", i32),
+        ("position", u32),
+        ("totalDrivers", u32),
+        ("lastLapMs", i32),
+        ("bestLapMs", i32),
+        ("flag", i32),
+        ("globalFlag", i32),
+        ("maxGears", u32),
+        ("engineType", i32),
+        ("hasKers", b),
+        ("isLastLap", b),
+        ("perfModeName", A(C.c_char, 33)),
+        ("diffCoastRaw", f32),
+        ("diffPowerRaw", f32),
+        ("raceCutGainedMs", i32),
+        ("distanceToDeadline", i32),
+        ("raceCutDelta", f32),
+        ("session", Session),
+        ("timing", Timing),
+        ("ping", i32),
+        ("latency", i32),
+        ("cpu", i32),
+        ("cpuAvg", i32),
+        ("qos", i32),
+        ("qosAvg", i32),
+        ("fps", i32),
+        ("fpsAvg", i32),
+        ("driverName", A(C.c_char, 33)),
+        ("driverSurname", A(C.c_char, 33)),
+        ("carModel", A(C.c_char, 33)),
+        ("inPitBox", b),
+        ("inPitLane", b),
+        ("validLap", b),
+        ("carCoords", A(A(f32, 3), 60)),
+        ("gapAhead", f32),
+        ("gapBehind", f32),
+        ("activeCars", u8),
+        ("fuelPerLap", f32),
+        ("fuelEstimatedLaps", f32),
+        ("assists", Assists),
+        ("maxFuel", f32),
+        ("maxTurboBoost", f32),
+        ("singleCompound", b),
+        ("carIds", A(A(u64, 2), 60)),
     ]
 
 
 Graphics = S("Graphics", graphics_fields())
 
-Static = S("Static", [
-    ("smVersion", A(C.c_char, 15)), ("acEvoVersion", A(C.c_char, 15)), ("session", i32),
-    ("sessionName", A(C.c_char, 33)), ("eventId", u8), ("sessionId", u8), ("startingGrip", i32),
-    ("ambientC", f32), ("groundC", f32), ("staticWeather", b), ("timedRace", b), ("online", b),
-    ("numberOfSessions", i32), ("nation", A(C.c_char, 33)), ("longitude", f32), ("latitude", f32),
-    ("track", A(C.c_char, 33)), ("trackConfig", A(C.c_char, 33)), ("trackLengthM", f32),
-])
-
-
+Static = S(
+    "Static",
+    [
+        ("smVersion", A(C.c_char, 15)),
+        ("acEvoVersion", A(C.c_char, 15)),
+        ("session", i32),
+        ("sessionName", A(C.c_char, 33)),
+        ("eventId", u8),
+        ("sessionId", u8),
+        ("startingGrip", i32),
+        ("ambientC", f32),
+        ("groundC", f32),
+        ("staticWeather", b),
+        ("timedRace", b),
+        ("online", b),
+        ("numberOfSessions", i32),
+        ("nation", A(C.c_char, 33)),
+        ("longitude", f32),
+        ("latitude", f32),
+        ("track", A(C.c_char, 33)),
+        ("trackConfig", A(C.c_char, 33)),
+        ("trackLengthM", f32),
+    ],
+)
 
 
 # ---------------------------------------------------------------- lecture
+
 
 def _txt(v) -> str:
     if isinstance(v, bytes):
@@ -186,12 +480,13 @@ class _Page:
         if self.ptr:
             return True
         import ctypes.wintypes as W
+
         k32 = C.WinDLL("kernel32", use_last_error=True)
         k32.OpenFileMappingW.restype = W.HANDLE
         k32.OpenFileMappingW.argtypes = [W.DWORD, W.BOOL, W.LPCWSTR]
         k32.MapViewOfFile.restype = C.c_void_p
         k32.MapViewOfFile.argtypes = [W.HANDLE, W.DWORD, W.DWORD, W.DWORD, C.c_size_t]
-        h = k32.OpenFileMappingW(4, False, self.name)   # FILE_MAP_READ
+        h = k32.OpenFileMappingW(4, False, self.name)  # FILE_MAP_READ
         if not h:
             return False
         p = k32.MapViewOfFile(h, 4, 0, 0, 0)
@@ -238,7 +533,7 @@ class TrackLine:
                 d = (p[0] - x) ** 2 + (p[1] - z) ** 2
                 if best is None or d < best:
                     best, bf = d, (i + 0.5) / self.N
-        if best is None or best > 60 ** 2:   # trop loin du tracé (voie des stands, garage…)
+        if best is None or best > 60**2:  # trop loin du tracé (voie des stands, garage…)
             return None
         return bf
 
@@ -278,10 +573,11 @@ class ACEvoSource:
         self._pkt_t = 0.0
         self._t0 = time.monotonic()
         self._sess_key = None
-        self._prev = {}          # dernière position de chaque voiture (vitesse)
+        self._prev = {}  # dernière position de chaque voiture (vitesse)
         self._stops = 0
         self._was_box = False
         self._last_spd = {}
+        self._prog = {}  # course : progression cumulée de chaque voiture (tours + fraction), pour le classement
 
     def _open(self) -> bool:
         return sys.platform == "win32" and all(p.open() for p in self.pages.values())
@@ -321,16 +617,47 @@ class ACEvoSource:
         n = max(1, int(g.activeCars))
         mx, mz = _xz(g.carCoords[pi])
         if not (g.inPitLane or g.carLocation in (1, 2, 3)):
-            self.line.learn(mx, mz, float(g.npos))   # apprend le tracé ~25 fois/s
+            self.line.learn(mx, mz, float(g.npos))  # apprend le tracé ~25 fois/s
         others = [_xz(g.carCoords[i]) for i in range(min(n, 60)) if i != pi]
         return {"me": (mx, mz), "others": others, "t": time.monotonic() - self._t0}
 
     def fast_sample(self) -> dict | None:
-        # analyse du comportement (blocages, sous-virage…) : pas encore branchée pour AC EVO
-        return None
+        """Dynamique de ta voiture (~50 fois/s) pour l'analyse du pilotage : blocages, patinage, sous/survirage.
+        Mêmes clés et mêmes unités que LMU (voir telemetry.dynamics_sample)."""
+        if not self._open():
+            return None
+        g = self.pages["graphics"].read(Graphics)
+        if g.status != 2:
+            return None
+        p = self.pages["physics"].read(Physics)
+        core = [float(x) for x in p.tyreCoreTemperature]
+        bias = float(p.brakeBias)  # part à l'avant (0,62) ; LMU donne la part à l'arrière
+        return {
+            "lap": int(g.totalLapCount),
+            "f": min(1.0, max(0.0, float(g.npos))),
+            "pits": bool(g.inPitLane) or int(g.carLocation) in (1, 2, 3),
+            "speed": max(0.0, float(p.speedKmh) / 3.6),
+            "lat": float(p.accG[0]) * 9.81,  # AC EVO : en g ; LMU : en m/s²
+            "steer": float(p.steerAngle),
+            "thr": float(p.gas),
+            "brk": float(p.brake),
+            "alpha": [abs(float(x)) for x in p.slipAngle],  # radians, comme LMU
+            "ratio": [float(x) for x in p.slipRatio],  # négatif = roue qui bloque, comme LMU
+            # AC EVO ne donne pas la température intérieur/milieu/extérieur : on prend le cœur du pneu partout
+            "temps": [[t, t, t] for t in core],
+            "opt": 85.0,
+            "ride": [float(p.rideHeight[0]) / 1000, float(p.rideHeight[1]) / 1000],  # mm -> m
+            "tc": float(g.elec.tcLevel),
+            "abs": float(g.elec.absLevel),
+            "bias": (1 - bias) if 0.2 < bias < 0.8 else None,
+            "farb": None,
+            "rarb": None,
+            "btemp": [float(x) for x in p.brakeTemp],
+        }
 
     def read(self):
         from telemetry import Snapshot
+
         s = Snapshot()
         if not self.alive():
             return s
@@ -361,12 +688,17 @@ class ACEvoSource:
             self._t0 = time.monotonic()
             self._stops = 0
             self._prev.clear()
+            self._prog.clear()
+            self._opt_said = False
             if self.line.track != track:
                 self.line.reset(track)
         s.elapsed = time.monotonic() - self._t0
 
         ms = g.session.timeLeftMs
-        if st.timedRace or s.session != "course":
+        if s.session == "course" and g.session.totalLap > 0:
+            # course de 4 tours annoncée « 12 minutes, environ 6 tours » (20/11) : timedRace était vrai
+            s.max_laps = int(g.session.totalLap)
+        elif st.timedRace or s.session != "course":
             if "overtime" in phase_name.lower():
                 s.time_left = 0.0
             elif ms > 0:
@@ -380,9 +712,10 @@ class ACEvoSource:
         s.best_lap = g.bestLapMs / 1000 if 0 < g.bestLapMs < 3_600_000 else None
         lt = g.currentLapTimeMs / 1000
         s.lap_time = lt if 0 <= lt < 3600 else None
-        s.position = int(g.position)
-        s.class_position = int(g.position)
         s.num_cars = int(g.activeCars or g.totalDrivers)
+        # AC EVO compte la place à partir de 0 (le leader est 0) : 4e annoncé « P3 » au test du 19/11
+        s.position = min(int(g.position) + 1, max(1, s.num_cars))
+        s.class_position = s.position
         s.lap_invalid = not bool(g.validLap)
         s.driver = (_txt(g.driverName) + " " + _txt(g.driverSurname)).strip()
         s.finish_status = 1 if s.game_phase == 8 or (g.flag == 8 and s.session == "course") else 0
@@ -392,10 +725,11 @@ class ACEvoSource:
         s.energy = None
         s.limiter = bool(g.elec.pitLimiterOn)
         s.speed = max(0.0, float(p.speedKmh) / 3.6)
+        s.gear = int(p.gear) - 1  # AC : 0 = marche arrière, 1 = point mort, 2 = 1re
 
         # pneus et freins
         tyres = (g.tyreLF, g.tyreRF, g.tyreLR, g.tyreRR)
-        s.tyre_wear = [1.0] * 4                       # AC EVO ne donne pas l'usure
+        s.tyre_wear = [1.0] * 4  # AC EVO ne donne pas l'usure
         core = [float(x) for x in p.tyreCoreTemperature]
         surf = [(t.tempLeft + t.tempCenter + t.tempRight) / 3 for t in tyres]
         s.tyre_temp = core
@@ -407,7 +741,10 @@ class ACEvoSource:
         s.compound = _txt(g.tyreLF.compoundFront) or _txt(g.tyreLF.compoundRear)
         low = s.compound.lower()
         s.wet_tyres = any(k in low for k in ("wet", "rain", "pluie", "inter"))
-        s.tyre_opt = 0.0                              # inconnu : les alertes prennent leur valeur par défaut
+        s.tyre_opt = _tyre_opt(tyres, core, s.compound, s.wet_tyres)
+        if s.tyre_opt and not getattr(self, "_opt_said", False):
+            self._opt_said = True
+            print(f"  AC EVO pneus « {s.compound} » : température idéale retenue {s.tyre_opt:.0f} °C")
 
         # stands
         loc = int(g.carLocation)
@@ -422,13 +759,43 @@ class ACEvoSource:
         s.air_temp = float(p.airTemp)
         s.track_temp = float(p.roadTemp)
         s.yellow = g.flag == 5 or g.globalFlag == 5
+        # drapeaux de la direction de course (doc AC EVO) : 6 = noir (pénalité, passer au stand),
+        # 7 = noir et blanc (avertissement conduite)
+        s.penalties = 1 if g.flag == 6 else 0
+        s.pen_warning = g.flag == 7
+        # 9 = drapeau noir à rond orange (voiture trop abîmée : réparer au stand)
+        s.meatball = g.flag == 9
+        # temps gagné en coupant la piste : à rendre (lever le pied) avant une échéance, sinon pénalité
+        s.cut_gain_ms = max(0, int(g.raceCutGainedMs))
+        # pour comprendre les pénalités d'AC EVO : on note dans le journal quand ces valeurs changent
+        sig = (int(g.flag), int(g.globalFlag), int(g.raceCutGainedMs), round(float(g.raceCutDelta), 1))
+        if sig != getattr(self, "_pen_sig", None):
+            if getattr(self, "_pen_sig", None) is not None:
+                print(
+                    f"  AC EVO drapeau={sig[0]} global={sig[1]} coupe gagnée={sig[2]} ms delta={sig[3]} "
+                    f"échéance={int(g.distanceToDeadline)}"
+                )
+            self._pen_sig = sig
         s.track_len = float(st.trackLengthM) or (g.session.lapLengthKm * 1000)
 
+        # dégâts carrosserie : AC EVO donne 0..1 par zone, Apex attend 0/1/2 sur 8 zones
+        def lvl(v):
+            return 0 if v < 0.15 else 1 if v < 0.6 else 2
+
+        d = g.damage
+        s.dents = [lvl(d.front), lvl(d.right), lvl(d.rear), lvl(d.left), lvl(d.center), 0, 0, 0]
+
         try:
-            s.car_state = {"lights": g.instr.mainLight > 0, "limiter": bool(g.elec.pitLimiterOn),
-                           "wipers": int(g.instr.wiper), "tc": int(g.elec.tcLevel), "abs": int(g.elec.absLevel),
-                           "map": int(g.elec.engineMapLevel), "rpm": int(p.rpms),
-                           "bias": round(100 * g.elec.brakeBias, 1) if 0 < g.elec.brakeBias < 1 else None}
+            s.car_state = {
+                "lights": g.instr.mainLight > 0,
+                "limiter": bool(g.elec.pitLimiterOn),
+                "wipers": int(g.instr.wiper),
+                "tc": int(g.elec.tcLevel),
+                "abs": int(g.elec.absLevel),
+                "map": int(g.elec.engineMapLevel),
+                "rpm": int(p.rpms),
+                "bias": round(100 * g.elec.brakeBias, 1) if 0 < g.elec.brakeBias < 1 else None,
+            }
         except Exception:
             s.car_state = {}
 
@@ -451,11 +818,27 @@ class ACEvoSource:
             prev = self._prev.get(i)
             spd = math.hypot(x - prev[0], z - prev[1]) / max(1e-3, now - prev[2]) if prev else 0.0
             self._prev[i] = (x, z, now)
-            if spd > 120:      # téléportation (retour au stand)
+            if spd > 120:  # téléportation (retour au stand)
                 spd = 0.0
-            s.cars.append({"x": x, "z": z, "id": i, "spd": spd, "off": False, "f": f if f is not None else 0.0,
-                           "s": 0, "c": 0, "cls": s.car_class, "p": s.position if mine else 0, "me": mine,
-                           "pits": f is None and not mine, "rel": "", "best": s.best_lap if mine else None, "name": ""})
+            s.cars.append(
+                {
+                    "x": x,
+                    "z": z,
+                    "id": i,
+                    "spd": spd,
+                    "off": False,
+                    "f": f if f is not None else 0.0,
+                    "s": 0,
+                    "c": 0,
+                    "cls": s.car_class,
+                    "p": s.position if mine else 0,
+                    "me": mine,
+                    "pits": f is None and not mine,
+                    "rel": "",
+                    "best": s.best_lap if mine else None,
+                    "name": "",
+                }
+            )
             if not mine and f is not None and L and ref and not s.in_pits:
                 d = (f - s.lap_frac) % 1
                 t = d * ref
@@ -466,4 +849,85 @@ class ACEvoSource:
         if self.line.ready():
             s.gap_ahead = min(gaps_ahead) if gaps_ahead else None
             s.gap_behind = min(gaps_behind) if gaps_behind else None
+            if s.session == "course":
+                self._field(g, s, pi, n, now, ref)
         return s
+
+    def _field(self, g, s, pi, n, now, ref) -> None:
+        """Classement complet en course : AC EVO ne donne que les coordonnées des voitures. On suit la progression
+        de chacune (tours + fraction du tour) pour connaître la place et l'écart de tout le monde."""
+        mine = s.laps_done + s.lap_frac
+        seen = set()
+        for c in s.cars:
+            i = c["id"]
+            key = (g.carIds[i][0], g.carIds[i][1]) if i < 60 else i
+            seen.add(key)
+            f = s.lap_frac if c["me"] else (None if c["pits"] else c["f"])
+            st = self._prog.get(key)
+            if f is None:
+                if st:
+                    st["pits"] = True
+                continue
+            if st is None:
+                # 1re fois qu'on la voit : on la place à moins d'un demi-tour de toi
+                laps = round(mine - f)
+                st = self._prog[key] = {"laps": laps, "f": f, "t": None, "last": None, "pits": False}
+            else:
+                if st["f"] > 0.8 and f < 0.2:
+                    st["laps"] += 1
+                    if st["t"] is not None and ref and 0.7 * ref < now - st["t"] < 2.5 * ref:
+                        st["last"] = now - st["t"]
+                    st["t"] = now
+                elif st["f"] < 0.2 and f > 0.8:
+                    st["laps"] -= 1
+                st["f"], st["pits"] = f, False
+            if c["me"]:
+                st["laps"], st["f"] = s.laps_done, s.lap_frac
+            c["prog"] = st["laps"] + st["f"]
+        for k in list(self._prog):
+            if k not in seen:
+                del self._prog[k]
+        cars = [c for c in s.cars if "prog" in c]
+        me = next((c for c in cars if c["me"]), None)
+        if not me or not ref or len(cars) < 2:
+            return
+        order = sorted(cars, key=lambda c: -c["prog"])
+        my_place = order.index(me) + 1
+        # on ne s'en sert que si notre classement colle à celui du jeu (sinon un départ raté fausse tout)
+        if my_place != s.position:
+            return
+        for place, c in enumerate(order, 1):
+            c["p"] = place
+            if c["me"]:
+                continue
+            d = c["prog"] - me["prog"]
+            st = self._prog.get((g.carIds[c["id"]][0], g.carIds[c["id"]][1]))
+            s.rivals.append(
+                {
+                    "place": place,
+                    "cpos": place,
+                    "name": "",
+                    "gap": d * ref if abs(d) < 1 else None,
+                    "laps_diff": int(d) if abs(d) >= 1 else 0,
+                    "in_pits": bool(st and st["pits"]),
+                    "last_lap": st["last"] if st else None,
+                    "id": c["id"],
+                }
+            )
+
+
+def _tyre_opt(tyres, core, compound: str, wet: bool) -> float:
+    """Température idéale des pneus. AC EVO donne la température « normalisée » (1,0 = idéale ?) : si elle est
+    cohérente sur les 4 roues, on en déduit la vraie valeur ; sinon on prend une valeur connue selon le type de pneu."""
+    try:
+        est = [c / t.normTempCore for c, t in zip(core, tyres) if c > 40 and 0.3 < t.normTempCore < 2.5]
+        if len(est) == 4 and max(est) - min(est) < 8 and 55 < sum(est) / 4 < 120:
+            return round(sum(est) / 4)
+    except Exception:
+        pass
+    low = (compound or "").lower()
+    if wet:
+        return 60.0
+    if any(k in low for k in ("street", "road", "eco", "touring", "pilot sport 4", "ps4", "p zero ", "semi", "cup 2", "trofeo", "r888")):
+        return 75.0
+    return 85.0

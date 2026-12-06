@@ -1,4 +1,5 @@
 """Test de la fenêtre intégrée sur la machine de build : ouvre la fenêtre, vérifie qu'elle charge, la ferme."""
+
 import os
 import sys
 import threading

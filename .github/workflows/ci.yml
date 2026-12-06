@@ -1,0 +1,32 @@
+name: CI
+
+# Lint, format and tests on every push and pull request. Same checks as `just lci` on a dev machine.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          enable-cache: true
+
+      - uses: extractions/setup-just@v4
+
+      - name: Install
+        run: just install
+
+      - name: Local CI (version, requirements, lint, format, tests)
+        run: just lci

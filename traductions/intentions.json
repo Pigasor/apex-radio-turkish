@@ -26,6 +26,12 @@
    "en": "how much virtual energy"
   },
   {
+   "id": "vmax",
+   "groupe": "Course",
+   "fr": "donne-moi la vmax",
+   "en": "what's my top speed"
+  },
+  {
    "id": "pneus",
    "groupe": "Course",
    "fr": "comment sont mes pneus",

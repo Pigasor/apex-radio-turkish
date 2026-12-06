@@ -5,6 +5,7 @@ UserData\\player), puis appuie dessus avec SendInput en « code de touche physiq
 ça marche quelle que soit la disposition du clavier (AZERTY, QWERTY…).
 Utilisé par le Stream Deck (touches Voiture, Aides et Tchat).
 """
+
 from __future__ import annotations
 
 import json
@@ -43,14 +44,18 @@ COMMANDS = {
     # « Realtime Chat » (tchat libre), pas « Quick Chat #1..9 » (messages tout faits du jeu)
     "chat": [r"realtime chat|real ?time chat", r"^(?!.*(quick|#)).*\bchat\b|talk"],
 }
-DIRS = {"up": r"\b(up|incr\w*|plus|next|raise)\b|\+", "down": r"\b(down|decr\w*|minus|prev\w*|lower)\b|(?<![a-z])-(?![a-z])",
-        "fwd": r"forw\w*|front|fwd", "rear": r"rear\w*|back\w*|bwd"}
-HOLD = {"starter": 1.5}          # secondes : le démarreur doit rester enfoncé
-CHAT_DEFAULT = 0x14              # T, la touche de tchat par défaut
+DIRS = {
+    "up": r"\b(up|incr\w*|plus|next|raise)\b|\+",
+    "down": r"\b(down|decr\w*|minus|prev\w*|lower)\b|(?<![a-z])-(?![a-z])",
+    "fwd": r"forw\w*|front|fwd",
+    "rear": r"rear\w*|back\w*|bwd",
+}
+HOLD = {"starter": 1.5}  # secondes : le démarreur doit rester enfoncé
+CHAT_DEFAULT = 0x14  # T, la touche de tchat par défaut
 ENTER, ESC = 0x1C, 0x01
 
-_map: dict[str, int] = {}        # commande -> code de touche LMU (DirectInput = scancode)
-_names: dict[str, str] = {}      # commande -> nom de la commande dans LMU (pour le journal)
+_map: dict[str, int] = {}  # commande -> code de touche LMU (DirectInput = scancode)
+_names: dict[str, str] = {}  # commande -> nom de la commande dans LMU (pour le journal)
 _loaded_from = ""
 _lock = threading.Lock()
 
@@ -105,6 +110,7 @@ def load(user_data: str | Path | None = None, verbose: bool = True) -> int:
     if user_data is None:
         try:
             import setups
+
             user_data = Path(setups.find_settings_dir()).parent.parent
         except Exception:
             return 0
@@ -136,9 +142,11 @@ def load(user_data: str | Path | None = None, verbose: bool = True) -> int:
                     _map[cmd], _names[cmd] = code, name
                     break
             if cmd not in _map and not isinstance(pats, tuple):
-                for p in pats:   # motifs par ordre de préférence
-                    hit = next(((n, c) for n, c in found.items()
-                                if re.search(p, re.sub(r"^control\s*-\s*", "", n.lower().replace("_", " ")))), None)
+                for p in pats:  # motifs par ordre de préférence
+                    hit = next(
+                        ((n, c) for n, c in found.items() if re.search(p, re.sub(r"^control\s*-\s*", "", n.lower().replace("_", " ")))),
+                        None,
+                    )
                     if hit:
                         _names[cmd], _map[cmd] = hit
                         break
@@ -148,7 +156,7 @@ def load(user_data: str | Path | None = None, verbose: bool = True) -> int:
             print(f"  Touches LMU ({src}) : " + ", ".join(f"{c}={_names[c]}" for c in _map))
         else:
             print("  Touches LMU : aucune touche clavier trouvée (Stream Deck : commandes voiture indisponibles)")
-        if found and len(_map) < 6:   # pour régler la reconnaissance des noms
+        if found and len(_map) < 6:  # pour régler la reconnaissance des noms
             print("  Commandes clavier LMU : " + ", ".join(sorted(found)[:60]))
     return len(_map)
 
@@ -166,12 +174,23 @@ if sys.platform == "win32":
     ULONG_PTR = ctypes.c_size_t
 
     class _KI(ctypes.Structure):
-        _fields_ = [("wVk", wintypes.WORD), ("wScan", wintypes.WORD), ("dwFlags", wintypes.DWORD),
-                    ("time", wintypes.DWORD), ("dwExtraInfo", ULONG_PTR)]
+        _fields_ = [
+            ("wVk", wintypes.WORD),
+            ("wScan", wintypes.WORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ULONG_PTR),
+        ]
 
-    class _MI(ctypes.Structure):   # pour que l'union ait la bonne taille
-        _fields_ = [("dx", wintypes.LONG), ("dy", wintypes.LONG), ("mouseData", wintypes.DWORD),
-                    ("dwFlags", wintypes.DWORD), ("time", wintypes.DWORD), ("dwExtraInfo", ULONG_PTR)]
+    class _MI(ctypes.Structure):  # pour que l'union ait la bonne taille
+        _fields_ = [
+            ("dx", wintypes.LONG),
+            ("dy", wintypes.LONG),
+            ("mouseData", wintypes.DWORD),
+            ("dwFlags", wintypes.DWORD),
+            ("time", wintypes.DWORD),
+            ("dwExtraInfo", ULONG_PTR),
+        ]
 
     class _U(ctypes.Union):
         _fields_ = [("ki", _KI), ("mi", _MI)]
@@ -187,6 +206,7 @@ if sys.platform == "win32":
         inp = _IN(1, _U(ki=ki))
         ctypes.windll.user32.SendInput(1, ctypes.byref(inp), ctypes.sizeof(_IN))
 else:
+
     def _send(scan: int = 0, up: bool = False, char: str | None = None) -> None:
         print(f"  (touche simulée hors Windows : {char or hex(scan)} {'relâchée' if up else 'enfoncée'})")
 
@@ -219,7 +239,7 @@ def chat(text: str) -> bool:
 
     def run():
         _tap(key)
-        time.sleep(0.35)   # laisse la boîte de tchat s'ouvrir
+        time.sleep(0.35)  # laisse la boîte de tchat s'ouvrir
         for ch in text:
             _send(char=ch)
             _send(char=ch, up=True)

@@ -16,3 +16,8 @@ demo_setups/
 __pycache__/
 *.pyc
 webview/
+
+# dev tooling
+.pytest_cache/
+.ruff_cache/
+dist/

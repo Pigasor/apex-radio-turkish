@@ -41,5 +41,9 @@
   "com.apexradio.streamdeck.chat": {
     "Name": "Tchat rapide",
     "Tooltip": "Envoie un message tout prêt dans le tchat de LMU."
+  },
+  "com.apexradio.streamdeck.screen": {
+    "Name": "Écran Apex",
+    "Tooltip": "Pose-la sur toutes les touches d'une page : tout le Stream Deck affiche ton rapport en très grand et prend la couleur du drapeau (jaune, bleu, safety car, damier). Appuyer : répète."
   }
 }

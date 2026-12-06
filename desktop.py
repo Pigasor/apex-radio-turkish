@@ -22,7 +22,7 @@ from pathlib import Path
 from i18n import L
 
 HERE = Path(__file__).resolve().parent
-from paths import DATA, LOCAL  # noqa: E402
+from paths import LOCAL  # noqa: E402
 
 
 def _browser_app() -> str | None:
@@ -49,7 +49,7 @@ def open_window(url: str) -> None:
     if WINDOW is not None and WINDOW.ready and url.rstrip("/") == WINDOW.url.rstrip("/"):
         WINDOW.show()
         return
-    if url.endswith("/tel"):          # vue téléphone : dans le navigateur, c'est fait pour être copiée
+    if url.endswith("/tel"):  # vue téléphone : dans le navigateur, c'est fait pour être copiée
         webbrowser.open(url)
         return
     open_app_window(url)
@@ -60,9 +60,11 @@ def open_app_window(url: str) -> None:
     exe = _browser_app()
     if exe:
         try:
-            subprocess.Popen([exe, f"--app={url}", "--window-size=1500,920", "--no-first-run",
-                              "--no-default-browser-check"],
-                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), close_fds=True)
+            subprocess.Popen(
+                [exe, f"--app={url}", "--window-size=1500,920", "--no-first-run", "--no-default-browser-check"],
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                close_fds=True,
+            )
             return
         except OSError as e:
             print(f"  Fenêtre Apex impossible ({e}), j'ouvre le navigateur.")
@@ -74,6 +76,7 @@ def app_id() -> None:
     if sys.platform == "win32":
         try:
             import ctypes
+
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ApexRadio.App")
         except Exception:
             pass
@@ -83,16 +86,17 @@ def _set_icon(hwnd: int) -> None:
     """Logo Apex dans la barre de titre et la barre des tâches."""
     import ctypes
     from ctypes import c_int, c_uint, c_void_p, c_wchar_p
+
     u = ctypes.windll.user32
     u.LoadImageW.restype = c_void_p
     u.LoadImageW.argtypes = [c_void_p, c_wchar_p, c_uint, c_int, c_int, c_uint]
     u.SendMessageW.argtypes = [c_void_p, c_uint, c_void_p, c_void_p]
     ico = str(HERE / "apex.ico")
-    for kind, metric in ((1, 11), (0, 49)):          # ICON_BIG / SM_CXICON, ICON_SMALL / SM_CXSMICON
+    for kind, metric in ((1, 11), (0, 49)):  # ICON_BIG / SM_CXICON, ICON_SMALL / SM_CXSMICON
         size = u.GetSystemMetrics(metric)
-        h = u.LoadImageW(None, ico, 1, size, size, 0x10)   # IMAGE_ICON, LR_LOADFROMFILE
+        h = u.LoadImageW(None, ico, 1, size, size, 0x10)  # IMAGE_ICON, LR_LOADFROMFILE
         if h:
-            u.SendMessageW(c_void_p(hwnd), 0x80, c_void_p(kind), c_void_p(h))   # WM_SETICON
+            u.SendMessageW(c_void_p(hwnd), 0x80, c_void_p(kind), c_void_p(h))  # WM_SETICON
 
 
 class AppWindow:
@@ -110,6 +114,7 @@ class AppWindow:
             return False
         try:
             import webview  # noqa: F401
+
             return True
         except Exception as e:
             print(f"  Fenêtre intégrée indisponible ({e.__class__.__name__}: {e})")
@@ -121,6 +126,7 @@ class AppWindow:
         except Exception:
             try:
                 import ctypes
+
                 return ctypes.windll.user32.FindWindowW(None, "Apex Radio") or None
             except Exception:
                 return None
@@ -142,7 +148,7 @@ class AppWindow:
         threading.Thread(target=self.win.hide, daemon=True).start()
         if self.on_hidden:
             self.on_hidden()
-        return False      # on garde la radio : la fenêtre est seulement cachée
+        return False  # on garde la radio : la fenêtre est seulement cachée
 
     def show(self) -> None:
         try:
@@ -151,6 +157,7 @@ class AppWindow:
             h = self._hwnd()
             if h:
                 import ctypes
+
                 ctypes.windll.user32.SetForegroundWindow(h)
         except Exception as e:
             print(f"  Réouverture de la fenêtre : {e}")
@@ -159,9 +166,11 @@ class AppWindow:
     def run(self) -> None:
         """Bloque sur le fil principal jusqu'à la fin d'Apex Radio."""
         import webview
+
         global WINDOW
-        self.win = webview.create_window("Apex Radio", self.url, width=1500, height=920, min_size=(1000, 640),
-                                         background_color="#06070B", text_select=True)
+        self.win = webview.create_window(
+            "Apex Radio", self.url, width=1500, height=920, min_size=(1000, 640), background_color="#06070B", text_select=True
+        )
         self.win.events.shown += self._shown
         self.win.events.closing += self._closing
         WINDOW = self
@@ -193,6 +202,7 @@ class Tray:
         try:
             import pystray  # noqa: F401
             from PIL import Image  # noqa: F401
+
             return True
         except Exception as e:
             print(f"  Icône près de l'horloge indisponible ({e.__class__.__name__}: {e})")
@@ -200,6 +210,7 @@ class Tray:
 
     def _menu(self):
         import pystray
+
         v = self.state.voice
         item, sep = pystray.MenuItem, pystray.Menu.SEPARATOR
         return pystray.Menu(
@@ -207,11 +218,16 @@ class Tray:
             item(lambda _: L("Vue téléphone : ", "Phone view: ") + self.phone.replace("http://", ""), lambda: open_window(self.phone)),
             sep,
             item(lambda _: "Radio", lambda: _post(self.base + "/api/voice/toggle"), checked=lambda _: bool(v.enabled)),
-            item(lambda _: L("Silence (urgent seulement)", "Quiet (urgent only)"), lambda: _post(self.base + "/api/voice/quiet"),
-                 checked=lambda _: bool(v.quiet)),
+            item(
+                lambda _: L("Silence (urgent seulement)", "Quiet (urgent only)"),
+                lambda: _post(self.base + "/api/voice/quiet"),
+                checked=lambda _: bool(v.quiet),
+            ),
             sep,
-            item(lambda _: L("Ouvrir le journal (dépannage)", "Open the log (troubleshooting)"),
-                 lambda: os.startfile(LOCAL / "journal.txt") if hasattr(os, "startfile") else None),
+            item(
+                lambda _: L("Ouvrir le journal (dépannage)", "Open the log (troubleshooting)"),
+                lambda: os.startfile(LOCAL / "journal.txt") if hasattr(os, "startfile") else None,
+            ),
             item(lambda _: L("Quitter Apex Radio", "Quit Apex Radio"), self.quit),
         )
 
@@ -228,10 +244,13 @@ class Tray:
         if self.icon is None or self.cfg is None or self.cfg.get("tray_hint"):
             return
         try:
-            self.icon.notify(L("Apex Radio continue ici. Clique sur cette icône pour rouvrir le tableau de bord, "
-                               "clic droit pour quitter.",
-                               "Apex Radio keeps running here. Click this icon to reopen the dashboard, "
-                               "right-click to quit."), "Apex Radio")
+            self.icon.notify(
+                L(
+                    "Apex Radio continue ici. Clique sur cette icône pour rouvrir le tableau de bord, clic droit pour quitter.",
+                    "Apex Radio keeps running here. Click this icon to reopen the dashboard, right-click to quit.",
+                ),
+                "Apex Radio",
+            )
             self.cfg["tray_hint"] = True
             if self.save:
                 self.save(self.cfg)
@@ -242,17 +261,20 @@ class Tray:
         """Bloque (fil principal), ou tourne à côté de la fenêtre si detached."""
         import pystray
         from PIL import Image
+
         img = Image.open(HERE / "apex.ico")
         self.icon = pystray.Icon("ApexRadio", img, "Apex Radio", self._menu())
 
         def setup(icon) -> None:
             icon.visible = True
 
-        def keep_fresh() -> None:   # coches Radio / Silence et langue à jour, même changées depuis le tableau de bord
+        def keep_fresh() -> None:  # coches Radio / Silence et langue à jour, même changées depuis le tableau de bord
             import time
+
             while True:
                 time.sleep(3)
                 self.refresh()
+
         threading.Thread(target=keep_fresh, daemon=True).start()
         if detached:
             self.icon.run_detached(setup=setup)
@@ -274,4 +296,3 @@ def show_existing(base_url: str) -> None:
         urllib.request.urlopen(urllib.request.Request(base_url + "/api/show", data=b"{}", method="POST"), timeout=3).close()
     except Exception:
         open_app_window(base_url)
-

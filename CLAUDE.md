@@ -49,21 +49,30 @@ Créateur : Laurent (pseudo lolotuner), francophone : **réponds-lui en françai
 - OverTake.gg : fiche « Apex Radio - Voice Race Engineer » (LMU Misc), validée le 07/11/2026 : publier une « mise à jour » à chaque version.
 - Reddit : publications retirées par les filtres anti-spam (compte récent). Attendre, participer, puis une seule publication à la fois.
 - Toujours demander à Laurent de valider un texte avant de le publier à son nom.
+- Avant chaque version publique, lui dire clairement ce qui part chez tout le monde et qui n'a été testé que chez lui
+  (surtout tout ce qui interroge le jeu en arrière-plan, comme les sondes de `lmu_probe.py`). Il l'a demandé le 27/11/2026.
 
-## En cours (14/11/2026)
-- Deux branches de test, rien de publié :
-  - `test-1.2.13` (l'appli seule, publiable sans le Stream Deck) : nouvelles questions (freins, limites de piste, tour valide,
-    leader, qui est devant/derrière, arrêts, drapeaux, nombre de voitures, rythme), ordres d'arrêt appliqués tout de suite
-    (`apply_now` dans app.py, `prepare(mark_done=False)`), freins convertis de kelvins en °C, lecture du menu réessayée.
-  - `test-streamdeck-0.3.0` (part de `test-1.2.13`) : plugin Stream Deck 0.3.0. Touches « Commande voiture » (action `car`,
-    réglage `cmd`) avec l'état réel et « Tchat rapide » (action `chat`). `lmukeys.py` lit `UserData\player\keyboard.json`
-    (format réel vérifié : `{"Type": "Keyboard", "Input": {"Headlights": 20, ...}}`, codes DIK = scancodes ; « Traction Control 2 »
-    = TC Cut ; tchat = « Realtime Chat », jamais « Quick Chat #n »). État voiture dans `snap.car_state` (surtout pas `snap.car`,
-    qui est le nom de la voiture), envoyé sous la clé `car` de `/api/sd`.
+## Pièges connus (vérifiés)
+- `lmukeys.py` lit `UserData\player\keyboard.json` : `{"Type": "Keyboard", "Input": {"Headlights": 20, ...}}`, codes DIK = scancodes.
+  « Traction Control 2 » = TC Cut ; tchat = « Realtime Chat », jamais « Quick Chat #n ».
+- État de la voiture dans `snap.car_state` (surtout pas `snap.car`, qui est le nom de la voiture), envoyé sous la clé `car` de `/api/sd`.
+- Freins : le jeu donne des kelvins, convertir en °C.
+
+## Développement
+- Outils : `uv` (Python 3.12, `.venv`) et `just`. `just` liste les commandes. `just install` une fois, puis :
+  `just test`, `just lint`, `just fmt`, `just lci` (comme la CI), `just demo` (course simulée, sans le jeu).
+- Dépendances : dans `pyproject.toml` ET `requirements.txt` (lu par l'installateur Windows) ; `just check-requirements` vérifie.
+  Après un changement : `uv lock`. Version : `just bump X.Y.Z` (VERSION + pyproject), `just check-version` vérifie CHANGELOG et release-notes.
+- CI : `.github/workflows/ci.yml` lance `just lci` à chaque push (ruff bloquant). Les hooks Claude (`.claude/`) formatent
+  chaque fichier Python modifié et lancent lint + tests avant la fin d'un tour.
+- `git blame` : `git config blame.ignoreRevsFile .git-blame-ignore-revs` une fois, pour sauter le commit de formatage.
+- Tests dans `tests/` (pytest). Les modules ne doivent pas importer au niveau du fichier les grosses bibliothèques
+  (piper, faster_whisper, vosk, webview, pystray) : `tests/test_imports.py` le vérifie, et la CI tourne sous Linux sans le jeu.
+- Terminé = `just lci` passe, une ligne dans CHANGELOG.md si l'utilisateur le voit, et un test pour toute logique nouvelle ou corrigée.
+- Commits : titre court (moins de 72 caractères), le détail dans le corps du message.
+- État en cours, branches, reste à faire : `STATUS.md` (à tenir à jour, daté).
 - Laurent lance l'appli INSTALLÉE (`%LOCALAPPDATA%\Programs\Apex Radio`), pas IngenieurCourse : pour un essai, copier les
   fichiers dans les deux. Journal : `%LOCALAPPDATA%\Apex Radio\journal.txt`.
-- Reste à faire : course de test de Laurent (touches Voiture/Aides/Tchat, pneus à la voix, freins), durée du démarreur (1,5 s),
-  dossier Caméras du profil. Puis fusion de `test-1.2.13` sur main (1.2.13), puis du plugin.
 
 ## Idées / à faire
 - Vidéo de démo (Reel/Short) : question essence → réponse, spotter, « box box » + menu des stands réglé.

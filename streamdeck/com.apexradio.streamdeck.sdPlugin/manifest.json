@@ -1,8 +1,8 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Apex Radio",
-  "Version": "0.3.0.0",
-  "Author": "lolotuner",
+  "Version": "0.5.0.0",
+  "Author": "Apex Radio",
   "UUID": "com.apexradio.streamdeck",
   "Description": "Voice race engineer for Le Mans Ultimate: radio button, spotter, live race info, car commands that show their real state, and quick chat messages. Requires the free Apex Radio app.",
   "URL": "https://github.com/ApexRadio/apex-radio",
@@ -14,9 +14,9 @@
     "Version": "20",
     "Debug": "enabled"
   },
-  "SDKVersion": 2,
+  "SDKVersion": 3,
   "Software": {
-    "MinimumVersion": "6.4"
+    "MinimumVersion": "6.9"
   },
   "OS": [
     {
@@ -36,6 +36,24 @@
       "States": [
         {
           "Image": "imgs/actions/radio-key",
+          "TitleAlignment": "bottom",
+          "ShowTitle": false
+        }
+      ],
+      "UserTitleEnabled": false,
+      "SupportedInMultiActions": false
+    },
+    {
+      "UUID": "com.apexradio.streamdeck.screen",
+      "Name": "Apex screen",
+      "Tooltip": "Put it on every key of a page: the whole Stream Deck shows your gear in huge digits and lights up with the flag colour (yellow, blue, safety car, chequered). Press: repeat.",
+      "Icon": "imgs/actions/info",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/info-key",
           "TitleAlignment": "bottom",
           "ShowTitle": false
         }
@@ -215,6 +233,11 @@
       "Name": "profiles/Apex Radio",
       "DeviceType": 0,
       "DontAutoSwitchWhenInstalled": false
+    },
+    {
+      "Name": "profiles/Apex Radio TikTok",
+      "DeviceType": 0,
+      "DontAutoSwitchWhenInstalled": true
     }
   ]
 }

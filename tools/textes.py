@@ -10,6 +10,7 @@ phrases variées). Cet outil les retrouve tous et tient à jour un fichier par l
 Dans traductions/<code>.json, le traducteur remplit seulement « texte » (il peut s'aider de « en »).
 Les {0}, {1}… sont des valeurs remplies par l'appli (nombres, noms) : à garder, dans l'ordre voulu.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -36,8 +37,11 @@ def _template(n, slots: dict) -> str:
         if isinstance(v, ast.Constant):
             out.append(str(v.value))
         else:
-            key = ast.unparse(v.value) + ("!" + chr(v.conversion) if v.conversion > 0 else "") + \
-                (":" + ast.unparse(v.format_spec) if v.format_spec else "")
+            key = (
+                ast.unparse(v.value)
+                + ("!" + chr(v.conversion) if v.conversion > 0 else "")
+                + (":" + ast.unparse(v.format_spec) if v.format_spec else "")
+            )
             if key not in slots:
                 slots[key] = len(slots)
             out.append("{%d}" % slots[key])
@@ -48,6 +52,7 @@ def _align(fr: str, en: str) -> str:
     """Si l'anglais calcule une valeur autrement (ex. le « s » du pluriel), on lui donne le numéro de la valeur
     française à la même place, pour que le traducteur n'ait que des numéros qui existent."""
     import re
+
     f_ids = re.findall(r"\{(\d+)\}", fr)
     e_ids = re.findall(r"\{(\d+)\}", en)
     if not set(e_ids) - set(f_ids) or len(e_ids) != len(f_ids):
@@ -65,34 +70,55 @@ def extract() -> list[dict]:
         inside_L = set()
         pairs = []
         for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None)) in ("L", "L_", "tr") \
-                    and len(node.args) >= 2 and _is_text(node.args[0]) and _is_text(node.args[1]):
+            if (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "id", getattr(node.func, "attr", None)) in ("L", "L_", "tr")
+                and len(node.args) >= 2
+                and _is_text(node.args[0])
+                and _is_text(node.args[1])
+            ):
                 pairs.append((node.args[0], node.args[1], node.lineno))
                 inside_L.add(id(node.args[0]))
-        for node in ast.walk(tree):   # mots au pluriel : plural(n, "tour", "lap") -> « tour » et « tours »
-            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", None)) == "plural" \
-                    and len(node.args) >= 3 and all(isinstance(a, ast.Constant) and isinstance(a.value, str) for a in node.args[1:3]):
+        for node in ast.walk(tree):  # mots au pluriel : plural(n, "tour", "lap") -> « tour » et « tours »
+            if (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "id", getattr(node.func, "attr", None)) == "plural"
+                and len(node.args) >= 3
+                and all(isinstance(a, ast.Constant) and isinstance(a.value, str) for a in node.args[1:3])
+            ):
                 fw, ew = node.args[1].value, node.args[2].value
                 pairs.append((ast.Constant(fw), ast.Constant(ew), node.lineno))
                 pairs.append((ast.Constant(fw + "s"), ast.Constant(ew + "s"), node.lineno))
                 inside_L.update((id(node.args[1]), id(node.args[2])))
-        for node in ast.walk(tree):   # paires (français, anglais) des phrases variées : pick(…, [("…", "…"), …])
-            if isinstance(node, ast.Tuple) and len(node.elts) == 2 and all(_is_text(e) for e in node.elts) \
-                    and id(node.elts[0]) not in inside_L:
+        for node in ast.walk(tree):  # paires (français, anglais) des phrases variées : pick(…, [("…", "…"), …])
+            if (
+                isinstance(node, ast.Tuple)
+                and len(node.elts) == 2
+                and all(_is_text(e) for e in node.elts)
+                and id(node.elts[0]) not in inside_L
+            ):
                 pairs.append((node.elts[0], node.elts[1], node.lineno))
         # deux listes parallèles en arguments : _pep(["Bravo !", …], ["Well done!", …])
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
                 args = node.args
                 for x, y in zip(args, args[1:]):
-                    if isinstance(x, ast.List) and isinstance(y, ast.List) and len(x.elts) == len(y.elts) > 0 \
-                            and all(_is_text(e) for e in x.elts + y.elts):
+                    if (
+                        isinstance(x, ast.List)
+                        and isinstance(y, ast.List)
+                        and len(x.elts) == len(y.elts) > 0
+                        and all(_is_text(e) for e in x.elts + y.elts)
+                    ):
                         pairs += [(a, b, node.lineno) for a, b in zip(x.elts, y.elts)]
         # tableaux français / anglais : TIPS + TIPS_EN (même clés), ou KIND_EN = {"sous-virage": "understeer"}
         dicts = {}
         for node in tree.body:
-            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) \
-                    and isinstance(node.value, ast.Dict):
+            if (
+                isinstance(node, ast.Assign)
+                and len(node.targets) == 1
+                and isinstance(node.targets[0], ast.Name)
+                and isinstance(node.value, ast.Dict)
+            ):
                 d = {}
                 for k, v in zip(node.value.keys, node.value.values):
                     if k is not None and isinstance(v, ast.Constant) and isinstance(v.value, str):
@@ -125,6 +151,7 @@ def extract() -> list[dict]:
 def _norm(s: str) -> str:
     import html
     import re
+
     return re.sub(r"\s+", " ", html.unescape(s)).strip()
 
 
@@ -147,7 +174,7 @@ def _js_string(src: str, i: int):
             while k < len(src) and depth:
                 depth += {"{": 1, "}": -1}.get(src[k], 0)
                 k += 1
-            exprs.append(src[j + 2:k - 1].strip())
+            exprs.append(src[j + 2 : k - 1].strip())
             out.append("\0%d\0" % (len(exprs) - 1))
             j = k
             continue
@@ -164,11 +191,13 @@ def _slot(text: str, exprs: list, slots: dict) -> str:
         if e not in slots:
             slots[e] = len(slots)
         return "{%d}" % slots[e]
+
     return re.sub(r"\0(\d+)\0", rep, text)
 
 
 def extract_ui() -> list[tuple[str, str, str]]:
     import re
+
     out = []
     for f in sorted((ROOT / "ui").glob("*.html")):
         src = f.read_text(encoding="utf-8")
@@ -215,27 +244,38 @@ def update(code: str, name: str | None, comma: bool | None) -> None:
     # tournures des questions vocales : une entrée par intention (traductions/intentions.json)
     intents = json.loads((OUT / "intentions.json").read_text(encoding="utf-8"))["intentions"]
     kept = {q["id"]: q.get("tournures", []) for q in old.get("questions", [])}
-    questions = [{"id": i["id"], "groupe": i["groupe"], "fr": i["fr"], "en": i["en"],
-                  **({"ordre": True} if i.get("ordre") else {}), "tournures": kept.pop(i["id"], [])} for i in intents]
+    questions = [
+        {
+            "id": i["id"],
+            "groupe": i["groupe"],
+            "fr": i["fr"],
+            "en": i["en"],
+            **({"ordre": True} if i.get("ordre") else {}),
+            "tournures": kept.pop(i["id"], []),
+        }
+        for i in intents
+    ]
     data = {
         "_langue": name or old.get("_langue", code),
         "_virgule_decimale": comma if comma is not None else old.get("_virgule_decimale", False),
         "_aide": "Remplis « texte » pour chaque phrase (aide : « en »). Garde les {0}, {1}… : ce sont des valeurs.",
         "textes": texts,
         "_aide_questions": "Pour chaque question, écris dans « tournures » comment un pilote le dit dans ta langue. "
-                           "Des mots simples, dans l'ordre (d'autres mots peuvent s'intercaler) ; « | » sépare plusieurs "
-                           "façons de dire ; « * » = n'importe quel mot ; {n} = un nombre. Ex. : [\"wie viel sprit|benzin\"].",
+        "Des mots simples, dans l'ordre (d'autres mots peuvent s'intercaler) ; « | » sépare plusieurs "
+        "façons de dire ; « * » = n'importe quel mot ; {n} = un nombre. Ex. : [\"wie viel sprit|benzin\"].",
         "questions": questions,
     }
-    if done:   # traductions de phrases qui n'existent plus dans l'appli : gardées à part
+    if done:  # traductions de phrases qui n'existent plus dans l'appli : gardées à part
         data["_anciennes"] = done
     if kept:
         data["_anciennes_questions"] = kept
     path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     n = sum(1 for e in texts if e["texte"])
     nq = sum(1 for q in questions if q["tournures"])
-    print(f"{path.relative_to(ROOT)} : {len(texts)} textes, {n} traduits ({100 * n // max(1, len(texts))} %) ; "
-          f"{len(questions)} questions, {nq} avec tournures")
+    print(
+        f"{path.relative_to(ROOT)} : {len(texts)} textes, {n} traduits ({100 * n // max(1, len(texts))} %) ; "
+        f"{len(questions)} questions, {nq} avec tournures"
+    )
 
 
 def stats() -> None:
@@ -246,8 +286,10 @@ def stats() -> None:
         have = {e["fr"] for e in d.get("textes", []) if e.get("texte")}
         n = sum(1 for e in texts if e["fr"] in have)
         nq = sum(1 for q in d.get("questions", []) if q.get("tournures"))
-        print(f"  {f.stem} ({d.get('_langue', '?')}) : textes {n}/{len(texts)} ({100 * n // max(1, len(texts))} %), "
-              f"questions {nq}/{len(d.get('questions', []))}")
+        print(
+            f"  {f.stem} ({d.get('_langue', '?')}) : textes {n}/{len(texts)} ({100 * n // max(1, len(texts))} %), "
+            f"questions {nq}/{len(d.get('questions', []))}"
+        )
 
 
 if __name__ == "__main__":

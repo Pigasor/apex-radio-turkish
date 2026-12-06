@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      essai_store:
+        description: "Construire seulement le paquet Microsoft Store (pas d'installateur, pas de publication, pas d'annonce)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -27,7 +32,7 @@ jobs:
           $py = "3.12.10"
           New-Item -ItemType Directory -Force build\app | Out-Null
           # fichiers de l'appli
-          $files = Get-ChildItem -File | Where-Object { $_.Name -notin @("Lancer.bat", "Demo.bat", "build_public.py", ".gitignore", ".gitattributes", "CLAUDE.md", "CHANGELOG.md") }
+          $files = Get-ChildItem -File | Where-Object { $_.Name -notin @("Lancer.bat", "Demo.bat", "build_public.py", ".gitignore", ".gitattributes", "CLAUDE.md", "CHANGELOG.md", "STATUS.md", "justfile", "pyproject.toml", "uv.lock", ".python-version", ".git-blame-ignore-revs") }
           Copy-Item $files build\app\
           Copy-Item -Recurse ui, vendor, traductions build\app\
           # lanceur ApexRadio.exe (compilateur C# de .NET Framework, présent sur Windows)
@@ -43,7 +48,7 @@ jobs:
           build\app\python\python.exe get-pip.py --no-warn-script-location
           build\app\python\python.exe -m pip install --no-warn-script-location setuptools wheel
           build\app\python\python.exe -m pip install --no-warn-script-location -r requirements.txt
-          build\app\python\python.exe -c "import piper, faster_whisper, sounddevice, pygame, pystray, PIL, webview; print('composants OK')"
+          build\app\python\python.exe -c "import piper, faster_whisper, sounddevice, pygame, pystray, PIL, webview, vosk; print('composants OK')"
 
       - name: Voix turque + reconnaissance vocale incluses (rien à télécharger au 1er lancement)
         shell: pwsh
@@ -67,7 +72,7 @@ jobs:
       - name: Test de démarrage (import de l'appli)
         shell: pwsh
         working-directory: build\app
-        run: python\python.exe -c "import phrases, strategy, questions, laptimes, behavior, setups, tactics, alerts, debrief, i18n, updates, desktop, pystray; print('appli OK')"
+        run: python\python.exe -c "import phrases, strategy, questions, laptimes, behavior, setups, tactics, alerts, debrief, i18n, updates, desktop, pystray, quickcmd; print('appli OK')"
 
       - name: Test de la fenêtre intégrée (WebView2)
         shell: pwsh
@@ -80,16 +85,54 @@ jobs:
         working-directory: build\app
         run: |
           Copy-Item python\pythonw.exe python\ApexRadio.exe
+          # la signature de pythonw.exe serait abîmée par rcedit (Store : erreur 0x800700C1) : on l'enlève avant
+          python\python.exe ..\..\.github\scripts\strip_signature.py python\ApexRadio.exe
+          if ($LASTEXITCODE -ne 0) { throw "signature de ApexRadio.exe non enlevée" }
           try {
             Invoke-WebRequest "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -OutFile rcedit.exe
             .\rcedit.exe python\ApexRadio.exe --set-version-string FileDescription "Apex Radio" --set-version-string ProductName "Apex Radio" --set-version-string OriginalFilename "ApexRadio.exe" --set-version-string InternalName "ApexRadio" --set-icon ..\..\apex.ico
             Remove-Item rcedit.exe
           } catch { Write-Warning "rcedit indisponible : nom de fichier seulement ($_)" }
+          python\python.exe ..\..\.github\scripts\strip_signature.py python\ApexRadio.exe --check
+          if ($LASTEXITCODE -ne 0) { throw "ApexRadio.exe a une signature abîmée : le Microsoft Store le refuserait" }
           $p = Start-Process python\ApexRadio.exe -ArgumentList '-c "import webview, piper, sys; sys.exit(7)"' -Wait -PassThru
           if ($p.ExitCode -ne 7) { throw "ApexRadio.exe ne démarre pas Python correctement (code $($p.ExitCode))" }
           Write-Host "ApexRadio.exe OK"
 
+      - name: Paquet Microsoft Store (MSIX)
+        shell: pwsh
+        env:
+          # identité du Partner Center (Apex Radio → Identité du produit, Store ID 9NPPNPFX1LRB) : pas secret
+          ID: ApexRadio.ApexRadio
+          PUB: CN=88C68946-6C6E-4F43-94D6-67BA502D811B
+          PUBNAME: Apex Radio
+        run: |
+          $v = "${{ steps.v.outputs.version }}"
+          $p = ($v -split '[^0-9]+' | Where-Object { $_ -ne '' }) + @('0', '0', '0')
+          $mv = "$($p[0]).$($p[1]).$($p[2]).0"
+          Remove-Item -Recurse -Force build\msix -ErrorAction SilentlyContinue
+          Copy-Item -Recurse build\app build\msix
+          Get-ChildItem build\msix -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          Set-Content build\msix\store.txt "Microsoft Store"
+          build\app\python\python.exe store\make_assets.py apex.ico build\msix\Assets
+          $m = Get-Content store\AppxManifest.xml -Raw -Encoding UTF8
+          $esc = { param($x) [Security.SecurityElement]::Escape($x) }
+          $m = $m.Replace('__IDENTITY_NAME__', $env:ID).Replace('__PUBLISHER_NAME__', (& $esc $env:PUBNAME)).Replace('__PUBLISHER__', (& $esc $env:PUB)).Replace('__VERSION__', $mv)
+          [IO.File]::WriteAllText("$PWD\build\msix\AppxManifest.xml", $m, (New-Object Text.UTF8Encoding $false))
+          $mk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $mk) { throw "makeappx.exe introuvable (Windows SDK)" }
+          New-Item -ItemType Directory -Force store-out | Out-Null
+          & $mk.FullName pack /d build\msix /p "store-out\ApexRadio-$v.msix" /o
+          if ($LASTEXITCODE -ne 0) { throw "makeappx a échoué" }
+          Write-Host "Paquet Store : ApexRadio-$v.msix (version $mv, identité $env:ID)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ApexRadio-Store-${{ steps.v.outputs.version }}
+          path: store-out\*.msix
+
       - name: Installateur (Inno Setup)
+        if: ${{ !inputs.essai_store }}
         shell: pwsh
         run: |
           foreach ($f in "build\app\bundled\whisper\small\model.bin", "build\app\bundled\tr_TR-dfki-medium.onnx") {
@@ -101,13 +144,14 @@ jobs:
           & $iscc "/DAppVersion=${{ steps.v.outputs.version }}" installer\ApexRadio.iss
 
       - uses: actions/upload-artifact@v4
+        if: ${{ !inputs.essai_store }}
         with:
           name: ApexRadio-Setup-${{ steps.v.outputs.version }}
           path: dist\*.exe
 
       - name: Version déjà publiée ?
         id: known
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && !inputs.essai_store
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -117,7 +161,7 @@ jobs:
           exit 0
 
       - name: Publication (Release)
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && !inputs.essai_store
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}
@@ -126,7 +170,7 @@ jobs:
           files: dist/*.exe
 
       - name: Annonce sur Discord (nouvelle version seulement)
-        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && steps.known.outputs.existed == 'false'
+        if: ((github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && steps.known.outputs.existed == 'false') && !inputs.essai_store
         continue-on-error: true
         shell: pwsh
         env:
@@ -135,7 +179,7 @@ jobs:
 
       - name: Version de test déjà publiée ?
         id: knowntest
-        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+        if: (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')) && !inputs.essai_store
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
@@ -145,7 +189,7 @@ jobs:
           exit 0
 
       - name: Version de test (branche)
-        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')
+        if: (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/')) && !inputs.essai_store
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.v.outputs.version }}-test
@@ -157,7 +201,7 @@ jobs:
           files: dist/*.exe
 
       - name: Annonce accès anticipé sur Discord (nouvelle version de test seulement)
-        if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && steps.knowntest.outputs.existed == 'false'
+        if: (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && steps.knowntest.outputs.existed == 'false') && !inputs.essai_store
         continue-on-error: true
         shell: pwsh
         env:

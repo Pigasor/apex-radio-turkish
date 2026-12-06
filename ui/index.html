@@ -26,6 +26,13 @@
   .live .dot { background: var(--good); box-shadow: 0 0 10px var(--good); }
   button { font: inherit; color: var(--text); background: #0D1219; border: 1px solid var(--line2); border-radius: 999px; padding: 8px 14px; min-height: 40px; cursor: pointer; }
   button:hover { border-color: var(--accent); }
+  .iconbtn { width: 44px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--accent); }
+  .iconbtn .ico { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .iconbtn .ico .fill { fill: currentColor; stroke: none; }
+  .iconbtn .ico .accent { stroke: var(--warn, #FFD23F); }
+  .iconbtn:hover { background: rgba(0, 229, 255, .08); }
+  #quit.iconbtn { color: var(--alert); }
+  #quit.iconbtn:hover { border-color: var(--alert); background: rgba(255, 46, 136, .08); }
   button.off { color: var(--alert); border-color: var(--alert); }
   .layout { display: flex; gap: 16px; flex-wrap: wrap; align-items: stretch; }
   aside { flex: 1 1 340px; max-width: 460px; display: flex; flex-direction: column; gap: 16px; }
@@ -47,6 +54,8 @@
          border: 1px solid var(--accent); border-radius: 10px; background: rgba(var(--accent-rgb),.08); color: var(--text); font-weight: 600; }
   #upd a { color: #06070B; background: var(--accent); padding: 5px 12px; border-radius: 999px; text-decoration: none; font-weight: 700; letter-spacing: .04em; }
   #upd button { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
+  #upd button.updinst { color: #06070B; background: var(--accent); padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
+                        letter-spacing: .04em; min-height: 0; box-shadow: 0 0 14px rgba(var(--accent-rgb),.45); }
   #pen { display: none; margin-top: 6px; background: var(--alert); color: #06070B; font-weight: 700; letter-spacing: .06em; border-radius: 8px; padding: 6px 10px; animation: flash 1s steps(2) infinite; }
   @keyframes flash { 50% { opacity: .55; } }
   #quiet.on { background: var(--warn); color: #06070B; border-color: var(--warn); font-weight: 700; }
@@ -86,8 +95,46 @@
   .mid { display: flex; gap: 16px; flex-wrap: wrap; }
   .leftcol { flex: 0 1 290px; min-width: 250px; display: flex; flex-direction: column; gap: 16px; }
   .leftcol .tyres { gap: 8px; } .leftcol .tyre { padding: 8px 6px; } .leftcol .tyre b { font-size: 24px; }
+  /* style néon : tableau de bord (léger), atelier setup et fenêtre Fermer */
+  .card { border-color: rgba(var(--accent-rgb), .28); box-shadow: 0 0 14px rgba(var(--accent-rgb), .07), inset 0 0 10px rgba(var(--accent-rgb), .03); }
+  .card h2 { text-shadow: 0 0 8px rgba(var(--accent-rgb), .35); }
+  .wsbox .card { --c: 0,229,255; border-color: rgba(var(--c), .55); background: linear-gradient(180deg, rgba(var(--c), .07), rgba(var(--c), .015) 60%), var(--panel);
+                 box-shadow: 0 0 14px rgba(var(--c), .18), inset 0 0 10px rgba(var(--c), .06); }
+  .wsbox .card h2 { color: rgb(var(--c)); text-shadow: 0 0 8px rgba(var(--c), .55); }
+  .wsbox .card:nth-of-type(5n+2) { --c: 255,46,136; } .wsbox .card:nth-of-type(5n+3) { --c: 168,85,247; }
+  .wsbox .card:nth-of-type(5n+4) { --c: 61,255,162; } .wsbox .card:nth-of-type(5n+5) { --c: 255,210,63; }
+  .quitcard { border-color: rgba(255,46,136,.6); box-shadow: 0 0 30px rgba(255,46,136,.25), 0 10px 50px rgba(0,0,0,.6); }
+  /* affichage personnalisé (⚙ Affichage) */
+  body.lay-l #map, body.lay-xl #map { max-height: none; min-height: 300px; }
+  body.lay-xl #map { min-height: 52vh; }
+  body.lay-xl .leftcol { flex-basis: clamp(200px, 14vw, 240px) !important; }
+  body.no-tyres .tyrecard, body.no-weather .weathercard, body.no-chrono .chrono, body.no-behav #behav, body.no-behav #mapnote { display: none !important; }
+  body.no-tyres.no-weather .leftcol { display: none !important; }
+  body.no-map .mapcard { display: none !important; }
+  body.no-map .leftcol { flex: 1 1 auto !important; flex-direction: row !important; flex-wrap: wrap; }
+  body.no-map .leftcol > .card { flex: 1 1 260px; max-width: 560px; }
+  body.no-map .mid { align-items: flex-start; }
+  body.lay-s #map { max-height: 26vh; min-height: 150px; }
+  .hidecard { position: relative; }
+  .cardx { position: absolute; top: 8px; right: 10px; width: 22px; height: 22px; padding: 0; border-radius: 6px; font-size: 13px; line-height: 20px;
+    background: transparent; border: 1px solid transparent; color: var(--muted); opacity: .45; cursor: pointer; z-index: 2; }
+  .hidecard:hover .cardx { opacity: 1; border-color: var(--line); }
+  .cardx:hover { color: var(--alert); }
+  .mapzoom { display: inline-flex; gap: 4px; margin-left: auto; margin-right: 30px; }
+  .mapzoom button { width: 24px; height: 22px; padding: 0; font-size: 14px; line-height: 20px; border-radius: 6px; }
+  #dock { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
+  #dock[hidden] { display: none; }
+  #dock button { font-size: 12px; padding: 3px 10px; border-radius: 999px; }
   .mapcard { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
   #map { width: 100%; flex-grow: 1; min-height: 240px; max-height: 44vh; }
+  /* plein écran : le circuit entier, en grand (petit 2e écran) */
+  #mapfsinfo { display: none; }
+  .mapcard:fullscreen { background: var(--bg, #0b0f17); padding: 18px 24px; box-sizing: border-box; }
+  .mapcard:fullscreen #map { max-height: none; min-height: 0; height: calc(100vh - 90px); }
+  .mapcard:fullscreen #mapnote, .mapcard:fullscreen #behav, .mapcard:fullscreen .cardx,
+  .mapcard:fullscreen #mapsmall, .mapcard:fullscreen #mapbig, .mapcard:fullscreen #maplegend { display: none; }
+  .mapcard:fullscreen #mapfsinfo { display: inline; margin-left: 14px; font-size: 20px; font-weight: 700; }
+  .mapcard:fullscreen #mapfsinfo .fl { padding: 2px 10px; border-radius: 6px; margin-left: 10px; color: #111; }
   .chrono { flex-grow: 1; }
   #behav { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
   #behav .it { display: flex; gap: 8px; align-items: baseline; }
@@ -103,6 +150,11 @@
   .faster { color: var(--good); } .slower { color: var(--alert); }
   .scroll { overflow-x: auto; }
   #wait { padding: 90px 20px; text-align: center; }
+  #teamw { margin-top: 26px; }
+  .tmgrid { display: grid; grid-template-columns: repeat(4, minmax(120px, 1fr)); gap: 10px; max-width: 760px; margin: 14px auto; }
+  .tmgrid div { border: 1px solid rgba(255,46,136,.5); border-radius: 12px; padding: 10px; background: rgba(255,46,136,.06); box-shadow: 0 0 12px rgba(255,46,136,.15); }
+  .tmgrid span { display: block; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .tmgrid b { display: block; font-family: "JetBrains Mono", monospace; font-size: 20px; margin-top: 4px; color: var(--text); }
   #wait p { color: var(--muted); font-size: 17px; }
   .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--alert); }
   #ws { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 10; display: flex; justify-content: flex-end; }
@@ -131,11 +183,41 @@
   .bub.k-pep { border-left: 3px solid var(--good); }
   .bub.k-info { border-left: 3px solid var(--line, #2a3242); }
   .pitrow[hidden] { display: none !important; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 13; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+  .modal[hidden] { display: none; }
+  .quitcard { background: var(--bg); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px; width: min(360px, 90vw); text-align: center; box-shadow: 0 10px 50px rgba(0,0,0,.6); animation: pop .15s ease-out; }
+  .quitcard h2 { margin: 6px 0 4px; font-size: 20px; }
+  .quiticon { width: 54px; height: 54px; margin: 0 auto; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; color: var(--alert); background: rgba(255,46,136,.12); border: 1px solid rgba(255,46,136,.4); }
+  .quitbtns { display: flex; gap: 10px; margin-top: 18px; } .quitbtns button { flex: 1; padding: 10px; font-size: 15px; border-radius: 12px; }
+  .quitbtns .danger { background: var(--alert); border-color: var(--alert); color: #06070B; font-weight: 700; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: none; opacity: 1; } }
+  .byebye { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 20px; }
+  .byelogo { font-family: Orbitron, sans-serif; font-weight: 900; font-size: 34px; letter-spacing: .12em; color: var(--accent); text-shadow: 0 0 18px rgba(var(--accent-rgb),.6); }
+  .byetxt { font-size: 22px; font-weight: 600; } .byesub { color: var(--muted); }
+  #phonebox { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 12; display: flex; align-items: center; justify-content: center; }
+  #phonebox[hidden] { display: none; }
+  .phonecard { max-height: 92vh; overflow-y: auto; background: var(--bg); border: 1px solid var(--accent); border-radius: 16px; padding: 18px 20px; width: min(420px, 92vw); box-shadow: 0 0 40px rgba(var(--accent-rgb),.25); }
+  #qr { background: #fff; border-radius: 12px; padding: 12px; width: 220px; height: 220px; margin: 6px auto 0; }
+  #qr svg { width: 100%; height: 100%; display: block; }
+  .phonehelp summary { cursor: pointer; color: var(--accent); font-size: 14px; margin: 6px 0; }
+  .phonesteps { padding-left: 20px; margin: 8px 0; font-size: 14px; } .phonesteps li { margin: 4px 0; }
   #set { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 11; display: flex; justify-content: flex-end; }
   #set[hidden] { display: none; }
   .setbox { width: min(460px, 100%); }
-  .setsec { border: 1px solid var(--line, #1E2533); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
-  .setsec h2 { margin: 0 0 2px; }
+  .setsec { --c: 0,229,255; border: 1px solid rgba(var(--c),.55); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+            background: linear-gradient(180deg, rgba(var(--c),.07), rgba(var(--c),.015) 60%);
+            box-shadow: 0 0 14px rgba(var(--c),.18), inset 0 0 10px rgba(var(--c),.06); }
+  .setsec h2 { margin: 0 0 2px; color: rgb(var(--c)); text-shadow: 0 0 8px rgba(var(--c),.55); }
+  .setsec:nth-of-type(8n+1) { --c: 0,229,255; }    /* cyan */
+  .setsec:nth-of-type(8n+2) { --c: 255,46,136; }   /* rose */
+  .setsec:nth-of-type(8n+3) { --c: 168,85,247; }   /* violet */
+  .setsec:nth-of-type(8n+4) { --c: 61,255,162; }   /* vert */
+  .setsec:nth-of-type(8n+5) { --c: 255,210,63; }   /* jaune */
+  .setsec:nth-of-type(8n+6) { --c: 0,229,255; }
+  .setsec:nth-of-type(8n+7) { --c: 255,181,71; }   /* orange */
+  .setsec:nth-of-type(8n+8) { --c: 255,46,136; }
+  .setsec input[type=checkbox] { accent-color: rgb(var(--c)); }
+  .setsec input[type=range] { accent-color: rgb(var(--c)); }
   .setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; }
   .setrow select, .setrow input[type=range] { max-width: 230px; }
   .setctl { display: flex; align-items: center; gap: 8px; }
@@ -157,7 +239,8 @@
   .ver { border-top: 1px solid var(--line); padding: 8px 0; }
 
   /* ---- Tout sur un écran (PC) : rien ne défile, la radio et la carte s'adaptent ---- */
-  @media (min-width: 1100px) {
+  /* écran bas (portable, 2e écran, zoom Windows 150 %) : on garde la page qui défile, sinon les pneus et la carte sont écrasés */
+  @media (min-width: 1100px) and (min-height: 720px) {
     html, body { height: 100%; overflow: hidden; }
     .wrap { height: 100vh; padding: 12px 20px; gap: 12px; }
     header .logo { font-size: 24px; }
@@ -186,7 +269,7 @@
     .chrono { flex: 0 0 auto; }
     th { padding: 2px 4px; } td { padding: 4px 4px; }
   }
-  @media (min-width: 1100px) and (max-height: 800px) {
+  @media (min-width: 1100px) and (min-height: 720px) and (max-height: 800px) {
     .press { display: none; }
     #fc span:nth-child(n+2), #fc br { display: none; }
     #behav .it:nth-child(n+2) { display: none; }
@@ -204,7 +287,15 @@
     <div class="hright">
       <span class="muted" id="session"></span>
       <span class="pill" id="status"><span class="dot"></span><span id="statustxt">En attente du jeu…</span></span>
-      <button id="lmulaunch" class="act" hidden title="Démarre le jeu par Steam" data-en-title="Starts the game through Steam">▶ <span data-en="Launch LMU">Lancer LMU</span></button>
+      <span id="lmuwrap" style="display:inline-flex;position:relative">
+        <button id="lmulaunch" class="act" hidden title="Démarre le jeu par Steam" data-en-title="Starts the game through Steam" style="border-radius:10px 0 0 10px">▶ <span data-en="Launch LMU">Lancer LMU</span></button>
+        <button id="lmumore" class="act" hidden title="Changer de jeu" data-en-title="Change game" style="border-radius:0 10px 10px 0;border-left:1px solid rgba(0,0,0,.35);padding:0 10px">▾</button>
+        <div id="gamemenu" class="fsel-list" hidden style="position:absolute;top:calc(100% + 6px);left:0;min-width:210px">
+          <div class="fsel-opt gm" data-game="lmu">Le Mans Ultimate</div>
+          <div class="fsel-opt gm" data-game="acevo">Assetto Corsa EVO</div>
+          <div class="fsel-opt gm" data-game="ams2">Automobilista 2</div>
+        </div>
+      </span>
       <div class="racebtns" role="group" aria-label="En course">
         <button id="vtoggle" class="tog" title="Radio : l'ingénieur parle ou se tait" data-en-title="Radio: the engineer talks or stays silent">🔊 Radio</button>
         <button id="quiet" class="tog" title="Mode silence : l'ingénieur ne dit plus que l'urgent (box, drapeau jaune, spotter, réponses). Tu peux aussi dire « silence » ou « reparle » à la radio." data-en-title="Quiet mode: urgent calls only (box, yellow flag, spotter, answers). You can also say &quot;be quiet&quot; or &quot;talk again&quot; on the radio.">🤫 <span data-en="Quiet">Silence</span></button>
@@ -212,14 +303,16 @@
       </div>
       <button id="wsopen" class="act" style="border-radius:999px" data-en="SETUP WORKSHOP">ATELIER SETUP</button>
       <a id="records" class="pill" href="/records" style="color:#FFE500;text-decoration:none">RECORDS</a>
+      <a id="relais" class="pill" href="/relais" style="color:var(--text);text-decoration:none" data-en="STINTS">RELAIS</a>
       <a id="debriefs" class="pill" href="/debriefs" style="color:var(--text);text-decoration:none" data-en="DEBRIEFS">DÉBRIEFS</a>
-      <button id="setopen" title="Réglages" data-en-title="Settings" aria-label="Réglages">⚙️</button>
-      <a id="phone" class="pill" href="/tel" target="_blank" style="color:var(--text);text-decoration:none" title="Affichage téléphone" data-en-title="Phone view">📱</a>
-      <button id="quit" title="Fermer Apex Radio" aria-label="Fermer Apex Radio" data-en-title="Close Apex Radio">⏻</button>
+      <a id="comparebtn" class="pill" href="/compare" style="color:var(--text);text-decoration:none" title="Comparer deux tours : vitesse, gaz, frein, écart et carte" data-en-title="Compare two laps: speed, throttle, brake, gap and map" data-en="COMPARE">COMPARER</a>
+      <button id="setopen" title="Réglages" data-en-title="Settings" aria-label="Réglages" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button id="phone" title="Afficher Apex sur ton téléphone" data-en-title="Show Apex on your phone" aria-label="Téléphone" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="11" height="19" rx="2.4"/><path d="M8 5.2h3"/><circle cx="9.5" cy="18.2" r="1" class="fill"/><path d="M17.6 8.4a4.2 4.2 0 0 1 0 5.6" class="accent"/><path d="M20 6.4a7.2 7.2 0 0 1 0 9.6" class="accent"/></svg></button>
+      <button id="quit" title="Fermer Apex Radio" aria-label="Fermer Apex Radio" data-en-title="Close Apex Radio" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8.5"/><path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0"/></svg></button>
     </div>
   </header>
 
-  <div id="upd" role="status"><span id="updtxt"></span><a id="updlink" href="#" target="_blank" rel="noopener"></a><button id="updx" aria-label="Masquer" title="Masquer">×</button></div>
+  <div id="upd" role="status"><span id="updtxt"></span><a id="updlink" href="#" target="_blank" rel="noopener"></a><button id="updinst" class="updinst" hidden></button><button id="updx" aria-label="Masquer" title="Masquer">×</button></div>
 
   <div class="layout">
     <aside>
@@ -248,7 +341,26 @@
     </aside>
 
     <main>
-      <div id="wait" class="card"><div class="logo" style="font-size:34px">APEX//RADIO</div><p data-en="Start Le Mans Ultimate or Assetto Corsa EVO and get in your car: the dashboard will show up by itself.">Lance Le Mans Ultimate ou Assetto Corsa EVO et monte dans ta voiture : le tableau de bord s'affichera tout seul.</p></div>
+      <div id="wait" class="card"><div class="logo" style="font-size:34px">APEX//RADIO</div><p id="waitmsg" data-en="Start Le Mans Ultimate, Assetto Corsa EVO or Automobilista 2 and get in your car: the dashboard will show up by itself.<br><small>Automobilista 2: in the game, Options → System → Shared Memory → &laquo; Project CARS 2 &raquo;.</small>">Lance Le Mans Ultimate, Assetto Corsa EVO ou Automobilista 2 et monte dans ta voiture : le tableau de bord s'affichera tout seul.<br><small>Automobilista 2 : dans le jeu, Options → Système → Mémoire partagée → « Project CARS 2 ».</small></p>
+        <div id="teamw" hidden>
+          <div class="sub" style="letter-spacing:.2em;color:#FF2E88" data-en="TEAMMATE MODE">MODE ÉQUIPIER</div>
+          <div id="tm_who" style="font-size:26px;font-weight:700;margin:6px 0"></div>
+          <div class="tmgrid">
+            <div><span data-en="Position">Position</span><b id="tm_pos">–</b></div>
+            <div><span data-en="Laps">Tours</span><b id="tm_laps">–</b></div>
+            <div><span data-en="Last lap">Dernier tour</span><b id="tm_last">–</b></div>
+            <div><span data-en="Best">Meilleur</span><b id="tm_best">–</b></div>
+            <div><span data-en="Ahead">Devant</span><b id="tm_ahead">–</b></div>
+            <div><span data-en="Behind">Derrière</span><b id="tm_behind">–</b></div>
+            <div><span data-en="Stops">Arrêts</span><b id="tm_stops">–</b></div>
+            <div><span data-en="Time left">Temps restant</span><b id="tm_left">–</b></div>
+            <div><span data-en="Stint">Relais</span><b id="tm_stint">–</b></div>
+            <div><span data-en="Tyres">Pneus</span><b id="tm_tyres">–</b></div>
+            <div><span data-en="Last lap sectors">Secteurs du dernier tour</span><b id="tm_sectors">–</b></div>
+            <div><span data-en="Overall / penalties">Général / pénalités</span><b id="tm_overall">–</b></div>
+          </div>
+          <p style="font-size:13px" data-en="When a teammate drives, the game gives neither the fuel nor the tyre wear of the car. Ask the radio: position, gap, lap times, stops, stint, tyres.">Quand un coéquipier roule, le jeu ne donne ni l'essence ni l'usure des pneus de la voiture. Demande à la radio : position, écart, temps au tour, arrêts, relais, pneus.</p>
+        </div></div>
       <div id="dash" style="display:none;flex-direction:column;gap:16px;flex-grow:1">
         <div class="tiles">
           <section class="card">
@@ -275,6 +387,7 @@
             <div style="font-family:var(--title);font-weight:700;font-size:32px;margin-top:4px" id="box">–</div>
             <div class="sub" id="boxinfo">–</div>
             <div class="sub" id="pitstatus" style="margin-top:4px"></div>
+            <div class="sub" id="relayline" style="margin-top:4px" hidden></div>
             <div class="pitrow" style="display:flex;gap:4px;margin-top:6px;flex-wrap:wrap;align-items:center">
               <span class="sub" style="margin:0" data-en="Pit:">Stand :</span>
               <button class="pitm" data-m="auto">AUTO</button><button class="pitm" data-m="demande" data-en="ON REQUEST">À LA DEMANDE</button><button class="pitm" data-m="off">OFF</button>
@@ -283,14 +396,15 @@
           </section>
         </div>
 
+        <div id="dock" hidden><span class="muted" data-en="Hidden:">Masqué :</span></div>
         <div class="mid">
           <div class="leftcol">
-            <section class="card">
+            <section class="card tyrecard hidecard"><button class="cardx" data-hide="tyres" title="Masquer" data-en-title="Hide">✕</button>
               <h2><span data-en="Tyres">Pneus</span> <span id="compound"></span></h2>
               <div class="tyres" id="tyres"></div>
               <div class="row" style="margin-top:10px"><span data-en="Before critical wear">Avant usure critique</span><span id="tyrelaps">–</span></div>
             </section>
-            <section class="card">
+            <section class="card weathercard hidecard"><button class="cardx" data-hide="weather" title="Masquer" data-en-title="Hide">✕</button>
               <h2 data-en="Weather">Météo</h2>
               <div style="font-family:var(--title);font-weight:700;font-size:20px" id="weather">–</div>
               <div class="row" style="margin-top:6px"><span data-en="Air / track">Air / piste</span><span id="temps">–</span></div>
@@ -298,15 +412,17 @@
               <div id="fc" class="sub" style="margin-top:6px"></div>
             </section>
           </div>
-          <section class="card mapcard">
-            <div class="row" style="align-items:baseline;flex-wrap:wrap"><h2 style="margin:0"><span data-en="Track">Circuit</span> <span id="trackname"></span></h2><span class="sub" style="margin:0" id="maplegend"></span></div>
-            <svg id="map" role="img" aria-label="Carte du circuit avec les voitures en direct" data-en-aria="Live track map with all cars" preserveAspectRatio="xMidYMid meet"></svg>
+          <section class="card mapcard hidecard"><button class="cardx" data-hide="map" title="Masquer le circuit" data-en-title="Hide the track">✕</button>
+            <div class="row" style="align-items:baseline;flex-wrap:wrap"><h2 style="margin:0"><span data-en="Track">Circuit</span> <span id="trackname"></span></h2><span class="sub" style="margin:0" id="maplegend"></span>
+              <span class="mapzoom"><button id="mapsmall" title="Circuit plus petit" data-en-title="Smaller track">−</button><button id="mapbig" title="Circuit plus grand" data-en-title="Bigger track">+</button><button id="mapfull" title="Circuit en plein écran (Échap pour revenir)" data-en-title="Full-screen track (Esc to go back)">⛶</button></span>
+              <span id="mapfsinfo"></span></div>
+            <svg id="map" style="overflow:visible" role="img" aria-label="Carte du circuit avec les voitures en direct" data-en-aria="Live track map with all cars" preserveAspectRatio="xMidYMid meet"></svg>
             <div class="sub" id="mapnote"></div>
             <div id="behav"></div>
           </section>
         </div>
 
-        <section class="card chrono">
+        <section class="card chrono hidecard"><button class="cardx" data-hide="chrono" title="Masquer" data-en-title="Hide">✕</button>
           <div class="row" style="align-items:baseline;flex-wrap:wrap"><h2 style="margin:0" data-en="Lap times · sectors">Chronos · secteurs</h2><span class="sub" style="margin:0"><span data-en="Last / best">Dernier / meilleur</span> <span id="laps">–</span> · Record <span id="rec" style="color:var(--accent)">–</span> · <span data-en="ideal">idéal</span> <span id="ideal">–</span></span></div>
           <div class="scroll" style="margin-top:8px">
             <table>
@@ -322,47 +438,134 @@
 </div>
 
 <div id="listen" aria-live="polite" hidden><span class="ldot"></span><b id="listentxt">J'ÉCOUTE…</b></div>
+<div id="quitbox" class="modal" hidden>
+  <div class="quitcard" role="dialog" aria-modal="true" aria-labelledby="quittitle">
+    <div class="quiticon">⏻</div>
+    <h2 id="quittitle" data-en="Close Apex Radio?">Fermer Apex Radio ?</h2>
+    <p class="sub" style="font-family:inherit" data-en="The engineer will stop talking until you start Apex again.">L'ingénieur ne te parlera plus jusqu'au prochain lancement d'Apex.</p>
+    <div class="quitbtns">
+      <button id="quitno" data-en="Cancel">Annuler</button>
+      <button id="quityes" class="danger" data-en="Close">Fermer</button>
+    </div>
+  </div>
+</div>
+<div id="phonebox" hidden>
+  <div class="phonecard">
+    <button id="phoneclose" style="float:right" aria-label="Fermer">✕</button>
+    <h2 style="margin-top:0" data-en="Apex on your phone">Apex sur ton téléphone</h2>
+    <div id="qr"></div>
+    <div class="mono" id="phoneurl" style="margin:10px 0;color:var(--accent);word-break:break-all"></div>
+    <ol class="phonesteps">
+      <li data-en="Connect your phone to the same Wi-Fi as this PC.">Connecte ton téléphone au même Wi-Fi que ce PC.</li>
+      <li data-en="Scan the QR code with the camera (or type the address in the browser).">Scanne le QR code avec l'appareil photo (ou tape l'adresse dans le navigateur).</li>
+      <li data-en="Tip: in the browser menu, « Add to home screen » makes it an app icon.">Astuce : dans le menu du navigateur, « Ajouter à l'écran d'accueil » en fait une icône comme une appli.</li>
+    </ol>
+    <details class="phonehelp">
+      <summary data-en="Doesn't open on the phone?">Ça ne s'ouvre pas sur le téléphone ?</summary>
+      <ol class="phonesteps">
+        <li data-en="Check the phone is on the same Wi-Fi as the PC (not 4G/5G, not a guest Wi-Fi), and that no VPN is on.">Vérifie que le téléphone est sur le même Wi-Fi que le PC (pas en 4G/5G, pas sur un Wi-Fi invité) et qu'aucun VPN n'est allumé.</li>
+        <li data-en="On the PC: Start menu, type « Allow an app through Windows Firewall » and open it.">Sur le PC : menu Démarrer, tape « Autoriser une application via le Pare-feu Windows » et ouvre-le.</li>
+        <li data-en="Click « Change settings », find « apexradio » or « Python » in the list and tick Private and Public, then OK.">Clique sur « Modifier les paramètres », cherche « apexradio » ou « Python » dans la liste, coche Privé et Public, puis OK.</li>
+        <li data-en="Not in the list? « Allow another app » → « Browse », pick ApexRadio.exe in the folder below, then tick Private and Public.">Pas dans la liste ? « Autoriser une autre application » → « Parcourir », choisis ApexRadio.exe dans le dossier ci-dessous, puis coche Privé et Public.</li>
+      </ol>
+      <div class="mono" style="font-size:12px;word-break:break-all;color:var(--muted)">%LOCALAPPDATA%\Programs\Apex Radio\python</div>
+      <div class="sub" style="font-family:inherit;margin-top:6px" data-en="Then scan the QR code again. Still stuck? Ask on our Discord.">Puis rescanne le QR code. Toujours bloqué ? Demande sur notre Discord.</div>
+    </details>
+    <a href="/tel" target="_blank" class="pill" style="display:inline-block;margin-top:10px;color:var(--text);text-decoration:none" data-en="Open the phone view on this PC">Ouvrir la vue téléphone sur ce PC</a>
+  </div>
+</div>
 <div id="set" hidden>
   <div class="wsbox setbox">
     <div class="row" style="align-items:center"><div class="logo" style="font-size:20px" data-en="SETTINGS">RÉGLAGES</div><button id="setclose" aria-label="Fermer">✕</button></div>
-    <section class="setsec"><h2>🎙️ <span data-en="Voice">Voix</span></h2>
+    <section class="setsec"><h2>🎙️ <span data-en="Engineer">Ingénieur</span></h2>
       <div class="setrow"><span data-en="Engineer's voice">Voix de l'ingénieur</span><div class="setctl"><select id="vchoice" aria-label="Voix" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="setrow"><span data-en="Volume">Volume</span><div class="setctl"><input type="range" id="vol" min="0.6" max="1.6" step="0.1" aria-label="Volume de la radio" style="width:90px;padding:0"></div></div>
-      <div class="setrow"><span data-en="Test">Tester</span><div class="setctl"><button id="vtest" title="Tester la voix" data-en-title="Test the voice" data-en="Voice test">Test voix</button></div></div>
-    </section>
-    <section class="setsec"><h2>💬 <span data-en="Engineer">Ingénieur</span></h2>
-      <div class="setrow"><span data-en="Encouragement">Encouragements</span><div class="setctl"><select id="encourage" aria-label="Encouragements" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
-      <div class="setrow"><span data-en="Radio tone">Ton de la radio</span><div class="setctl"><select id="tone" aria-label="Ton de la radio" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow" style="align-items:center"><span data-en="Sound output">Sortie du son</span><select id="outdev" aria-label="Sortie du son"></select></div>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Where you hear the engineer. Pick your headset if your Discord friends can hear him.">Où tu entends l'ingé. Choisis ton casque si tes amis sur Discord l'entendent.</div>
+      <div class="setrow"><span data-en="How much he talks">Ce qu'il dit de lui-même</span><div class="setctl"><select id="talk" aria-label="Ce qu'il dit de lui-même" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" id="talknote"></div>
+      <div class="setrow"><span data-en="Driving coach">Coach de pilotage</span><div class="setctl"><select id="coachsel" aria-label="Coach" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Corner-by-corner tips (braking, entry, exit) and the time lost compared to your best lap.">Conseils virage par virage (freinage, entrée, sortie) et temps perdu par rapport à ton meilleur tour.</div>
+      <div class="setrow"><span data-en="Your first name">Ton prénom</span><div class="setctl"><input id="drvname" maxlength="24" placeholder="ex. Laurent" data-en-placeholder="e.g. Laurent" aria-label="Ton prénom" style="max-width:160px"></div></div>
+      <details id="talkdetail" style="font-size:13px">
+        <summary style="cursor:pointer;color:var(--muted)" data-en="Customise call by call">Personnaliser annonce par annonce</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+          <div class="setrow"><span data-en="Encouragement">Encouragements</span><div class="setctl"><select id="encourage" aria-label="Encouragements" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+          <div class="setrow"><span data-en="Lap time and sectors">Chrono et secteurs à chaque tour</span><div class="setctl" style="gap:10px">
+        <label><input type="checkbox" id="an_ch_essais"> <span data-en="Practice">Essais</span></label>
+        <label><input type="checkbox" id="an_ch_qualif"> <span data-en="Quali">Qualif</span></label>
+        <label><input type="checkbox" id="an_ch_course"> <span data-en="Race">Course</span></label></div></div>
+          <div class="setrow"><span data-en="Gaps ahead / behind (race)">Écarts devant / derrière (course)</span><div class="setctl"><select id="an_ecarts" aria-label="Écarts" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+          <div class="setrow"><label for="an_jaunes" data-en="Yellow flags ahead of me">Drapeaux jaunes devant moi</label><div class="setctl"><input type="checkbox" id="an_jaunes"></div></div>
+          <div class="setrow"><label for="an_trafic" data-en="Slower cars ahead (multiclass)">Voitures plus lentes devant (multiclasse)</label><div class="setctl"><input type="checkbox" id="an_trafic"></div></div>
+          <div class="setrow"><label for="an_leves" data-en="&quot;Yellows cleared&quot;">« Drapeaux jaunes levés »</label><div class="setctl"><input type="checkbox" id="an_leves"></div></div>
+          <div class="setrow"><label for="an_bip" data-en="Beep when I press the radio button">Bip quand j'appuie sur le bouton radio</label><div class="setctl"><input type="checkbox" id="an_bip"></div></div>
+          <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Only what the engineer says on his own. If you ask (&quot;what's my gap?&quot;, &quot;my sectors?&quot;), he always answers.">Seulement ce que l'ingé dit de lui-même. Si tu demandes (« mon écart ? », « mes secteurs ? »), il répond toujours.</div>
+        </div>
+      </details>
+      <div hidden><div class="setrow"><span data-en="Test">Tester</span><div class="setctl"><button id="vtest" title="Tester la voix" data-en-title="Test the voice" data-en="Voice test">Test voix</button></div></div><button id="lmulaunch2" data-en="▶ LAUNCH LE MANS ULTIMATE">▶ LANCER LE MANS ULTIMATE</button><div class="setrow"><label for="coaching" data-en="Driving tips on track">Conseils de pilotage en piste</label><div class="setctl"><input type="checkbox" id="coaching"></div></div><div class="setrow"><label for="coachrace" data-en="Corner time loss also in races">Temps perdu par virage aussi en course</label><div class="setctl"><input type="checkbox" id="coachrace"></div></div></div>
     </section>
     <section class="setsec"><h2>🎮 <span data-en="Radio &amp; wheel">Radio et volant</span></h2>
       <div class="setrow" style="align-items:center"><span data-en="Mic">Micro</span><select id="mic" aria-label="Micro"></select></div>
       <div class="setrow"><span data-en="Radio button">Bouton radio</span><div class="setctl"><span id="pttbtn2" style="color:var(--accent)">–</span></div></div>
       <button class="act" id="learn" data-en="CHOOSE THE RADIO BUTTON">CHOISIR LE BOUTON RADIO</button>
-      <div class="setrow"><span data-en="Voice recognition">Reconnaissance vocale</span><div class="setctl"><select id="asr" aria-label="Reconnaissance vocale" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
-      <div class="sub" id="asrnote" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Precise: understands you better, but answers ~2× slower (1.5 GB download the first time).">Précise : te comprend mieux, mais répond environ 2 fois moins vite (1,5 Go à télécharger la première fois).</div>
       <div class="setrow"><span data-en="Button use">Utilisation du bouton</span><div class="setctl"><select id="pttmode" aria-label="Bouton radio" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
-      <details id="shortcuts" open style="font-size:13px">
+      <details id="shortcuts" style="font-size:13px">
             <summary style="cursor:pointer;color:var(--muted)" data-en="Shortcuts (wheel / keyboard)">Raccourcis (volant / clavier)</summary>
             <div id="sclist" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
           </details>
     </section>
     <section class="setsec"><h2>🏁 <span data-en="Game">Jeu</span></h2>
-      <div class="setrow"><span data-en="My game">Mon jeu</span><div class="setctl"><select id="gamesel" aria-label="Jeu" style="max-width:none;border:0;padding:2px 4px"><option value="lmu">Le Mans Ultimate</option><option value="acevo">Assetto Corsa EVO</option></select></div></div>
-      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Used for the launch buttons. Apex Radio recognises the running game by itself either way.">Sert pour les boutons de lancement. De toute façon, Apex Radio reconnaît tout seul le jeu lancé.</div>
+      <div class="setrow"><span data-en="My game">Mon jeu</span><div class="setctl"><select id="gamesel" aria-label="Jeu" style="max-width:none;border:0;padding:2px 4px"><option value="lmu">Le Mans Ultimate</option><option value="acevo">Assetto Corsa EVO</option><option value="ams2">Automobilista 2</option></select></div></div>
       <div class="setrow"><label for="autolmu" data-en="Launch my game when Apex opens">Lancer mon jeu à l'ouverture d'Apex</label><div class="setctl"><input type="checkbox" id="autolmu"></div></div>
       <div class="setrow" id="lmumoderow"><span data-en="Launch mode">Mode de lancement</span><div class="setctl"><select id="lmumode" aria-label="Mode de lancement" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
-      <button id="lmulaunch2" data-en="▶ LAUNCH LE MANS ULTIMATE">▶ LANCER LE MANS ULTIMATE</button>
     </section>
     <section class="setsec"><h2>🎨 <span data-en="Look">Apparence</span></h2>
       <div class="setrow"><span data-en="Colour">Couleur</span><div class="setctl"><select id="accent" aria-label="Couleur" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="setrow"><span data-en="Language">Langue</span><div class="setctl"><select id="lang" title="Langue / Language" aria-label="Langue / Language"></select></div></div>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="To hide a card of the dashboard, hover it and click its ✕. The − / + under the track map change its size.">Pour masquer une case du tableau de bord, passe la souris dessus et clique sur sa croix ✕. Les boutons − / + sous le circuit changent sa taille.</div>
+      <div hidden><div class="setrow"><span data-en="Track map size">Taille du circuit</span><div class="setctl"><select id="lay_map" aria-label="Taille du circuit" style="max-width:none;border:0;padding:2px 4px"><option value="s" data-en="Small">Petite</option><option value="n" data-en="Normal">Normale</option><option value="l" data-en="Large">Grande</option><option value="xl" data-en="Extra large">Très grande</option></select></div></div>
+<div class="setrow"><span data-en="Show the track map">Afficher le circuit</span><div class="setctl"><input type="checkbox" id="lay_mapon" checked></div></div>
+<div class="setrow"><span data-en="Show tyres">Afficher les pneus</span><div class="setctl"><input type="checkbox" id="lay_tyres" checked></div></div>
+<div class="setrow"><span data-en="Show weather">Afficher la météo</span><div class="setctl"><input type="checkbox" id="lay_weather" checked></div></div>
+<div class="setrow"><span data-en="Show lap times">Afficher les chronos</span><div class="setctl"><input type="checkbox" id="lay_chrono" checked></div></div>
+<div class="setrow"><span data-en="Show driving notes under the map">Remarques de pilotage sous le circuit</span><div class="setctl"><input type="checkbox" id="lay_behav" checked></div></div></div>
+    </section>
+    <section class="setsec"><details id="advanced"><summary style="cursor:pointer"><h2 style="display:inline">⚙️ <span data-en="Advanced">Avancé</span></h2> <span class="sub" style="font-family:inherit;letter-spacing:0" data-en="(set once and forget)">(à régler une fois)</span></summary>
+      <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
+      <div class="setrow"><span data-en="Pit menu (LMU)">Menu des stands (LMU)</span><div class="setctl"><select id="pitmode" aria-label="Menu des stands" style="max-width:none;border:0;padding:2px 4px"><option value="auto" data-en="Auto">Auto</option><option value="demande" data-en="On request">À la demande</option><option value="off" data-en="Off">Off</option></select></div></div>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Auto: Apex sets fuel / energy, tyres and repairs in the LMU pit menu about a lap before your stop. On request: only when you say &quot;prepare the stop&quot;.">Auto : Apex règle l'essence / l'énergie, les pneus et les réparations dans le menu des stands de LMU environ un tour avant ton arrêt. À la demande : seulement quand tu dis « prépare l'arrêt ».</div>
+      <div class="setrow"><span data-en="Radio tone">Ton de la radio</span><div class="setctl"><select id="tone" aria-label="Ton de la radio" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow"><span data-en="Voice recognition">Reconnaissance vocale</span><div class="setctl"><select id="asr" aria-label="Reconnaissance vocale" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="sub" id="asrnote" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Precise: understands you better, but answers ~2× slower (1.5 GB download the first time).">Précise : te comprend mieux, mais répond environ 2 fois moins vite (1,5 Go à télécharger la première fois).</div>
+      <div class="setrow"><span data-en="Stream overlay (OBS)">Overlay pour les streams (OBS)</span><div class="setctl"><button id="ovcopy" data-en="Copy the link">Copier le lien</button></div></div>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="In OBS: add a « Browser » source, paste the link, size 1920 × 1080. Transparent background: only the engineer's radio messages show up. Add ?info=1 at the end for a small position / gaps bar.">Dans OBS : ajoute une source « Navigateur », colle le lien, taille 1920 × 1080. Fond transparent : seuls les messages radio de l'ingénieur s'affichent. Ajoute ?info=1 à la fin pour une petite barre position / écarts.</div>
+      <h3 style="margin:8px 0 0;font-size:14px">💬 <span data-en="Discord (team)">Discord (équipe)</span></h3>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Optional. Paste the webhook of your TEAM channel: Apex will post your lap times, setups and race debriefs there by itself. The link stays on this PC. For the public Apex Radio server, the share buttons copy the message and open Discord.">Facultatif. Colle le webhook du salon de TON ÉQUIPE : Apex y postera tout seul tes chronos, setups et débriefs de course. Le lien reste sur ce PC. Pour le serveur public Apex Radio, les boutons de partage copient le message et ouvrent Discord.</div>
+      <div class="setrow"><input id="hook" type="password" autocomplete="off" spellcheck="false" style="flex:1;min-width:0" placeholder="https://discord.com/api/webhooks/…" aria-label="Webhook Discord"></div>
+      <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap"><button id="hooksave" class="pill" data-en="Save and test">Enregistrer et tester</button><button id="hookdel" class="pill" data-en="Remove">Retirer</button><span id="hookmsg" class="sub" style="font-family:inherit;letter-spacing:0;margin:0"></span></div>
+      <details class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0"><summary style="cursor:pointer;color:var(--accent)" data-en="How do I get a webhook?">Comment avoir un webhook ?</summary>
+        <ol style="padding-left:18px;margin:6px 0">
+          <li data-en="In Discord, hover the team channel and click the gear ⚙️ (Edit channel).">Dans Discord, passe la souris sur le salon de l'équipe et clique sur la roue ⚙️ (Modifier le salon).</li>
+          <li data-en="Integrations → Webhooks → New webhook.">Intégrations → Webhooks → Nouveau webhook.</li>
+          <li data-en="Click the webhook, then Copy webhook URL, and paste it here.">Clique sur le webhook, puis Copier l'URL du webhook, et colle-la ici.</li>
+        </ol><span data-en="Never post this link in public: anyone who has it can write in the channel.">Ne poste jamais ce lien en public : n'importe qui qui l'a peut écrire dans le salon.</span></details>
+      </div></details>
     </section>
     <section class="setsec"><h2>🔄 <span data-en="Version">Version</span></h2>
       <div class="setrow"><span data-en="Installed version">Version installée</span><div class="setctl"><b id="vernow">–</b></div></div>
-      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="A problem since the last update? Download the previous version and install it over this one: your settings, records and setups are kept.">Un problème depuis la dernière mise à jour ? Télécharge la version précédente et installe-la par-dessus : tes réglages, records et setups sont gardés.</div>
+      <div id="verstore" class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" hidden data-en="Microsoft Store version: updates are installed by the Store.">Version Microsoft Store : les mises à jour sont installées par le Store.</div>
+      <div id="vergit" class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="A problem since the last update? Download the previous version and install it over this one: your settings, records and setups are kept.">Un problème depuis la dernière mise à jour ? Télécharge la version précédente et installe-la par-dessus : tes réglages, records et setups sont gardés.</div>
       <div class="row" style="gap:8px;flex-wrap:wrap;justify-content:flex-start">
         <a id="verprev" class="pill" href="#" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" hidden></a>
         <a id="verall" class="pill" href="https://github.com/Pigasor/apex-radio-turkish/releases" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" data-en="All versions">Toutes les versions</a>
+      </div>
+    </section>
+    <section class="setsec"><h2>🧰 <span data-en="Troubleshooting">Dépannage</span></h2>
+      <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="A problem during your session? Click the button: your log is copied, then paste it (Ctrl+V) on Discord, in #bugs. The last 20 logs are also kept in Documents\Apex Radio\journaux.">Un souci pendant ta séance ? Clique sur le bouton : ton journal est copié, colle-le (Ctrl+V) sur Discord, dans #bugs. Les 20 derniers journaux sont aussi gardés dans Documents\Apex Radio\journaux.</div>
+      <div class="row" style="gap:10px;flex-wrap:wrap;justify-content:flex-start;align-items:center">
+        <button id="logsend" class="act" style="border-radius:999px" data-en="📋 Copy my log">📋 Copier mon journal</button>
+        <span id="logmsg" class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0"></span>
       </div>
     </section>
     <section class="setsec"><h2>❤️ <span data-en="Support Apex Radio">Soutenir Apex Radio</span></h2>
@@ -405,6 +608,13 @@
     <section class="card">
       <h2 data-en="3 · History on this track">3 · Historique sur ce circuit</h2>
       <div id="wshist" class="sub"></div>
+    </section>
+    <section class="card">
+      <h2 data-en="4 · Share this setup">4 · Partager ce setup</h2>
+      <div class="sub" style="font-family:inherit;letter-spacing:0" data-en="Copies the setup file and opens the LMU setups channel on Discord: just press Ctrl+V.">Copie le fichier du setup et ouvre le salon setups LMU sur Discord : il ne reste qu'à faire Ctrl+V.</div>
+      <button class="act" id="wsshare" style="margin-top:10px;width:100%" data-en="📤 SHARE ON DISCORD">📤 PARTAGER SUR DISCORD</button>
+      <button id="wsteam" class="pill" style="margin-top:8px;width:100%" hidden data-en="🚀 Send to my team">🚀 Envoyer à mon équipe</button>
+      <div class="sub" id="wssharemsg" style="font-family:inherit;letter-spacing:0"></div>
     </section>
   </div>
 </div>
@@ -481,7 +691,7 @@ function applyLang() {
       el.setAttribute(attr, TA(el.dataset[keep], el.dataset[k]));
     }));
   fillLang();
-  lastRadio = ""; loadMics();
+  lastRadio = ""; loadMics(); loadOutputs();
 }
 const WHEELS_EN = ["FL", "FR", "RL", "RR"];
 const SESSION_EN = { course: "race", qualif: "qualifying", essais: "practice", warmup: "warm-up" };
@@ -505,15 +715,21 @@ function render(d) {
   if (d.update && d.update.version) $("ver").textContent = "v" + d.update.version;
   $("status").className = "pill" + (s.on_track ? " live" : "");
   $("lmulaunch").hidden = !!s.connected || !!d.demo;
+  $("lmumore").hidden = $("lmulaunch").hidden;
+  if ($("lmumore").hidden) $("gamemenu").hidden = true;
   GAME = d.game || GAME;
   if (!s.connected && Date.now() - lmuClicked > 60000) $("lmulaunch").innerHTML = `▶ ${T("Lancer", "Launch")} ${GAME_SHORT[GAME] || "LMU"}`;
   if (document.activeElement !== $("gamesel")) $("gamesel").value = GAME;
-  $("lmumoderow").hidden = GAME !== "lmu";
+  paintGames();
+  $("lmumoderow").style.display = GAME === "lmu" ? "" : "none";   // .setrow est en flex : l'attribut hidden ne suffit pas
   $("lmulaunch2").textContent = `▶ ${T("LANCER", "LAUNCH")} ${(GAME_LONG[GAME] || "Le Mans Ultimate").toUpperCase()}`;
   if (document.activeElement !== $("autolmu")) $("autolmu").checked = !!d.autolaunch_lmu;
   $("statustxt").textContent = s.on_track ? `${GAME_SHORT[s.game] || "LMU"} ${T("connecté", "connected")}` : (s.connected ? T("Jeu détecté", "Game detected") : T("En attente du jeu", "Waiting for the game"));
   $("session").textContent = s.on_track ? `${s.track} · ${carLabel(s.car_class, s.car)} · ${T(s.session, SESSION_EN[s.session] || s.session)}` : "";
   if (d.voice && document.activeElement !== $("vol")) $("vol").value = d.voice.volume;
+  if (d.voice && document.activeElement !== $("outdev") && ($("outdev").dataset.cur || "") !== (d.voice.out || "")) {
+    $("outdev").dataset.cur = d.voice.out || ""; loadOutputs();
+  }
   if (d.voice) { $("vtoggle").classList.toggle("on", !!d.voice.on); $("vtoggle").setAttribute("aria-pressed", !!d.voice.on); }
 
   if (d.voice && d.voice.list && document.activeElement !== $("vchoice")) {
@@ -526,6 +742,9 @@ function render(d) {
     if ($("vchoice").innerHTML !== opts) $("vchoice").innerHTML = opts;
   }
   if (d.voice) { $("quiet").classList.toggle("on", !!d.voice.quiet); $("quiet").setAttribute("aria-pressed", !!d.voice.quiet); }
+  // le bouton Spotter s'allume même hors piste (avant, il restait éteint tant qu'on n'était pas dans la voiture)
+  if (d.spotter) { $("spot").classList.toggle("on", !!d.spotter.on); $("spot").setAttribute("aria-pressed", !!d.spotter.on); }
+  if (d.phone) phoneUrl = d.phone;
   if (d.phone) $("phone").title = T(`Affichage téléphone : ${d.phone} (même Wi-Fi que le PC)`, `Phone view: ${d.phone} (same Wi-Fi as the PC)`);
   const tmD = d.times || {}, dlt = tmD.delta;
   $("delta").hidden = !(s.on_track && dlt != null);
@@ -533,9 +752,12 @@ function render(d) {
     $("delta").className = dlt < -0.02 ? "fast" : dlt > 0.02 ? "slow" : "";
     $("delta").innerHTML = `${dlt > 0 ? "+" : dlt < 0 ? "−" : "±"}${Math.abs(dlt).toFixed(2)}<small>vs ${tmD.delta_ref === "record" ? "record" : T("meilleur tour", "best lap")}</small>`;
   }
+  $("wsteam").hidden = !(d.share && d.share.webhook);
+  $("hook").placeholder = d.share && d.share.webhook ? T("✓ Webhook enregistré (colle un autre lien pour le changer)", "✓ Webhook saved (paste another link to change it)") : "https://discord.com/api/webhooks/…";
   const up = d.update || {};
   if (up.version) $("vernow").textContent = up.version;
   if (up.all) $("verall").href = up.all;
+  $("verstore").hidden = !up.store; $("vergit").hidden = !!up.store; $("verall").hidden = !!up.store;
   $("verprev").hidden = !(up.previous && up.previous.version);
   if (up.previous && up.previous.version) {
     $("verprev").textContent = T(`↩ Revenir à la ${up.previous.version}`, `↩ Go back to ${up.previous.version}`);
@@ -544,7 +766,19 @@ function render(d) {
   let hid = null; try { hid = localStorage.getItem("apex-upd-hide"); } catch (e) {}
   $("upd").style.display = up.latest && hid !== up.latest ? "flex" : "none";
   if (up.latest) {
-    $("updtxt").textContent = T(`Nouvelle version ${up.latest} disponible (tu as la ${up.version})`, `New version ${up.latest} available (you have ${up.version})`);
+    const dl = up.dl || {};
+    if (!window.updInstalling) {
+      if (dl.state === "ready") {
+        $("updtxt").textContent = T(`Nouvelle version ${up.latest} téléchargée, prête à installer (tu as la ${up.version})`, `New version ${up.latest} downloaded, ready to install (you have ${up.version})`);
+      } else if (dl.state === "downloading") {
+        $("updtxt").textContent = T(`Nouvelle version ${up.latest} : téléchargement… ${dl.pct || 0} %`, `New version ${up.latest}: downloading… ${dl.pct || 0}%`);
+      } else {
+        $("updtxt").textContent = T(`Nouvelle version ${up.latest} disponible (tu as la ${up.version})`, `New version ${up.latest} available (you have ${up.version})`);
+      }
+      $("updinst").hidden = dl.state !== "ready";
+      $("updinst").textContent = T("INSTALLER", "INSTALL");
+      $("updlink").hidden = dl.state === "ready" || dl.state === "downloading";
+    }
     $("updlink").textContent = T("TÉLÉCHARGER", "DOWNLOAD"); $("updlink").href = up.url;
     $("updx").onclick = () => { try { localStorage.setItem("apex-upd-hide", up.latest); } catch (e) {} $("upd").style.display = "none"; };
   }
@@ -560,7 +794,7 @@ function render(d) {
   if (key !== lastRadio) {
     lastRadio = key;
     $("radio").innerHTML = radio.slice().reverse().map(m =>
-      `<div class="bub ${m.urgent ? "urgent" : ""} ${m.me ? "me" : ""} k-${m.me ? "me" : kind(m.text)}"><small>${m.me ? T("TOI", "YOU") : T("JESSICA", "ENGINEER")} · ${fmtTime(m.t)}</small>${esc(m.me ? m.text.replace(/^Toi : /, "") : m.text)}</div>`).join("");
+      `<div class="bub ${m.urgent ? "urgent" : ""} ${m.me ? "me" : ""} k-${m.me ? "me" : kind(m.text)}"><small>${m.me ? T("TOI", "YOU") : ((d.voice && d.voice.name) ? d.voice.name.toUpperCase() : T("INGÉ", "ENGINEER"))} · ${fmtTime(m.t)}</small>${esc(m.me ? m.text.replace(/^Toi : /, "") : m.text)}</div>`).join("");
     $("radio").scrollTop = $("radio").scrollHeight;
   }
 
@@ -576,8 +810,14 @@ function render(d) {
   $("pttbtn2").textContent = t.learning && (t.learn_target || "ptt") === "ptt" ? T("appuie sur le bouton…", "press the button…") : (t.button || "–");
   renderShortcuts(t);
   renderOnboard(d);
+  if (document.activeElement !== $("coaching")) $("coaching").checked = d.coaching !== false;
+  if (document.activeElement !== $("coachrace")) $("coachrace").checked = d.coach_race !== false;
+  if (d.pit && document.activeElement !== $("pitmode")) $("pitmode").value = d.pit.mode;
   if (d.encourage && document.activeElement !== $("encourage")) $("encourage").value = d.encourage;
+  if (d.annonces) paintAnnonces(d.annonces);
+  if (typeof paintTalk === "function") { paintTalk(); paintCoach(); }
   if (d.tone && document.activeElement !== $("tone")) $("tone").value = d.tone;
+  if (d.driver_name !== undefined && document.activeElement !== $("drvname")) $("drvname").value = d.driver_name;
   if (d.ptt_mode && document.activeElement !== $("pttmode")) $("pttmode").value = d.ptt_mode;
   if (d.asr && document.activeElement !== $("asr")) $("asr").value = d.asr;
   if (d.asr_loading) $("asrnote").textContent = T("Chargement de la reconnaissance vocale… (l'ancienne reste active en attendant)", "Loading speech recognition… (the previous one stays active meanwhile)");
@@ -591,6 +831,25 @@ function render(d) {
   if (document.activeElement !== $("mic") && t.mic !== undefined) $("mic").value = t.mic == null ? "" : String(t.mic);
 
   $("wait").style.display = s.on_track ? "none" : "block";
+  const tmw = !s.on_track && s.team;
+  $("teamw").hidden = !tmw;
+  $("waitmsg").hidden = !!tmw;
+  if (tmw) {
+    const nm = x => (x || "").split(/\s+/).filter(Boolean).pop() || "";
+    $("tm_who").textContent = T(`${tmw.driver} roule`, `${tmw.driver} is driving`) + (tmw.pits ? T(" · aux stands", " · in the pits") : "");
+    $("tm_pos").textContent = `P${tmw.cpos}`;
+    $("tm_laps").textContent = tmw.laps ?? "–";
+    $("tm_last").textContent = fmtLap(tmw.last); $("tm_best").textContent = fmtLap(tmw.best);
+    $("tm_ahead").textContent = tmw.ahead ? `${tmw.ahead.gap != null ? "-" + tmw.ahead.gap.toFixed(1) + " s" : "–"} ${nm(tmw.ahead.name)}` : "–";
+    $("tm_behind").textContent = tmw.behind ? `${tmw.behind.gap != null ? "+" + tmw.behind.gap.toFixed(1) + " s" : "–"} ${nm(tmw.behind.name)}` : "–";
+    $("tm_stops").textContent = tmw.stops ?? "–";
+    $("tm_left").textContent = tmw.time_left != null ? `${Math.floor(tmw.time_left / 3600)}h${String(Math.floor(tmw.time_left % 3600 / 60)).padStart(2, "0")}` : "–";
+    $("tm_stint").textContent = tmw.stint_laps != null ? T(`${tmw.stint_laps} tour${tmw.stint_laps > 1 ? "s" : ""}`, `${tmw.stint_laps} lap${tmw.stint_laps !== 1 ? "s" : ""}`) : "–";
+    $("tm_tyres").textContent = tmw.compound || "–";
+    $("tm_sectors").textContent = tmw.sectors ? tmw.sectors.map(x => x.toFixed(1)).join(" · ") : "–";
+    $("tm_overall").textContent = `P${tmw.place ?? "–"} / ${tmw.penalties ?? 0}`;
+    if (tmw.blue) $("tm_who").textContent += T(" · drapeau bleu", " · blue flag");
+  }
   $("dash").style.display = s.on_track ? "flex" : "none";
   if (!s.on_track) return;
 
@@ -625,6 +884,13 @@ function render(d) {
     if (setupPrompt !== null && d.setup_prompt > setupPrompt) $("wsopen").click();   // fin de session : on ouvre l'atelier
     setupPrompt = d.setup_prompt;
   }
+  const rl = d.relay;
+  $("relayline").hidden = !rl;
+  if (rl) {
+    const e = s => String(s).replace(/</g, "&lt;");
+    $("relayline").innerHTML = `🔁 ${T("Relais", "Stint")} ${e(rl.stint)} · <b>${e(rl.driver)}</b>` + (rl.next ? ` → ${e(rl.next)} ${e(rl.when)}` : ` · ${e(rl.when)}`);
+    $("relayline").style.color = rl.soon ? "var(--warn)" : "";
+  }
   if (d.pit) {
     document.querySelectorAll(".pitm").forEach(b => b.classList.toggle("on", b.dataset.m === d.pit.mode));
     $("pitstatus").textContent = d.pit.status || (d.pit.mode === "auto" ? T("Je règle le menu des stands au moment du box.", "I'll set the pit menu when you box.") : "");
@@ -645,7 +911,6 @@ function render(d) {
   $("wet").textContent = `${n((s.wetness || 0) * 100, 0)} %`;
   $("fc").innerHTML = (d.forecast || []).filter(f => f.mins > 0).slice(0, 3).map(f =>
     `<span style="color:${f.rain >= 50 ? "var(--alert)" : "var(--muted)"}">+${f.mins} min : ${esc(f.sky)} (${f.rain}%)</span>`).join("<br>");
-  if (d.spotter) { $("spot").classList.toggle("on", !!d.spotter.on); $("spot").setAttribute("aria-pressed", !!d.spotter.on); }
   drawMap(d);
   $("laps").textContent = `${fmtLap(s.last_lap)} / ${fmtLap(s.best_lap)}`;
 
@@ -692,6 +957,12 @@ function mapProject(x, z) { const b = mapBox; return [(x - b.x0) * b.k + b.ox, (
 function drawMap(d) {
   const m = d.map || {}, s = d.snap || {};
   $("trackname").textContent = m.track ? "· " + m.track : "";
+  if (document.fullscreenElement) {   // bandeau du plein écran : ta place et le drapeau en cours
+    const fl = s.fcy_state > 0 ? [T("SAFETY CAR / FCY", "SAFETY CAR / FCY"), "#fbbf24"] : s.yellow ? [T("DRAPEAU JAUNE", "YELLOW FLAG"), "#fbbf24"]
+             : s.blue ? [T("DRAPEAU BLEU", "BLUE FLAG"), "#60a5fa"] : null;
+    const p = s.class_position || s.position;
+    $("mapfsinfo").innerHTML = (p ? `P${p}` : "") + (fl ? `<span class="fl" style="background:${fl[1]}">${fl[0]}</span>` : "");
+  }
   const now = Date.now();
   if (m.version !== mapVer && now - mapFetch > (m.ready ? 0 : 2000)) {
     mapFetch = now;
@@ -711,7 +982,9 @@ function drawMap(d) {
   }
   // secteurs colorés selon l'écart avec la voiture devant
   const ahead = ((d.times || {}).last || {}).ahead;
-  const secCol = i => !ahead ? "#2A3646" : ahead[i] < -0.05 ? "var(--good)" : ahead[i] > 0.05 ? "var(--alert)" : "#5B6B80";
+  // secteur sous drapeau jaune (jaune local, ou tout le circuit en FCY / safety car) : en jaune, prioritaire
+  const ysec = new Set(s.fcy_state > 0 || s.yellow ? [1, 2, 3] : (s.yellow_sectors || []));
+  const secCol = i => ysec.has(i + 1) ? "#FFD60A" : !ahead ? "#2A3646" : ahead[i] < -0.05 ? "var(--good)" : ahead[i] > 0.05 ? "var(--alert)" : "#5B6B80";
   let svg = "";
   for (let sec = 0; sec < 3; sec++) {
     let seg = [], segs = [];
@@ -721,10 +994,23 @@ function drawMap(d) {
       else if (seg.length) { segs.push(seg); seg = []; }
     });
     if (seg.length) segs.push(seg);
-    segs.forEach(sg => { if (sg.length > 1) svg += `<polyline points="${sg.map(q => q.join(",")).join(" ")}" fill="none" stroke="${secCol(sec)}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="${ahead ? 0.85 : 1}"/>`; });
+    segs.forEach(sg => { if (sg.length > 1) svg += `<polyline points="${sg.map(q => q.join(",")).join(" ")}" fill="none" stroke="${secCol(sec)}" stroke-width="${ysec.has(sec + 1) ? 14 : 10}" stroke-linecap="round" stroke-linejoin="round" opacity="${ysec.has(sec + 1) ? 1 : ahead ? 0.85 : 1}"/>`; });
   }
   // virages + comportement
   const ISSUE_COL = { "sous-virage": "#4DA3FF", "survirage": "#FF8A3D", "blocage": "#FF2E88", "patinage": "#FFE500" };
+  // noms des virages célèbres (le Raidillon, Mulsanne…) à côté du virage, une seule fois par nom
+  const ccx = mapBox.W / 2, ccy = mapBox.H / 2, seenNames = new Set(), fz = Math.max(1, mapBox.H / 1000);
+  ((d.behavior || {}).corners || []).forEach(c => {
+    if (!c.name) return;
+    const nm = (c.name[LANG === "fr" ? 0 : 1] || c.name[1] || "").replace(/^(le |la |les |l'|the )/i, "");
+    if (!nm || seenNames.has(nm)) return;
+    seenNames.add(nm);
+    const [x, y] = mapProject(c.x, c.z);
+    const dx = x - ccx, dy = y - ccy, n = Math.hypot(dx, dy) || 1;
+    const lx = x + dx / n * 26 * fz, ly = y + dy / n * 26 * fz + 7 * fz;
+    const anchor = dx / n > 0.35 ? "start" : dx / n < -0.35 ? "end" : "middle";
+    svg += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" fill="#C9D3E0" stroke="#06070B" stroke-width="${5 * fz}" paint-order="stroke" font-family="Inter, sans-serif" font-size="${Math.round(21 * fz)}" font-weight="600">${esc(nm[0].toUpperCase() + nm.slice(1))}</text>`;
+  });
   ((d.behavior || {}).corners || []).forEach(c => {
     const [x, y] = mapProject(c.x, c.z);
     const col = ISSUE_COL[c.issue] || "#5B6B80";
@@ -773,6 +1059,20 @@ function loadMics() {
   }).catch(() => {});
 }
 loadMics();
+function loadOutputs() {
+  fetch("/api/outputs").then(r => r.json()).then(list => {
+    const sel = $("outdev"), cur = sel.dataset.cur || "";
+    sel.innerHTML = `<option value="">${T("Sortie par défaut de Windows", "Windows default output")}</option>` +
+      list.map(o => `<option value="${esc(o.name)}">${esc(o.name)}${o.default ? T(" (défaut)", " (default)") : ""}</option>`).join("");
+    if (cur && ![...sel.options].some(o => o.value === cur))   // sortie choisie mais débranchée
+      sel.insertAdjacentHTML("beforeend", `<option value="${esc(cur)}">${esc(cur)} ${T("(débranchée)", "(unplugged)")}</option>`);
+    sel.value = cur;
+  }).catch(() => {});
+}
+loadOutputs();
+$("outdev").onfocus = loadOutputs;
+$("outdev").onchange = () => { $("outdev").dataset.cur = $("outdev").value; $("outdev").blur();
+  fetch("/api/output", { method: "POST", body: JSON.stringify({ name: $("outdev").value }) }); };
 function fillLang() {   // menu déroulant : chaque langue sous son propre nom
   const sel = $("lang"), codes = Object.keys(LANGS);
   if (sel.options.length !== codes.length || [...sel.options].some((o, i) => o.value !== codes[i]))
@@ -815,7 +1115,90 @@ $("pttmode").onchange = e => fetch("/api/pttmode", { method: "POST", body: JSON.
 $("tone").innerHTML = [["sobre", "Sobre (juste l'info)", "Plain (just the info)"], ["radio", "Radio d'équipe", "Team radio"],
   ["detente", "Détendu", "Laid-back"]].map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
 $("tone").onchange = e => fetch("/api/tone", { method: "POST", body: JSON.stringify({ tone: e.target.value }) });
+$("drvname").onchange = e => fetch("/api/driver", { method: "POST", body: JSON.stringify({ name: e.target.value.trim() }) });
+$("pitmode").onchange = e => fetch("/api/pit/mode", { method: "POST", body: JSON.stringify({ mode: e.target.value }) });
+$("ovcopy").onclick = async () => {
+  const url = location.origin + "/overlay";
+  try { await navigator.clipboard.writeText(url); } catch (e) { const a = document.createElement("textarea"); a.value = url; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); } catch (_) {} a.remove(); }
+  $("ovcopy").textContent = T("Copié ✓", "Copied ✓"); setTimeout(() => $("ovcopy").textContent = T("Copier le lien", "Copy the link"), 2500);
+};
+$("coachrace").onchange = e => fetch("/api/coach_race", { method: "POST", body: JSON.stringify({ on: e.target.checked }) });
+$("coaching").onchange = e => fetch("/api/coaching", { method: "POST", body: JSON.stringify({ on: e.target.checked }) });
 $("encourage").onchange = e => fetch("/api/encourage", { method: "POST", body: JSON.stringify({ level: e.target.value }) });
+
+// ---- annonces de l'ingé (ce qu'il dit de lui-même)
+const AN_SESS = ["essais", "qualif", "course"];
+$("an_ecarts").innerHTML = [["chaque", "À chaque tour", "Every lap"], ["normal", "De temps en temps", "Now and then"],
+  ["demande", "Seulement si je demande", "Only when I ask"]].map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+const AN_IDS = ["an_ecarts", "an_jaunes", "an_trafic", "an_leves", "an_bip", ...AN_SESS.map(x => "an_ch_" + x)];
+let anTouched = 0;
+function paintAnnonces(a) {
+  if (Date.now() - anTouched < 3000 || AN_IDS.some(id => document.activeElement === $(id))) return;
+  AN_SESS.forEach(x => $("an_ch_" + x).checked = !!(a.chrono || {})[x]);
+  $("an_ecarts").value = a.ecarts || "normal";
+  $("an_jaunes").checked = a.jaunes !== false;
+  $("an_trafic").checked = a.trafic !== false;
+  $("an_leves").checked = a.jaunes_leves !== false;
+  $("an_bip").checked = a.bip !== false;
+}
+function sendAnnonces() {
+  anTouched = Date.now();
+  const chrono = {}; AN_SESS.forEach(x => chrono[x] = $("an_ch_" + x).checked);
+  fetch("/api/annonces", { method: "POST", body: JSON.stringify({ chrono, ecarts: $("an_ecarts").value,
+    jaunes: $("an_jaunes").checked, trafic: $("an_trafic").checked, jaunes_leves: $("an_leves").checked, bip: $("an_bip").checked }) });
+}
+AN_IDS.forEach(id => $(id).addEventListener("change", sendAnnonces));
+
+// ---- réglage simple : « Ce qu'il dit de lui-même » (regroupe encouragements + annonces)
+const TALK = {
+  discret: { encourage: "discret", essais: false, qualif: false, course: false, ecarts: "demande", jaunes: true, trafic: false, leves: false },
+  normal:  { encourage: "normal", essais: true, qualif: true, course: false, ecarts: "normal", jaunes: true, trafic: true, leves: false },
+  bavard:  { encourage: "motivant", essais: true, qualif: true, course: true, ecarts: "chaque", jaunes: true, trafic: true, leves: true }};
+const TALK_NOTE = {
+  discret: () => T("Le strict nécessaire : drapeaux jaunes, alertes, stands. Tu lui demandes le reste.", "Only the essentials: yellow flags, warnings, pits. Ask him for the rest."),
+  normal: () => T("Chrono en essais et qualif, écarts de temps en temps en course, quelques encouragements.", "Lap times in practice and quali, gaps now and then in races, some encouragement."),
+  bavard: () => T("Chrono à chaque tour, écarts à chaque tour, beaucoup d'encouragements.", "Lap time every lap, gaps every lap, lots of encouragement."),
+  perso: () => T("Réglé à ta façon (voir « Personnaliser » plus bas).", "Your own mix (see « Customise » below).")};
+function talkOptions(withPerso) {
+  const o = [["discret", "Discret", "Quiet"], ["normal", "Normal", "Normal"], ["bavard", "Bavard", "Chatty"]];
+  if (withPerso) o.push(["perso", "Personnalisé", "Custom"]);
+  return o.map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+}
+function talkNow() {
+  const v = { encourage: $("encourage").value, essais: $("an_ch_essais").checked, qualif: $("an_ch_qualif").checked,
+    course: $("an_ch_course").checked, ecarts: $("an_ecarts").value, jaunes: $("an_jaunes").checked, trafic: $("an_trafic").checked, leves: $("an_leves").checked };
+  return Object.keys(TALK).find(k => Object.keys(TALK[k]).every(x => TALK[k][x] === v[x])) || "perso";
+}
+function paintTalk() {
+  if (document.activeElement === $("talk")) return;
+  const k = talkNow();
+  if ((k === "perso") !== !!$("talk").querySelector('option[value="perso"]')) $("talk").innerHTML = talkOptions(k === "perso");
+  $("talk").value = k;
+  $("talknote").textContent = TALK_NOTE[k]();
+}
+$("talk").innerHTML = talkOptions(false);
+$("talk").onchange = e => {
+  const p = TALK[e.target.value]; if (!p) return;
+  if ($("encourage").value !== p.encourage) { $("encourage").value = p.encourage; $("encourage").dispatchEvent(new Event("change")); }
+  AN_SESS.forEach(x => $("an_ch_" + x).checked = p[x]);
+  $("an_ecarts").value = p.ecarts; $("an_jaunes").checked = p.jaunes; $("an_trafic").checked = p.trafic; $("an_leves").checked = p.leves;
+  sendAnnonces(); $("talk").blur(); paintTalk();
+};
+["encourage", ...AN_IDS].forEach(id => $(id).addEventListener("change", paintTalk));
+
+// ---- réglage simple : coach (pilote les 2 anciennes cases cachées)
+$("coachsel").innerHTML = [["non", "Non", "Off"], ["essais", "En essais et qualif", "In practice and quali"],
+  ["toujours", "Toujours (aussi en course)", "Always (races too)"]].map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+function paintCoach() {
+  if (document.activeElement === $("coachsel")) return;
+  $("coachsel").value = !$("coaching").checked ? "non" : ($("coachrace").checked ? "toujours" : "essais");
+}
+$("coachsel").onchange = e => {
+  const on = e.target.value !== "non", race = e.target.value === "toujours";
+  if ($("coaching").checked !== on) { $("coaching").checked = on; $("coaching").dispatchEvent(new Event("change")); }
+  if (on && $("coachrace").checked !== race) { $("coachrace").checked = race; $("coachrace").dispatchEvent(new Event("change")); }
+  $("coachsel").blur();
+};
 
 // ---- raccourcis : spotter, radio, mode silence
 const SC = [["spotter", "Spotter on / off", "Spotter on / off"], ["radio", "Radio on / off", "Radio on / off"],
@@ -837,15 +1220,26 @@ $("askform").onsubmit = e => { e.preventDefault(); const q = $("ask").value.trim
 document.querySelectorAll(".pitm").forEach(b => b.onclick = () => fetch("/api/pit/mode", { method: "POST", body: JSON.stringify({ mode: b.dataset.m }) }));
 $("pitnow").onclick = () => fetch("/api/pit/now", { method: "POST" });
 $("spot").onclick = () => fetch("/api/spotter/toggle", { method: "POST" });
-$("quit").onclick = () => { if (confirmQuit()) fetch("/api/quit", { method: "POST" }).then(() => { document.body.innerHTML = "<p style='padding:40px;font-size:18px'>" + T("Apex Radio est fermé. Tu peux fermer cet onglet.", "Apex Radio is closed. You can close this tab.") + "</p>"; }); };
-function confirmQuit() { const b = $("quit"); if (b.dataset.armed) return true; b.dataset.armed = 1; b.textContent = T("Fermer ?", "Close?"); setTimeout(() => { delete b.dataset.armed; b.textContent = "⏻"; }, 3000); return false; }
+// ---- fermer Apex : petite fenêtre de confirmation
+$("quit").onclick = () => { $("quitbox").hidden = false; setTimeout(() => $("quitno").focus(), 50); };
+$("quitno").onclick = () => { $("quitbox").hidden = true; };
+$("quitbox").onclick = e => { if (e.target === $("quitbox")) $("quitbox").hidden = true; };
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("quitbox").hidden = true; $("phonebox").hidden = true; } });
+$("quityes").onclick = () => {
+  $("quityes").disabled = true;
+  fetch("/api/quit", { method: "POST" }).catch(() => {}).finally(() => {
+    document.body.innerHTML = `<div class="byebye"><div class="byelogo">APEX//RADIO</div>
+      <div class="byetxt">${T("À bientôt sur la piste ! 🏁", "See you on track! 🏁")}</div>
+      <div class="byesub">${T("Apex Radio est fermé. Tu peux fermer cette fenêtre.", "Apex Radio is closed. You can close this window.")}</div></div>`;
+  });
+};
 $("vol").onchange = () => fetch("/api/voice/volume", { method: "POST", body: JSON.stringify({ v: Number($("vol").value) }) });
 $("vtoggle").onclick = () => fetch("/api/voice/toggle", { method: "POST" });
 $("quiet").onclick = () => fetch("/api/voice/quiet", { method: "POST" });
 $("vtest").onclick = () => fetch("/api/voice/test", { method: "POST" });
 $("vchoice").onchange = () => { fetch("/api/voice/choose", { method: "POST", body: JSON.stringify({ id: $("vchoice").value }) }); $("vchoice").blur(); };
 // ------------------------------------------------------------ atelier setup
-let WS = null, wsTimer = null, wsSeen = new Set();
+let WS = null, wsTimer = null, wsSeen = new Set(), wsPick = null;   // wsPick : dossier / fichier choisis, pas encore validés
 async function wsSetDir(path) {
   $("wsdirmsg").textContent = T("Recherche…", "Searching…");
   const r = await (await fetch(path ? "/api/setup/dir" : "/api/setup/pickdir", {method: "POST", body: JSON.stringify({dir: path || ""})})).json();
@@ -864,8 +1258,13 @@ async function wsLoad(keepChecks) {
   $("wsdirbox").hidden = WS.ok !== false;
   document.querySelectorAll(".wsmode").forEach(b => b.classList.toggle("on", b.dataset.m === WS.mode));
   const folders = WS.folders || [];
-  if (document.activeElement !== $("wsfolder")) {
-    const sel = $("wsfolder").value || WS.folder || (folders[0] || {}).name || "";
+  // pas de reconstruction des listes pendant que tu choisis (avant : toutes les 3 s la liste revenait au setup
+  // déjà choisi, et le bouton « c'est ce setup… » renvoyait l'ancien : « ça fait rien », 23/11)
+  const busy = [$("wsfolder"), $("wsfile")].some(x => document.activeElement === x || (x._fsel && document.activeElement === x._fsel))
+    || [...document.querySelectorAll(".fsel-list")].some(x => x.id !== "gamemenu" && !x.hidden && getComputedStyle(x).display !== "none");
+    // (une liste déroulante VRAIMENT ouverte : on ne touche à rien ; le menu ▾ des jeux, caché, ne compte pas)
+  if (!busy) {
+    const sel = (wsPick && wsPick.folder) || $("wsfolder").value || WS.folder || (folders[0] || {}).name || "";
     $("wsfolder").innerHTML = folders.map(f => `<option ${f.name === sel ? "selected" : ""}>${esc(f.name)}</option>`).join("");
     fillFiles();
   }
@@ -922,21 +1321,24 @@ function fillFiles() {
   const mine = WS.series || "";
   // les setups de la version en piste (ELMS / WEC) d'abord
   const sorted = mine ? [...files].sort((a, b) => ((tags[b] === mine) - (tags[a] === mine))) : files;
-  $("wsfile").innerHTML = sorted.map(n => `<option value="${esc(n)}" ${n === WS.current ? "selected" : ""}>${esc(n)}${tags[n] && !n.toUpperCase().includes(tags[n]) ? ` (${tags[n]})` : ""}</option>`).join("");
+  const want = wsPick && wsPick.folder === $("wsfolder").value && files.includes(wsPick.file) ? wsPick.file : WS.current;
+  $("wsfile").innerHTML = sorted.map(n => `<option value="${esc(n)}" ${n === want ? "selected" : ""}>${esc(n)}${tags[n] && !n.toUpperCase().includes(tags[n]) ? ` (${tags[n]})` : ""}</option>`).join("");
 }
-$("wsfolder").onchange = fillFiles;
+$("wsfolder").onchange = () => { wsPick = { folder: $("wsfolder").value, file: null }; fillFiles(); };
+$("wsfile").onchange = () => { wsPick = { folder: $("wsfolder").value, file: $("wsfile").value }; };
 function renderRace() {
   const f = WS.fuel || {}, box = $("wsrace");
-  if (WS.mode !== "Course") { box.innerHTML = ""; return; }
+  if (WS.mode !== "Course" && WS.mode !== "Qualif") { box.innerHTML = ""; return; }
+  const q = WS.mode === "Qualif";
   if (document.activeElement && box.contains(document.activeElement)) return;
   const conso = f.fpl ? T(`conso mesurée ${f.fpl.toFixed(2).replace(".", ",")} L/tour`, `measured consumption ${f.fpl.toFixed(2)} L/lap`) : T("conso pas encore mesurée", "consumption not measured yet");
   const res = f.litres ? `<b style="color:#FFE500">${f.litres} L ${T("au départ", "at the start")}</b> (${esc(f.why)})` : esc(f.why || "");
-  box.innerHTML = `<div class="race"><span>${T("Durée de la course", "Race length")}</span><input id="racemin" type="number" min="1" max="1440" step="1" value="${f.race_min || ""}" aria-label="${T("Durée de la course en minutes", "Race length in minutes")}"> min
-    <span class="muted">${T("ou", "or")}</span><input id="racelaps" type="number" min="1" max="500" value="${f.race_laps || ""}" aria-label="${T("Nombre de tours", "Number of laps")}"> ${T("tours", "laps")}
+  box.innerHTML = `<div class="race"><span>${q ? T("Durée de la qualif", "Qualifying length") : T("Durée de la course", "Race length")}</span><input id="racemin" type="number" min="1" max="1440" step="1" value="${f.race_min || ""}" aria-label="${q ? T("Durée de la qualif en minutes", "Qualifying length in minutes") : T("Durée de la course en minutes", "Race length in minutes")}"> min
+    <span class="muted">${T("ou", "or")}</span><input id="racelaps" type="number" min="1" max="500" value="${f.race_laps || ""}" aria-label="${q ? T("Nombre de tours lancés", "Number of flying laps") : T("Nombre de tours", "Number of laps")}"> ${q ? T("tours lancés", "flying laps") : T("tours", "laps")}
     <button id="raceok" class="pitm">OK</button></div><div>${conso} · ${res}</div>`;
   const saveRace = async () => {
     const minutes = Number($("racemin").value) || null, laps = Number($("racelaps").value) || null;
-    await fetch("/api/setup/race", { method: "POST", body: JSON.stringify({ minutes: laps ? null : minutes, laps }) });
+    await fetch("/api/setup/race", { method: "POST", body: JSON.stringify({ minutes: laps ? null : minutes, laps, mode: WS.mode }) });
     if (document.activeElement) document.activeElement.blur();
     wsLoad(true);
   };
@@ -962,7 +1364,7 @@ function renderOnboard(d) {
     [!!t.button, T("Choisis ton bouton radio (volant ou clavier)", "Pick your radio button (wheel or keyboard)"), "set"],
     [OB.voiceTested, T("Teste la voix de l'ingénieur", "Test the engineer's voice"), "set"],
     [!!t.heard, T("Appuie sur ton bouton radio et dis « tu m'entends ? »", "Hold your radio button and say \"can you hear me?\""), "set"],
-    [!!s.connected, T("Lance ton jeu (Le Mans Ultimate ou Assetto Corsa EVO)", "Start your game (Le Mans Ultimate or Assetto Corsa EVO)"), "lmu"],
+    [!!s.connected, T("Lance ton jeu (Le Mans Ultimate, Assetto Corsa EVO ou Automobilista 2)", "Start your game (Le Mans Ultimate, Assetto Corsa EVO or Automobilista 2)"), "lmu"],
   ];
   if (t.heard) try { localStorage.setItem("apex_heard", "1"); } catch (e) {}
   try { if (localStorage.getItem("apex_heard") === "1") steps[2][0] = true; } catch (e) {}
@@ -972,21 +1374,138 @@ function renderOnboard(d) {
 }
 $("oblist").onclick = e => { const a = e.target.dataset.ob; if (a === "lmu") launchLMU(); else if (a) $("setopen").click(); };
 $("obx").onclick = () => { try { localStorage.setItem("apex_onboard", "done"); } catch (e) {} $("onboard").hidden = true; };
-$("vtest").addEventListener("click", () => { OB.voiceTested = true; try { localStorage.setItem("apex_vtested", "1"); } catch (e) {} });
+// voix « testée » dès que le pilote règle la voix, le volume ou la sortie (l'ingé parle à chaque fois)
+const obVoice = () => { OB.voiceTested = true; try { localStorage.setItem("apex_vtested", "1"); } catch (e) {} };
+["vtest", "vchoice", "vol", "outdev"].forEach(id => $(id) && $(id).addEventListener(id === "vtest" ? "click" : "change", obVoice));
 // ---- lancer Le Mans Ultimate (par Steam)
 let lmuClicked = 0, GAME = "lmu";
-const GAME_SHORT = { lmu: "LMU", acevo: "AC EVO" }, GAME_LONG = { lmu: "Le Mans Ultimate", acevo: "Assetto Corsa EVO" };
-$("gamesel").onchange = e => { GAME = e.target.value; fetch("/api/game", { method: "POST", body: JSON.stringify({ game: GAME }) }); };
+const GAME_SHORT = { lmu: "LMU", acevo: "AC EVO", ams2: "AMS2" }, GAME_LONG = { lmu: "Le Mans Ultimate", acevo: "Assetto Corsa EVO", ams2: "Automobilista 2" };
+function setGame(g) {
+  GAME = g; $("gamesel").value = g; paintGames();
+  fetch("/api/game", { method: "POST", body: JSON.stringify({ game: GAME }) });
+}
+// choix du jeu aussi sur l'écran d'accueil (avant : seulement dans les réglages, 24/11)
+function paintGames() {
+  document.querySelectorAll(".gpick").forEach(b => b.classList.toggle("on", b.dataset.game === GAME));
+  document.querySelectorAll(".gm").forEach(b => b.classList.toggle("sel", b.dataset.game === GAME));
+  document.querySelectorAll("#waitmsg small").forEach(x => x.hidden = GAME !== "ams2");   // réglage AMS2 seulement si AMS2
+}
+document.querySelectorAll(".gpick").forEach(b => b.onclick = () => setGame(b.dataset.game));
+// petit menu ▾ à côté de « Lancer … » en haut (24/11)
+$("lmumore").onclick = e => { e.stopPropagation(); $("gamemenu").hidden = !$("gamemenu").hidden; };
+document.querySelectorAll(".gm").forEach(b => b.onclick = e => {
+  e.stopPropagation(); $("gamemenu").hidden = true; setGame(b.dataset.game);
+  if (Date.now() - lmuClicked > 60000) $("lmulaunch").innerHTML = `▶ ${T("Lancer", "Launch")} ${GAME_SHORT[GAME] || "LMU"}`;
+});
+document.addEventListener("click", e => { if (!$("lmuwrap").contains(e.target)) $("gamemenu").hidden = true; });
+$("gamesel").onchange = e => setGame(e.target.value);
+
 function launchLMU() { lmuClicked = Date.now(); fetch("/api/lmu/launch", { method: "POST" }); $("lmulaunch").textContent = T("⏳ Lancement…", "⏳ Launching…"); }
 $("lmulaunch").onclick = launchLMU; $("lmulaunch2").onclick = launchLMU;
 $("autolmu").onchange = e => fetch("/api/lmu/autolaunch", { method: "POST", body: JSON.stringify({ on: e.target.checked }) });
 $("setopen").onclick = () => { $("set").hidden = false; };
+// --- affichage personnalisé, gardé dans ce navigateur
+function layLoad() { try { return JSON.parse(localStorage.getItem("apex-layout") || "{}"); } catch (e) { return {}; } }
+function layApply() {
+  const L = layLoad(), b = document.body.classList;
+  b.toggle("lay-s", L.map === "s"); b.toggle("lay-l", L.map === "l"); b.toggle("lay-xl", L.map === "xl");
+  b.toggle("no-map", L.mapon === false); $("lay_mapon").checked = L.mapon !== false;
+  // cases masquées : une pastille par case pour la remettre
+  const NAMES = { mapon: ["Circuit", "Track"], tyres: ["Pneus", "Tyres"], weather: ["Météo", "Weather"], chrono: ["Chronos", "Lap times"],
+                  behav: ["Remarques de pilotage", "Driving notes"] };
+  const hid = Object.keys(NAMES).filter(k => L[k] === false);
+  $("dock").hidden = !hid.length;
+  $("dock").querySelectorAll("button").forEach(x => x.remove());
+  for (const k of hid) { const bt = document.createElement("button"); bt.textContent = "＋ " + T(...NAMES[k]);
+    bt.title = T("Réafficher", "Show again"); bt.onclick = () => laySet(k, true); $("dock").appendChild(bt); }
+  b.toggle("no-tyres", L.tyres === false); b.toggle("no-weather", L.weather === false);
+  b.toggle("no-chrono", L.chrono === false); b.toggle("no-behav", L.behav === false);
+  $("lay_map").value = L.map || "n";
+  $("lay_tyres").checked = L.tyres !== false; $("lay_weather").checked = L.weather !== false;
+  $("lay_chrono").checked = L.chrono !== false; $("lay_behav").checked = L.behav !== false;
+  window.dispatchEvent(new Event("resize"));
+}
+function laySet(k, v) { const L = layLoad(); L[k] = v; try { localStorage.setItem("apex-layout", JSON.stringify(L)); } catch (e) {} layApply(); }
+$("lay_map").onchange = e => laySet("map", e.target.value);
+for (const k of ["tyres", "weather", "chrono", "behav", "mapon"]) $("lay_" + k).onchange = e => laySet(k, e.target.checked);
+document.querySelectorAll(".cardx").forEach(x => x.onclick = () => laySet(x.dataset.hide === "map" ? "mapon" : x.dataset.hide, false));
+const MAPSIZES = ["s", "n", "l", "xl"];
+function mapStep(d) { const i = MAPSIZES.indexOf(layLoad().map || "n"); laySet("map", MAPSIZES[Math.max(0, Math.min(3, i + d))]); }
+$("mapsmall").onclick = () => mapStep(-1); $("mapbig").onclick = () => mapStep(1);
+$("mapfull").onclick = () => {
+  const c = document.querySelector(".mapcard");
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (c.requestFullscreen) c.requestFullscreen().catch(() => {});
+};
+document.addEventListener("fullscreenchange", () => window.dispatchEvent(new Event("resize")));
+layApply();
+// --- partage Discord
+async function sharePost(what, data) {
+  try { const r = await fetch("/api/share/" + what, { method: "POST", body: JSON.stringify(data || {}) }); return await r.json(); }
+  catch (e) { return { ok: false, why: "réseau" }; }
+}
+$("hooksave").onclick = async () => {
+  const url = $("hook").value.trim();
+  if (!url) { $("hookmsg").textContent = T("Colle d'abord le lien du webhook.", "Paste the webhook link first."); return; }
+  $("hookmsg").textContent = T("Test en cours…", "Testing…");
+  const j = await sharePost("webhook", { url, test: true });
+  $("hookmsg").textContent = j.ok ? T("✓ Relié ! Un message de test est arrivé dans le salon.", "✓ Linked! A test message arrived in the channel.")
+    : j.set === undefined || (!j.set && !j.why) ? T("Ce lien n'est pas un webhook Discord.", "That link isn't a Discord webhook.")
+    : T("Enregistré, mais le test n'est pas passé (" + (j.why || "?") + "). Vérifie le lien.", "Saved, but the test failed (" + (j.why || "?") + "). Check the link.");
+  if (j.ok) $("hook").value = "";
+};
+$("hookdel").onclick = async () => { await sharePost("webhook", { url: "" }); $("hook").value = ""; $("hookmsg").textContent = T("Webhook retiré.", "Webhook removed."); };
+$("wsshare").onclick = async () => {
+  const j = await sharePost("setup", {});
+  $("wssharemsg").textContent = j.ok ? T(`✓ « ${j.file} » copié, Discord s'ouvre sur le salon setups LMU : fais Ctrl+V.`, `✓ "${j.file}" copied, Discord opens the LMU setups channel: press Ctrl+V.`)
+    : j.why === "no-file" ? T("Pas encore de setup pour ce circuit : choisis-le à l'étape 1 ou crée le fichier APEX.", "No setup for this track yet: pick it in step 1 or create the APEX file.")
+    : T("Impossible de copier le fichier.", "Couldn't copy the file.");
+};
+$("wsteam").onclick = async () => {
+  $("wssharemsg").textContent = T("Envoi…", "Sending…");
+  const j = await sharePost("setup", { team: true });
+  $("wssharemsg").textContent = j.ok ? T(`✓ « ${j.file} » envoyé dans le salon de l'équipe.`, `✓ "${j.file}" sent to the team channel.`)
+    : j.why === "no-file" ? T("Pas encore de setup pour ce circuit.", "No setup for this track yet.") : T("Envoi impossible (" + j.why + ").", "Couldn't send (" + j.why + ").");
+};
+$("updinst").onclick = async () => {
+  window.updInstalling = true;
+  $("updinst").hidden = true;
+  $("updtxt").textContent = T("Installation de la mise à jour… Apex va se fermer puis se rouvrir tout seul.", "Installing the update… Apex will close and reopen by itself.");
+  try {
+    const r = await fetch("/api/update/install", { method: "POST" });
+    if (!r.ok) throw new Error(r.status);
+  } catch (e) {
+    window.updInstalling = false;
+    $("updtxt").textContent = T("Installation impossible, utilise le bouton TÉLÉCHARGER.", "Couldn't install, use the DOWNLOAD button.");
+    $("updlink").hidden = false;
+  }
+};
+// ---- vue téléphone : QR code + adresse sur le réseau local
+let phoneUrl = "";
+$("phone").onclick = async () => {
+  try { phoneUrl = (await (await fetch("/api/phone")).json()).url || phoneUrl; } catch (e) {}
+  const url = phoneUrl || (location.origin + "/tel");
+  $("phoneurl").textContent = url;
+  try {
+    const q = qrcode(0, "M"); q.addData(url); q.make();
+    $("qr").innerHTML = q.createSvgTag({ cellSize: 6, margin: 0, scalable: true });
+  } catch (e) { $("qr").textContent = ""; }
+  $("phonebox").hidden = false;
+};
+$("phoneclose").onclick = () => { $("phonebox").hidden = true; };
+$("phonebox").onclick = e => { if (e.target === $("phonebox")) $("phonebox").hidden = true; };
 $("setclose").onclick = () => { $("set").hidden = true; };
 $("set").onclick = e => { if (e.target.id === "set") $("set").hidden = true; };
 $("wsopen").onclick = () => { $("ws").hidden = false; $("wsresult").textContent = ""; wsLoad(false); clearInterval(wsTimer); wsTimer = setInterval(() => wsLoad(true), 3000); };
 $("wsclose").onclick = () => { $("ws").hidden = true; clearInterval(wsTimer); };
 $("wsuse").onclick = async () => {
-  await fetch("/api/setup/select", { method: "POST", body: JSON.stringify({ folder: $("wsfolder").value, file: $("wsfile").value, mode: WS.mode }) });
+  const pick = { folder: $("wsfolder").value, file: $("wsfile").value };
+  if (!pick.file) return;
+  $("wsuse").disabled = true;
+  try {
+    await fetch("/api/setup/select", { method: "POST", body: JSON.stringify({ ...pick, mode: WS.mode }) });
+  } finally { $("wsuse").disabled = false; }
+  wsPick = null;
   wsLoad(false);
 };
 $("wscreate").onclick = async () => {
@@ -999,5 +1518,18 @@ $("wscreate").onclick = async () => {
 };
 tick();
 </script>
+<script>
+$("logsend").onclick = async () => {
+  const m = $("logmsg"); m.textContent = "…";
+  try {
+    const j = await (await fetch("/api/journal", { method: "POST" })).json();
+    m.textContent = !j.ok ? T("Impossible de copier le journal.", "Couldn't copy the log.")
+      : j.clip ? T("Journal copié ! Colle-le (Ctrl+V) dans Discord, salon #bugs.", "Log copied! Paste it (Ctrl+V) on Discord, in #bugs.")
+      : T("Journal enregistré : glisse le fichier ouvert dans l'Explorateur sur Discord.", "Log saved: drag the file shown in Explorer onto Discord.");
+  } catch (e) { m.textContent = T("Impossible de copier le journal.", "Couldn't copy the log."); }
+};
+</script>
+<script src="/qrcode.js"></script>
+<script src="/fsel.js"></script>
 </body>
 </html>

@@ -1,5 +1,252 @@
 # Apex Radio — historique des versions / changelog
 
+## 1.5.3
+- 🇫🇷 **Radio moins bavarde** : beaucoup moins d'annonces « voiture plus lente devant » (une toutes les 2 minutes au plus), et elles disent maintenant « **tu es dans ses roues** dans 30 secondes ».
+- 🇬🇧 **Less chatty radio**: far fewer "slower car ahead" calls (one every 2 minutes at most).
+- 🇫🇷 **« Box, box ! »** : en plus de l'annonce « box ce tour », un rappel court juste avant l'entrée des stands.
+- 🇬🇧 **"Box, box!"**: on top of the "box this lap" call, a short reminder just before the pit entry.
+- 🇫🇷 **« Donne-moi la Vmax »** : ta vitesse max du tour, comparée au début de course (pratique après un contact).
+- 🇬🇧 **"What's my top speed"**: your top speed this lap, compared with the start of the race (handy after contact).
+- 🇫🇷 **Carte en plein écran** : bouton ⛶ sur la carte du circuit, idéal pour un petit 2e écran.
+- 🇬🇧 **Full-screen track map**: ⛶ button on the track map, perfect for a small second screen.
+- 🇫🇷 **Mode équipier** : relais, pneus, secteurs, place au général et pénalités de ton coéquipier, à l'écran et à la radio.
+- 🇬🇧 **Teammate mode**: your teammate's stint, tyres, sectors, overall position and penalties, on screen and on the radio.
+- 🇫🇷 **Relais** : durée des essais, de la qualif et de l'attente, pour que les heures des relais tombent juste (« Feu vert prévu vers 13h30 »).
+- 🇬🇧 **Stints**: practice, qualifying and waiting time, so stint times are right ("Green light expected around 13:30").
+- 🇫🇷 **Atelier setup** : l'essence de départ est aussi calculée pour le fichier **Qualif** (durée de la qualif ou nombre de tours lancés).
+- 🇬🇧 **Setup workshop**: starting fuel is now also worked out for the **Qualifying** file (qualifying length or number of flying laps).
+- 🇫🇷 **Stream Deck** : nouvel « Écran Apex », avec le rapport engagé en très grand et les drapeaux sur tout le Stream Deck (plugin 0.5, à télécharger à part).
+- 🇬🇧 **Stream Deck**: new "Apex screen", your gear in huge digits and the flags on the whole Stream Deck (plugin 0.5, separate download).
+- 🇫🇷 **Corrections** : « P3, tu es sur le podium » n'est plus répété, plus de « piste sèche » au début de la séance, menu des stands plus clair (« réservoir à 15 litres »), traductions à 100 %.
+- 🇬🇧 **Fixes**: "P3, you're on the podium" no longer repeated, no more "track's drying" at the start of the session, clearer pit menu ("tank to 15 litres"), translations at 100 %.
+
+## 1.5.2
+- 🇫🇷 **Choix de la sortie son** : la radio peut passer dans ton casque, tes enceintes… (Réglages → Ingénieur).
+- 🇬🇧 **Audio output choice**: the radio can play through your headset, speakers… (Settings → Engineer).
+- 🇫🇷 **Noms des virages** sur les cartes : Brands Hatch, Barcelone, Laguna Seca pour commencer.
+- 🇬🇧 **Corner names** on the maps: Brands Hatch, Barcelona, Laguna Seca to start with.
+- 🇫🇷 **Page Comparer revue** : grande carte, mode suivi avec zoom, et une relecture commentée à la voix.
+- 🇬🇧 **Compare page reworked**: big map, follow mode with zoom, and a voice-commented replay.
+- 🇫🇷 **Pénalités** : Apex te dit quoi faire selon la pénalité reçue (drive-through, stop & go…) et te prévient avant une disqualification.
+- 🇬🇧 **Penalties**: Apex tells you what to do for each penalty (drive-through, stop & go…) and warns you before a disqualification.
+- 🇫🇷 **Réglages simplifiés** : moins de doublons, plus clairs.
+- 🇬🇧 **Simpler settings**: fewer duplicates, clearer.
+- 🇫🇷 **Moins de drapeaux jaunes** : seulement ceux devant toi, avec un délai de 10 s, et plus de « drapeaux levés » par défaut.
+- 🇬🇧 **Fewer yellow flags**: only those ahead of you, with a 10 s delay, and no more "yellows cleared" by default.
+- 🇫🇷 **Multiclasse** : moins d'annonces « voiture plus lente devant », et tu peux les couper (Réglages → Annonces de l'ingé).
+- 🇬🇧 **Multiclass**: fewer "slower car ahead" calls, and you can turn them off (Settings → Engineer's calls).
+- 🇫🇷 **Relais** : Apex suit bien ton coéquipier, et plus un autre joueur.
+- 🇬🇧 **Stints**: Apex follows your teammate, not another player.
+- 🇫🇷 **Atelier setup** : plus de réglage GT3 proposé en LMP2, radiateurs corrigés.
+- 🇬🇧 **Setup workshop**: no more GT3 setup suggested in LMP2, radiators fixed.
+- 🇫🇷 **Petites corrections** : coach réglé sur « essais et qualif » pour les nouveaux, félicitations de tour plus justes, « prépare 38 litres » compris.
+- 🇬🇧 **Small fixes**: coach set to "practice and qualifying" for new players, fairer lap praise, "prepare 38 litres" understood.
+
+## 1.5.1
+- 🇫🇷 **Documents bloqués par Windows** : si Windows refuse qu'Apex écrive dans tes Documents (OneDrive non synchronisé, protection des dossiers de Windows Defender), Apex range maintenant tes réglages et tes setups dans un autre dossier au lieu de les perdre.
+- 🇬🇧 **Documents blocked by Windows**: if Windows won't let Apex write to your Documents (OneDrive not synced, Windows Defender folder protection), Apex now stores your settings and setups in another folder instead of losing them.
+- 🇫🇷 **Plus de sécurité avec LMU** : Apex ne pose plus de questions au jeu en arrière-plan, seulement celles dont il a besoin.
+- 🇬🇧 **Safer with LMU**: Apex no longer asks the game things in the background, only what it needs.
+
+## 1.5.0
+- 🇫🇷 **Comparer mes tours, version pro** : panneaux Écart / Gaz / Frein / Vitesse, carte du circuit avec les deux voitures au même instant, lecture ▶ du tour (×1 / ×2 / ×4), et un conseil d'ingé virage par virage (« freine environ 10 m plus tard »). Tu peux aussi **partager tes tours** et importer ceux d'autres pilotes (fichier .apexlap).
+- 🇬🇧 **Compare my laps, pro version**: Gap / Throttle / Brake / Speed panels, track map with both cars at the same moment, lap replay ▶ (×1 / ×2 / ×4), and an engineer tip for each corner ("brake about 10 m later"). You can also **share your laps** and import other drivers' laps (.apexlap file).
+- 🇫🇷 **Atelier setup bien plus fin** : vraies limites de 16 voitures relevées dans LMU (plus jamais de valeur refusée par le jeu). L'atelier règle aussi les ressorts, les amortisseurs, le pincement et le TC Cut / TC Slip, et ne repropose plus un réglage qui t'a rendu plus lent. Les fichiers portent le nom de la voiture (« APEX Porsche 911 GT3 R Bahrain Course »), et seules la v1 et les 3 dernières versions sont gardées.
+- 🇬🇧 **Much finer setup workshop**: real limits of 16 cars read from LMU (never again a value the game refuses). The workshop also tunes springs, dampers, toe and TC Cut / TC Slip, and never suggests again a change that made you slower. Files carry the car name, and only v1 plus the last 3 versions are kept.
+- 🇫🇷 **Pluie** : sous la pluie, l'ingé te compare à tes tours sous la pluie, plus à ton record du sec.
+- 🇬🇧 **Rain**: in the wet, the engineer compares you with your wet laps, not your dry record.
+- 🇫🇷 **Tu choisis ce que l'ingé annonce** (Réglages → 📣 Annonces de l'ingé) : chronos et secteurs par séance, écarts en course, drapeaux jaunes, et un **bip** quand tu appuies sur le bouton radio.
+- 🇬🇧 **You choose what the engineer calls out** (Settings → 📣 Engineer's calls): lap times and sectors per session, race gaps, yellow flags, and a **beep** when you press the radio button.
+- 🇫🇷 **Relais** : un **mur des stands** en direct (pilote au volant, progression du relais, prochain pilote, carte, météo, tours du relais). Tu peux **envoyer la course à l'équipe** en un fichier, et le planning reste affiché même jeu fermé.
+- 🇬🇧 **Stints**: a live **pit wall** (driver at the wheel, stint progress, next driver, map, weather, stint laps). **Send the race to your team** as a file, and the plan stays visible with the game closed.
+- 🇫🇷 **Tableau de bord à ta façon** : une croix ✕ pour masquer chaque case, les boutons − / + pour la taille du circuit, et un menu ▾ pour changer de jeu.
+- 🇬🇧 **Your own dashboard**: an ✕ to hide each panel, − / + for the track map size, and a ▾ menu to switch game.
+- 🇫🇷 **Radio** : plus de faux drapeaux jaunes répétés, « C'est libre ! » du spotter, « Radio coupée » quand on coupe la radio, nouvelles questions comprises (« mon brake bias est bon ? », « dans quel état est ma voiture ? »), GTE, ABS et LMH bien prononcés.
+- 🇬🇧 **Radio**: no more repeated fake yellow flags, "Clear!" from the spotter, "Radio off" when you turn the radio off, new questions understood ("is my brake bias good?", "what state is my car in?"), GTE, ABS and LMH pronounced properly.
+- 🇫🇷 **Corrections** : tableau de bord bloqué quand Pimax Play est lancé, micro qui « n'entendait que du silence » avec certains casques.
+- 🇬🇧 **Fixes**: dashboard stuck when Pimax Play is running, mic "only hearing silence" with some headsets.
+
+## 1.4.5
+- 🇫🇷 Atelier setup : la liste des setups ne se ferme plus toute seule (elle disparaissait dès que la radio défilait), et ton choix reste affiché jusqu'au clic sur « C'est ce setup qui est chargé dans le jeu ». Vaut pour toutes les listes déroulantes d'Apex.
+- 🇬🇧 Setup workshop: the setup list no longer closes by itself (it vanished whenever the radio scrolled), and your choice stays until you click "This is the setup loaded in the game". Applies to every dropdown in Apex.
+
+## 1.4.4
+- 🇫🇷 Automobilista 2 affiché partout : l'écran d'attente et les « Premiers pas » le citent, avec le réglage à activer dans le jeu (Options → Système → Mémoire partagée → « Project CARS 2 »).
+- 🇬🇧 Automobilista 2 shown everywhere: the waiting screen and "Getting started" mention it, with the setting to turn on in the game (Options → System → Shared Memory → "Project CARS 2").
+
+## 1.4.3
+- 🇫🇷 Nouveau jeu : **Automobilista 2**. Apex le détecte tout seul (dans AMS2 : Options → Système → Mémoire partagée → « Project CARS 2 »). Noms des pilotes, positions par catégorie, écarts, essence, pneus, freins, dégâts, drapeaux, voiture de sécurité, spotter, chronos et conseils de pilotage. Le menu des stands se règle dans le jeu.
+- 🇬🇧 New game: **Automobilista 2**. Apex detects it by itself (in AMS2: Options → System → Shared Memory → "Project CARS 2"). Driver names, class positions, gaps, fuel, tyres, brakes, damage, flags, safety car, spotter, lap times and driving tips. The pit menu is set in the game.
+- 🇫🇷 Conseils de pilotage en mots d'ingénieur, sans mètres ni km/h : « tu freines trop tôt, retarde ton point de freinage », « vitesse de passage en dessous de ta référence », « sortie timide, tu peux accélérer plus tôt ».
+- 🇬🇧 Driving tips in engineer language, no metres or km/h: "you're braking too early, push your braking point later", "minimum speed below your reference", "hesitant exit, get on the power sooner".
+- 🇫🇷 Radio : « pourquoi tu ne fais pas le plein ? » explique la stratégie au lieu de changer le menu ; « il manquera combien d'énergie pour finir ? » donne ce qui manque ; « je suis à combien du premier ? » et « à quelle distance de P8 ? » compris ; « tu peux répéter à quel tour je m'arrête ? » répond à la question ; un simple « OK » = « Reçu ».
+- 🇬🇧 Radio: "why aren't you filling up?" explains the strategy instead of changing the menu; "how much energy short to finish?" gives the shortfall; "gap to the leader?" and "how far to P8?" understood; "repeat which lap I pit?" answers the question; a plain "OK" = "Copy".
+- 🇫🇷 Moins de bavardage : drapeaux jaunes seulement devant toi (pas plus d'une fois par 45 s par secteur), un seul conseil d'économie par relais dans la bonne unité (énergie ou litres), « coup dur » une fois par incident.
+- 🇬🇧 Less chatter: yellow flags only ahead of you (at most once per 45 s per sector), a single saving tip per stint in the right unit (energy or litres), "tough moment" once per incident.
+- 🇫🇷 Corrections : « tour None » et « Stand réglé : . » ; atelier setup (le choix du setup revenait en arrière toutes les 3 s) ; analyse et conseils de setup remis à zéro quand tu changes de circuit, de voiture ou de jeu ; pas de « pénalité » ni de « on répare » après le damier ; mode équipier plus jamais en solo ; AC EVO : plus de « pneus comme neufs » (le jeu ne donne pas l'usure) ; pas de réglage proposé au-delà de « soft » / « max ».
+- 🇬🇧 Fixes: "lap None" and an empty "Pit menu set"; setup workshop (the chosen setup jumped back every 3 s); driving analysis and setup tips reset when you change track, car or game; no "penalty" or "we'll repair" after the flag; teammate mode never offline; AC EVO: no more "tyres like new" (the game gives no wear); no setting suggested past "soft" / "max".
+- 🇫🇷 Économie d'essence / d'énergie guidée : au lieu de « lève un peu plus tôt avant les freinages », l'ingé dit où : « lève le pied un peu plus tôt à la chicane du Mistral et à Signes, au bout des lignes droites » (les freinages après les plus longues lignes droites).
+- 🇬🇧 Guided fuel / energy saving: instead of "lift a bit earlier before braking", the engineer says where: "lift a bit earlier into the Mistral chicane and Signes, at the end of the straights".
+- 🇫🇷 Énergie virtuelle au stand plus sûre : consommation prudente (comme pour l'essence) et un tour de marge. Un arrêt imprévu (dégâts, changement de pilote) complète maintenant l'énergie si elle risque de manquer, au lieu de ne rien remettre. La décision « faut-il s'arrêter ? » utilise aussi la consommation prudente d'énergie.
+- 🇬🇧 Safer virtual energy at the stop: cautious consumption (like fuel) and a full lap of margin. An unplanned stop (damage, driver change) now tops up the energy if it might run short, instead of adding nothing.
+- 🇫🇷 Noms des virages aussi au Paul Ricard (S de la Verrerie, Camp, chicane du Mistral, Signes, double droite du Beausset, Bendor), à Daytona (International et West Horseshoe, Bus Stop) et à Road Atlanta (Esses, chicane).
+- 🇬🇧 Corner names also at Paul Ricard (Verrerie, Le Camp, Mistral chicane, Signes, Beausset, Bendor), Daytona (International and West Horseshoe, Bus Stop) and Road Atlanta (Esses, chicane).
+- 🇫🇷 Conseils de trajectoire, comparés à ton meilleur tour et dits comme un vrai ingé : « tu es loin de la corde, resserre ta trajectoire », « va chercher le vibreur à la corde », « tu sors trop large », « utilise toute la largeur en sortie ». Seulement quand ça te coûte du temps. Démarre au prochain meilleur tour enregistré.
+- 🇬🇧 Line advice, compared to your best lap and phrased like a real engineer: "you're missing the apex", "use the apex kerb", "running wide on exit", "use all the track on exit". Only when it costs you time. Starts from your next recorded best lap.
+- 🇫🇷 « État des pneus » compris même quand la reconnaissance entend « état des neufs », « état des peux »…
+- 🇬🇧 "Tyre condition" (FR « état des pneus ») understood even when speech recognition mishears it.
+- 🇫🇷 Overlay pour les streamers : ⚙️ → Affichage → « Copier le lien », puis source « Navigateur » dans OBS. Les messages radio de l'ingénieur s'affichent en bas du live (fond transparent), avec en option une petite barre position / écarts (?info=1).
+- 🇬🇧 Stream overlay: ⚙️ → Layout → "Copy the link", then a "Browser" source in OBS. The engineer's radio messages show at the bottom of the stream (transparent background), with an optional small position / gaps bar (?info=1).
+- 🇫🇷 Neutralisation (drapeau jaune général, voiture de sécurité) : si tu devais t'arrêter bientôt de toute façon, l'ingé te conseille de rentrer maintenant (l'arrêt coûte beaucoup moins de temps). Il prévient si les stands sont fermés et redit dès qu'ils ouvrent. Un conseil seulement : le menu n'est réglé que si tu dis « je rentre ».
+- 🇬🇧 Neutralisation (full course yellow, safety car): if you were due to pit soon anyway, the engineer advises boxing now (the stop costs far less time). He warns if pits are closed and tells you when they open. Advice only: the menu is set only if you say "I'm pitting".
+- 🇫🇷 Relais : « Mes courses ». Garde plusieurs courses préparées à l'avance (6h de Spa, 4h de Monza…) et recharge-les d'un clic.
+- 🇬🇧 Stints: "My races". Keep several races prepared in advance (Spa 6h, Monza 4h…) and reload them in one click.
+- 🇫🇷 Menu des stands « À la demande » par défaut : Apex ne règle plus le menu tout seul (essence, pneus, réparations) tant que tu ne lui demandes pas (« prépare l'arrêt »). Ceux qui avaient choisi « Auto » le gardent.
+- 🇬🇧 Pit menu "On request" by default: Apex no longer sets the menu by itself (fuel, tyres, repairs) until you ask ("prepare the stop"). Those who had picked "Auto" keep it.
+- 🇫🇷 « Combien de temps pour réparer ? » : l'ingé donne le temps de réparation de l'équipe de stand (lu dans LMU) et la durée estimée de l'arrêt. Seulement quand tu le demandes, pas d'annonce automatique.
+- 🇬🇧 "How long to repair?": the engineer gives the pit crew's repair time (read from LMU) and the estimated stop length. Only when you ask, no automatic call.
+
+## 1.4.2
+- 🇫🇷 Setups : les setups Apex dont la note contenait « ≈ » n'apparaissaient pas dans la liste de LMU : corrigé (et plus jamais ce caractère).
+- 🇬🇧 Setups: Apex setups whose note contained "≈" didn't show up in LMU's list: fixed (and that character is never written again).
+- 🇫🇷 Voix : « spotter » enfin prononcé à la française ; une phrase coupée par le spotter n'est redite qu'une fois ; appuyer sur le bouton radio pour la faire taire ne déclenche plus « je n'ai pas compris ».
+- 🇬🇧 Voice: a phrase cut by the spotter is repeated only once; pressing the radio button to silence her no longer triggers "I didn't get that".
+- 🇫🇷 Relais : bouton « Nouvelle course » (efface nom, date, heure et indisponibilités, garde les pilotes). Mode équipier seulement pour une voiture pilotée par un autre humain (pas l'IA en solo).
+- 🇬🇧 Stints: "New race" button (clears name, date, time and unavailability, keeps drivers). Teammate mode only for a car driven by another human (not the AI offline).
+- 🇫🇷 Retours d'endurance : voiture plus rapide annoncée plus tôt (5 s derrière, 10 s quand un prototype arrive sur une GT, et le leader de ta catégorie qui va te prendre un tour) ; spotter plus réactif (phrases prêtes à l'avance, il coupe une info en cours au lieu d'attendre) ; drapeau jaune annoncé dans le bon secteur (et plus de jaune pour ta propre sortie) ; nouveau réglage « Temps perdu par virage aussi en course » (⚙️ Ingénieur) pour couper ces conseils en course.
+- 🇬🇧 Endurance feedback: faster cars announced earlier (5 s behind, 10 s for a prototype closing on a GT, and the class leader about to lap you); quicker spotter (phrases pre-rendered, it cuts in over other info); yellow flags called in the right sector (and none for your own off); new "Corner time loss also in races" setting (⚙️ Engineer) to mute those tips in races.
+- 🇫🇷 Planning des relais : nom de la course, date et heure de départ (les relais s'affichent avec les vraies heures), indisponibilités par pilote (« 21:50-22:50 ») prises en compte dans le plan et en course, frise du temps (une ligne par pilote), et bouton « Partager le planning » (Discord, ou directement le salon de l'équipe).
+- 🇬🇧 Stint planner: race name, date and start time (stints shown with real clock times), per-driver unavailability ("21:50-22:50") used in the plan and live, a timeline (one row per driver), and a "Share the plan" button (Discord, or straight to the team channel).
+- 🇫🇷 Mode équipier (endurance) : quand c'est un coéquipier qui roule, Apex suit votre voiture d'équipe au lieu d'afficher « En attente du jeu » : position, écarts avec les noms, temps au tour, arrêts, temps restant, sur le PC et le téléphone. L'ingé annonce les changements de place, les passages aux stands et les changements de pilote, et répond à « position ? », « écart ? », « il tourne en combien ? ». (Le jeu ne donne ni l'essence ni les pneus dans ce cas.)
+- 🇬🇧 Teammate mode (endurance): when a teammate drives, Apex follows your team car instead of showing "Waiting for the game": position, gaps with names, lap times, stops, time left, on PC and phone. The engineer calls place changes, pit stops and driver changes, and answers "position?", "gap?", "lap times?". (The game gives neither fuel nor tyres in that case.)
+- 🇫🇷 Partage Discord : bouton « Partager ce setup » dans l'atelier (copie le fichier et ouvre Discord, Ctrl+V dans #setups), « Partager » dans chaque débrief, et Discord s'ouvre tout seul après une copie (records, débriefs).
+- 🇬🇧 Discord sharing: "Share this setup" in the workshop (copies the file and opens Discord, Ctrl+V in #setups), "Share" in each debrief, and Discord opens by itself after copying (records, debriefs).
+- 🇫🇷 Équipe : ⚙️ → Discord (équipe), colle le webhook du salon de ton équipe et Apex y envoie tout seul les chronos, setups et le débrief en fin de course. Le lien reste sur ton PC.
+- 🇬🇧 Team: ⚙️ → Discord (team), paste your team channel's webhook and Apex sends lap times, setups and the end-of-race debrief there by itself. The link stays on your PC.
+- 🇫🇷 Style néon partout : records, débriefs, atelier setup, vue téléphone, fenêtre Fermer, et un léger halo sur les cases du tableau de bord.
+- 🇬🇧 Neon style everywhere: records, debriefs, setup workshop, phone view, Close window, and a light glow on the dashboard cards.
+- 🇫🇷 Planning des relais : style néon (cadres lumineux, une couleur par pilote dans le plan), et « Pilote 1 / Pilote 2 » au lieu de « Pilote 1 » deux fois quand les noms ne sont pas remplis.
+- 🇬🇧 Stint planner: neon style (glowing frames, one colour per driver in the plan), and "Driver 1 / Driver 2" instead of "Driver 1" twice when names are empty.
+- 🇫🇷 « Écart P10 » (sans vraie question) est compris : l'ingé donne l'écart avec la voiture P10 et son nom. Marche aussi avec « écart pé dix », « écart dixième ».
+- 🇬🇧 "Gap P10" (not a full question) is understood: the engineer gives the gap to P10 and the driver's name.
+- 🇫🇷 Noms des virages célèbres : « au Raidillon », « en sortie de la Parabolica », « limites de piste aux Esses »… au lieu de « virage 3 » (Spa, Le Mans, Monza, Interlagos pour commencer).
+- 🇬🇧 Famous corner names: "into Raidillon", "Parabolica", "the Esses"… instead of "turn 3" (Spa, Le Mans, Monza, Interlagos to start with).
+- 🇫🇷 Stratégie : plus de conseil essence pendant l'arrêt ni dans la minute qui suit (on entendait « économise » puis « tu as assez, pas besoin de t'arrêter » pendant le ravitaillement).
+- 🇬🇧 Strategy: no fuel advice during the stop or in the minute after (you could hear "save fuel" then "you've got enough, no need to pit" while refuelling).
+- 🇫🇷 « Écart » tout seul est compris même quand la reconnaissance l'entend mal (« et car », « écard », « les cartes »…).
+- 🇬🇧 A lone "gap" (FR « écart ») is understood even when speech recognition mishears it.
+- 🇫🇷 « Quel écart devant / derrière ? » : la réponse donne le pilote (« P4 Dupont est à 1,2 seconde devant »).
+- 🇬🇧 "Gap ahead / behind?": the answer names the driver ("P4 Dupont is 1.2 seconds up the road").
+- 🇫🇷 Places : quand la voiture devant s'arrête aux stands, abandonne ou s'arrête sur la piste, l'ingé le dit (« Tu récupères une place, Dupont s'arrête aux stands ») au lieu de te féliciter pour un dépassement.
+- 🇬🇧 Places: when the car ahead pits, retires or stops on track, the engineer says so ("You pick up a place, Dupont is pitting") instead of congratulating you on an overtake.
+- 🇫🇷 Réglages → Affichage : circuit en taille Normale, Grande ou Très grande, et choix des cases à afficher (pneus, météo, chronos, remarques de pilotage). Ce que tu masques laisse plus de place au circuit.
+- 🇬🇧 Settings → Layout: track map Normal, Large or Extra large, and choose which cards to show (tyres, weather, lap times, driving notes). What you hide gives the map more room.
+- 🇫🇷 Mises à jour : la nouvelle version se télécharge toute seule dans Apex, puis un bouton INSTALLER suffit. Apex se ferme, s'installe et se rouvre tout seul (rien ne s'installe sans ce clic). Le lien TÉLÉCHARGER reste là en secours.
+- 🇬🇧 Updates: the new version downloads by itself inside Apex, then one INSTALL button is enough. Apex closes, installs and reopens by itself (nothing installs without that click). The DOWNLOAD link stays as a fallback.
+
+## 1.4.1
+- 🇫🇷 Micro : si la reconnaissance vocale n'arrive pas à ouvrir son fichier (« Unable to open file 'model.bin' »), Apex la retélécharge dans un dossier simple au lieu du cache Hugging Face, et explique quoi faire si l'antivirus la bloque.
+- 🇬🇧 Mic: if speech recognition can't open its file ("Unable to open file 'model.bin'"), Apex downloads it again into a plain folder instead of the Hugging Face cache, and explains what to do if the antivirus blocks it.
+- 🇫🇷 Réglages : cadres néon de couleur pour chaque section.
+- 🇬🇧 Settings: coloured neon frames for each section.
+
+## 1.4.0
+- 🇫🇷 Nouveau : **planning des relais** (bouton RELAIS) pour l'endurance en équipe : pilotes, durée de course, relais en nombre de pleins (ex. 2 pleins chacun) ou en durée, pneus neufs au changement de pilote. En course, Apex annonce les changements de pilote au bon arrêt et recalcule le plan si un relais dure plus ou moins longtemps. Question : « qui roule après ? ».
+- 🇬🇧 New: **stint planner** (STINTS button) for team endurance: drivers, race length, stints as a number of tanks (e.g. 2 each) or a length of time, new tyres at each driver change. In the race, Apex calls driver changes at the right stop and recalculates the plan if a stint runs longer or shorter. Question: "who's driving next?".
+- 🇫🇷 Relais visibles sur le tableau de bord et sur la vue téléphone.
+- 🇬🇧 Stints shown on the dashboard and the phone view.
+- 🇫🇷 Bouton ⏻ : une vraie fenêtre « Fermer Apex Radio ? » (Annuler / Fermer) au lieu du double clic.
+- 🇬🇧 ⏻ button: a proper "Close Apex Radio?" window (Cancel / Close) instead of the double click.
+- 🇫🇷 Vue téléphone refaite, plus complète et lisible : écarts avec les noms, chronos (dernier, meilleur, record), essence en tours et prochain arrêt, températures et usure des 4 pneus, drapeaux jaune et bleu, 3 derniers messages.
+- 🇬🇧 Phone view redone, fuller and easier to read: gaps with names, lap times (last, best, record), fuel in laps and next stop, temperature and wear of all 4 tyres, yellow and blue flags, last 3 messages.
+- 🇫🇷 Bouton 📱 : QR code à scanner pour ouvrir Apex sur ton téléphone (même Wi-Fi), avec l'aide si ça ne s'ouvre pas (pare-feu Windows).
+- 🇬🇧 📱 button: QR code to open Apex on your phone (same Wi-Fi), with help if it doesn't open (Windows firewall).
+
+- 🇫🇷 Assetto Corsa EVO : quand tu gagnes du temps en coupant la piste, l'ingénieur te dit de lever le pied pour le rendre (sinon pénalité), puis confirme quand c'est rendu. Drapeau noir à rond orange (voiture trop abîmée) annoncé.
+- 🇫🇷 Assetto Corsa EVO : classement complet en course (« où est P1 ? », écart avec le leader…), température idéale des pneus selon le type de pneu (pneus froids / trop chauds), annonces quand la piste se refroidit ou chauffe.
+- 🇬🇧 Assetto Corsa EVO: full race order ("where is P1?", gap to the leader…), ideal tyre temperature by tyre type (cold / too hot tyres), calls when the track cools down or heats up.
+- 🇫🇷 LMU : drapeaux jaunes locaux annoncés avec le secteur et le virage (« Drapeau jaune secteur 2, voiture arrêtée au virage 7 ! C'est devant toi, pas de dépassement. »), puis « Drapeaux jaunes levés ».
+- 🇬🇧 LMU: local yellow flags called with the sector and the corner ("Yellow flag sector 2, car stopped at turn 7! It's ahead of you, no overtaking."), then "Yellows cleared".
+- 🇬🇧 Assetto Corsa EVO: when you gain time cutting the track, the engineer tells you to lift to give it back (or it's a penalty), then confirms when it's done. Black and orange flag (car too damaged) called out.
+- 🇫🇷 Le pilote reprend la parole : appuyer sur le bouton radio coupe l'ingénieur au milieu de sa phrase.
+- 🇬🇧 Talk over the engineer: pressing the radio button cuts him off mid-sentence.
+- 🇫🇷 Stands à la voix : « mets l'énergie virtuelle à 100 % au prochain arrêt », « fais le plein », « mets 40 litres » et « mets les pneus pluie » sont maintenant appliqués au menu des stands (avant : énergie calculée selon la conso et slicks).
+- 🇬🇧 Pit orders by voice: "set virtual energy to 100% at the next stop", "fill it up", "put 40 litres" and "put the wet tyres on" are now applied to the pit menu (before: energy from consumption and slicks).
+- 🇫🇷 LMU : changements de patinage TC (slip), coupure TC (cut) et cartographie moteur annoncés, comme le TC et la répartition de freinage.
+- 🇬🇧 LMU: TC slip, TC cut and motor map changes called out, like TC and brake bias.
+- 🇫🇷 « Pneus en température » annoncé même quand les freins restent un peu froids (Hypercar sur circuit peu freineur), et avertissement si les pneus n'arrivent pas à chauffer.
+- 🇬🇧 "Tyres up to temperature" called even when the brakes stay a bit cold (Hypercar on a light-braking track), and a warning if the tyres can't warm up.
+- 🇫🇷 Points écarts avec le nom du pilote : « P5 Dupont à 1,2 seconde devant ».
+- 🇬🇧 Gap updates with the driver's name: "P5 Dupont 1.2 seconds ahead".
+- 🇫🇷 La fenêtre radio affiche le nom de la voix choisie (Pierre, Jessica…).
+- 🇬🇧 The radio window shows the chosen voice's name (Pierre, Jessica…).
+- 🇫🇷 Dégâts : après un contact léger, l'ingénieur vérifie les vrais dégâts (aéro, suspensions) avant de parler : « Contact léger, rien de grave » au lieu d'annoncer des dégâts et de demander une réparation pour rien.
+- 🇬🇧 Damage: after a light contact, the engineer checks the real damage (aero, suspension) before speaking: "Light contact, nothing serious" instead of calling damage and asking for a repair for nothing.
+- 🇫🇷 Tour de référence : plus de remarque « tu freines plus tôt / moins vite au virage X » quand tu es en bagarre (voiture à moins de ~150 m devant ou ~100 m derrière pendant le virage ou juste avant).
+- 🇬🇧 Reference lap: no more "you're braking earlier / slower in turn X" remarks while you're battling (a car within ~150 m ahead or ~100 m behind during or just before the corner).
+- 🇫🇷 Énergie virtuelle / essence : quand il reste plusieurs arrêts, Apex ne met plus le plein complet à chaque fois. Il répartit ce qu'il reste à rouler sur les relais à venir (voiture plus légère, arrêts plus courts, même nombre d'arrêts).
+- 🇬🇧 Virtual energy / fuel: with several stops left, Apex no longer fills to 100% every time. It splits what's left to drive over the coming stints (lighter car, shorter stops, same number of stops).
+- 🇫🇷 Réglages ⚙ : choix du mode du menu des stands (Auto / À la demande / Off), sans devoir être en piste.
+- 🇬🇧 Settings ⚙: pit menu mode (Auto / On request / Off), without having to be on track.
+- 🇫🇷 Pénalités LMU : « Pénalité pour les limites de piste ! » quand la pénalité tombe (même si le jeu ne la compte pas tout de suite), et limites de piste annoncées en points comme dans le jeu (« 2 points sur 4 »).
+- 🇬🇧 LMU penalties: "Track limits penalty!" when the penalty is given (even if the game doesn't count it right away), and track limits called in points like in the game ("2 of 4 points").
+- 🇫🇷 Nouvelles icônes pour les boutons Réglages, Téléphone et Fermer.
+- 🇬🇧 New icons for the Settings, Phone and Close buttons.
+
+## 1.3.1
+- 🇫🇷 Micro : si le fichier de reconnaissance vocale (dossier whisper) a été mal téléchargé, Apex le retélécharge tout seul au lieu de rester sans micro.
+- 🇬🇧 Mic: if the speech recognition file (whisper folder) was badly downloaded, Apex downloads it again by itself instead of staying without a mic.
+- 🇫🇷 Si Apex s'arrête au démarrage, la fenêtre d'erreur montre la cause (aussi enregistrée dans demarrage.txt) : envoie-la sur Discord.
+- 🇬🇧 If Apex stops at startup, the error window shows the cause (also saved in demarrage.txt): send it on Discord.
+
+## 1.3.0
+- 🇫🇷 Nouveau : **tour de référence**. Apex garde ton meilleur tour propre pour chaque voiture et chaque circuit (freinage, vitesse mini, remise des gaz, virage par virage) et te dit en roulant quand tu t'en éloignes (« Virage 3 : tu freines 20 mètres plus tôt qu'à ton meilleur tour »). Questions : « où je peux gagner du temps ? », « analyse mon pilotage ».
+- 🇬🇧 New: **reference lap**. Apex keeps your best clean lap for each car and track (braking point, minimum speed, throttle point, corner by corner) and tells you on track when you drift away from it ("Turn 3: you're braking 20 metres earlier than on your best lap"). Questions: "where can I gain time?", "analyse my driving".
+- 🇫🇷 Arrière instable mieux détecté : contre-braquage et tête-à-queue sont repérés (un seul tête-à-queue suffit), et si tu dis « l'arrière glisse » ou « elle ne tourne pas », l'ingénieur te croit, te conseille et le reprend au garage.
+- 🇬🇧 Unstable rear detected better: countersteer and spins are picked up (a single spin is enough), and if you say "the rear is sliding" or "it won't turn", the engineer believes you, gives a tip and takes it into the garage.
+- 🇫🇷 Voitures plus lentes devant : l'annonce se base sur le rapprochement réellement mesuré et ton vrai rythme de course ; fini les voitures annoncées « dans 30 secondes » qu'on rattrapait un tour plus tard.
+- 🇬🇧 Slower cars ahead: the call now uses the closing speed actually measured and your real race pace; no more cars called "in 30 seconds" that you only caught a lap later.
+- 🇫🇷 Spotter : « dégagé » seulement quand la voiture est vraiment passée.
+- 🇬🇧 Spotter: "clear" only once the car has really gone by.
+- 🇫🇷 Assetto Corsa EVO : analyse du pilotage (blocages, patinage, sous/survirage), dégâts carrosserie ; corrigé : la place annoncée avait un rang d'avance.
+- 🇬🇧 Assetto Corsa EVO: driving analysis (lock-ups, wheelspin, under/oversteer), bodywork damage; fixed: the announced position was one place too high.
+- 🇫🇷 Assetto Corsa EVO, corrigé : durée des courses au nombre de tours (une course de 4 tours n'est plus annoncée « 12 minutes, 6 tours »), plus de message d'essence après l'arrivée, plus de fausse météo LMU, plus de « Contact ! » répété, plus d'« atelier setup » (il n'existe que pour LMU). « À quelle distance est P1 ? » répond avec l'écart devant ou derrière.
+- 🇬🇧 Assetto Corsa EVO, fixed: race length by lap count (a 4-lap race is no longer announced as "12 minutes, 6 laps"), no more fuel message after the finish, no more fake LMU weather, no more repeated "Contact!", no more "setup workshop" (LMU only). "How far is P1?" answers with the gap ahead or behind.
+- 🇫🇷 Réglages → Ingénieur : « Conseils de pilotage en piste », à décocher si tu ne veux pas de conseils en roulant (l'ingénieur répond toujours si tu demandes).
+- 🇬🇧 Settings → Engineer: "Driving tips on track", untick it if you don't want tips while driving (the engineer still answers if you ask).
+- 🇫🇷 Assetto Corsa EVO : après le 1er tour, il donne ta place sans parler de places gagnées ou perdues (le jeu ne donne pas la place sur la grille).
+- 🇬🇧 Assetto Corsa EVO: after lap 1 it gives your position without talking about places gained or lost (the game doesn't give the grid position).
+- 🇫🇷 Assetto Corsa EVO et iRacing : Apex ne peut pas régler le menu des stands de ces jeux, il te dit donc quoi mettre (« Arrêt dans 3 tours. Règle le menu des stands dans le volant : 18 litres, 4 pneus neufs »).
+- 🇬🇧 Assetto Corsa EVO and iRacing: Apex can't set these games' pit menu, so it tells you what to set ("Pit stop in 3 laps. Set the pit menu on your wheel: 18 litres, four new tyres").
+- 🇫🇷 Tour invalidé : annoncé tout de suite, avec le virage (« Tour invalidé au virage 4 »), au lieu d'attendre la ligne d'arrivée.
+- 🇬🇧 Lap invalidated: called straight away, with the corner ("Lap invalidated at turn 4"), instead of waiting for the finish line.
+- 🇫🇷 Course multiclasse : les conseils du tour de référence ne se déclenchent plus quand tu es dans le trafic ; les écarts « il revient de 5 secondes par tour » ne s'emballent plus sur un seul tour raté, et les places annoncées sont celles de ta catégorie ; un accident avec plusieurs chocs ne fait plus répéter « Contact ! ».
+- 🇬🇧 Multiclass racing: reference-lap tips no longer fire when you're in traffic; "he's closing by 5 seconds a lap" no longer overreacts to a single bad lap, and positions are your class positions; a crash with several hits no longer repeats "Contact!".
+- 🇫🇷 Tableau de bord sur un écran peu haut (2e écran, portable, zoom Windows 125-150 %) : les pneus et la carte ne sont plus écrasés, la page défile.
+- 🇬🇧 Dashboard on a short screen (second screen, laptop, Windows zoom 125-150 %): tyres and map are no longer squashed, the page scrolls.
+- 🇫🇷 Assetto Corsa EVO : pénalité (drapeau noir) et avertissement de la direction de course (drapeau noir et blanc) annoncés.
+- 🇬🇧 Assetto Corsa EVO: penalty (black flag) and race-control warning (black and white flag) are called out.
+- 🇫🇷 Tour de référence : en course, pas de conseil avant le 3e tour et au plus un toutes les 2 minutes.
+- 🇬🇧 Reference lap: in races, no tips before lap 3 and at most one every 2 minutes.
+- 🇫🇷 Menus déroulants redessinés : ils apparaissent maintenant dans tes vidéos (OBS, barre de jeu).
+- 🇬🇧 Redesigned drop-down menus: they now show up in your videos (OBS, Game Bar).
+- 🇫🇷 Voix : « GT3 » et « LMP2 » bien prononcés ; « séance terminée » au damier des essais et qualifs.
+- 🇬🇧 Voice: "GT3" and "LMP2" pronounced properly; "session over" at the chequered flag in practice and qualifying.
+- 🇫🇷 Drapeau bleu : « Drapeau bleu, voiture plus rapide derrière, laisse-la passer » (en course comme en essais).
+- 🇬🇧 Blue flag: "Blue flag, faster car behind, let it through" (in races and practice).
+- 🇫🇷 Réglages → Ingénieur : « Ton prénom ». L'ingénieur t'appelle de temps en temps par ton prénom (« Laurent, 2 places de plus… »).
+- 🇬🇧 Settings → Engineer: "Your first name". The engineer calls you by your first name now and then ("Laurent, 2 places gained…").
+- 🇫🇷 Reconnaissance vocale : les phrases inventées sur un bruit (« Sous-titres réalisés par la communauté d'Amara.org ») sont ignorées.
+- 🇬🇧 Speech recognition: phrases made up from noise ("Subtitles by the Amara.org community") are ignored.
+- 🇫🇷 Réglages → Dépannage : bouton « Copier mon journal » (il se colle avec Ctrl+V sur Discord). Le journal n'est plus effacé au lancement : les 20 derniers sont gardés dans Documents\Apex Radio\journaux, et relancer Apex pendant qu'il tourne n'efface plus celui en cours.
+- 🇬🇧 Settings → Troubleshooting: "Copy my log" button (paste it with Ctrl+V on Discord). The log is no longer wiped at launch: the last 20 are kept in Documents\Apex Radio\journaux, and starting Apex while it's running no longer wipes the current one.
+- 🇫🇷 Freins : « en température » seulement dans leur vraie plage (environ 400 °C pour les freins carbone, 300 °C pour l'acier), au lieu de 250 °C.
+- 🇬🇧 Brakes: "up to temperature" only in their real window (about 400 °C for carbon brakes, 300 °C for steel), instead of 250 °C.
+- 🇫🇷 Si le serveur plante ou que tu es éjecté de la session, Apex se met en attente au lieu de répéter les dernières alertes.
+- 🇬🇧 If the server crashes or you're kicked from the session, Apex goes on standby instead of repeating the last warnings.
+- 🇫🇷 Corrigé : l'annonce des voitures plus rapides qui arrivent derrière plantait en multiclasse ; en Hypercar, le menu des stands refaisait parfois le plein d'énergie complet ; plus d'annonce « va le chercher » une fois ta course finie.
+- 🇬🇧 Fixed: the faster-car-behind warning crashed in multiclass; in a Hypercar, the pit menu sometimes did a full energy refill; no more "go get him" once your race is over.
+
 ## 1.2.14
 - 🇫🇷 Nouveau : Apex Radio fonctionne aussi avec **Assetto Corsa EVO** ! Le jeu lancé est reconnu tout seul. Dans AC EVO : briefing et plan d'essence, positions gagnées/perdues, chronos et records, temps restant, spotter, carte du circuit, écarts devant/derrière, pneus et freins froids, dégâts, limiteur et drapeaux. Pas encore dans AC EVO : le menu des stands automatique, l'atelier setup et l'analyse du pilotage.
 - 🇬🇧 New: Apex Radio now also works with **Assetto Corsa EVO**! The running game is detected automatically. In AC EVO: briefing and fuel plan, places gained/lost, lap times and records, time left, spotter, track map, gaps ahead/behind, cold tyres and brakes, damage, pit limiter and flags. Not yet in AC EVO: automatic pit menu, setup workshop and driving analysis.

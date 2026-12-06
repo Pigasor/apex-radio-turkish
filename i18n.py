@@ -19,11 +19,11 @@ from pathlib import Path
 LANG = "fr"
 DIR = Path(__file__).resolve().parent / "traductions"
 
-_exact: dict[str, str] = {}                       # texte français -> traduction
+_exact: dict[str, str] = {}  # texte français -> traduction
 _patterns: list[tuple[re.Pattern, str, str]] = []  # phrases à trous : (motif, traduction avec {0}, {1}…, modèle français)
 _cache: dict[str, str | None] = {}
 _meta: dict = {}
-_intents: list[tuple[str, list[re.Pattern], bool]] = []   # (question française, tournures de la langue, ordre ?)
+_intents: list[tuple[str, list[re.Pattern], bool]] = []  # (question française, tournures de la langue, ordre ?)
 
 
 _avail: dict[str, str] | None = None
@@ -53,18 +53,25 @@ def _template_regex(fr: str) -> re.Pattern:
     for i, p in enumerate(parts):
         if i % 2 == 0:
             rx.append(re.escape(p))
-        elif p in seen:            # même valeur deux fois : même texte attendu
+        elif p in seen:  # même valeur deux fois : même texte attendu
             rx.append(f"(?P=v{p})")
         else:
             seen.add(p)
-            one_word = i >= 3 and parts[i - 1] == " "   # « {1} {2} » : la 2e valeur est un seul mot
-            rx.append(f"(?P<v{p}>\\S+)" if one_word else f"(?P<v{p}>.*?)")
+            one_word = i >= 3 and parts[i - 1] == " "  # « {1} {2} » : la 2e valeur est un seul mot
+            glued = i + 2 < len(parts) and parts[i + 1] == ""  # « heure{1}{2} », « secteur {0}{1} » : collée à la suivante
+            if glued and parts[i - 1][-1:].isalpha():
+                rx.append(f"(?P<v{p}>s?)")  # le « s » du pluriel
+            elif glued and parts[i - 1].endswith(" "):
+                rx.append(f"(?P<v{p}>[^\\s,.;:!?]+)")  # un nombre ou un mot, sans la ponctuation qui suit
+            else:
+                rx.append(f"(?P<v{p}>\\S+)" if one_word else f"(?P<v{p}>.*?)")
     return re.compile("^" + "".join(rx) + "$", re.S)
 
 
 def _plain(text: str) -> str:
     """Minuscules, sans accents ni ponctuation : « Wie viel Sprit ? » -> « wie viel sprit »."""
     import unicodedata
+
     t = unicodedata.normalize("NFD", str(text).lower())
     t = "".join(c for c in t if unicodedata.category(c) != "Mn")
     return re.sub(r"[^\w{}*|]+", " ", t).strip()
@@ -72,16 +79,20 @@ def _plain(text: str) -> str:
 
 def _tournure_regex(t: str) -> list[re.Pattern]:
     """Tournure écrite par le traducteur : des mots (dans l'ordre, d'autres mots peuvent s'intercaler),
-    « | » sépare plusieurs façons de dire, « * » = n'importe quel mot, « mot* » = un mot qui commence par « mot »
-    (langues à suffixes : « yakıt* » pour yakıtım, yakıtımız…), {n} = un nombre (ex. « wo ist p{n} »)."""
+    « | » sépare plusieurs façons de dire, « * » = n'importe quel mot, « mot* » = un mot qui commence par
+    « mot » (langues à suffixes : « yakıt* » pour yakıtım…), {n} = un nombre (ex. « wo ist p{n} »)."""
     out = []
     for alt in _plain(t).split("|"):
         words = alt.split()
         if not words:
             continue
-        parts = [r"(?P<n>\d+)" if w == "{n}" else r"\S+" if w == "*" else
-                 re.escape(w[:-1]) + r"\w*" if w.endswith("*") else   # « yakıt* » : yakıt, yakıtım, yakıtımız…
-                 re.escape(w).replace(r"\{n\}", r"(?P<n>\d+)") for w in words]
+        parts = [
+            r"(?P<n>\d+)" if w == "{n}"
+            else r"\S+" if w == "*"
+            else re.escape(w[:-1]) + r"\w*" if w.endswith("*")  # « yakıt* » : yakıt, yakıtım, yakıtımız…
+            else re.escape(w).replace(r"\{n\}", r"(?P<n>\d+)")
+            for w in words
+        ]
         try:
             out.append(re.compile(r"\b" + r"\s+(?:\S+\s+){0,3}?".join(parts) + r"\b"))
         except re.error:
@@ -106,7 +117,7 @@ def understand(text: str) -> str:
                 if q not in lst:
                     lst.append(q)
                 break
-    out = orders or out          # un ordre (« change les pneus arrière ») passe avant la question sur les pneus
+    out = orders or out  # un ordre (« change les pneus arrière ») passe avant la question sur les pneus
     return " et ".join(out) if out else text
 
 
@@ -127,7 +138,7 @@ def _load(code: str) -> bool:
             _intents.append((q["fr"], rx, bool(q.get("ordre"))))
     for e in data.get("textes", []):
         fr, tr = e.get("fr"), (e.get("texte") or "")
-        if not fr or not tr.strip():      # les espaces au début / à la fin comptent (« Phrase. » + « Suite. »)
+        if not fr or not tr.strip():  # les espaces au début / à la fin comptent (« Phrase. » + « Suite. »)
             continue
         if re.search(r"\{\d+\}", fr):
             fixed = re.sub(r"\{\d+\}", "", fr)
@@ -178,7 +189,7 @@ def _value(v: str, depth: int = 0) -> str:
     if t is None and depth == 0:
         t = _translate(v)
     if t is None:
-        m = re.match(r"^([\d.,]+ )(.+)$", v)          # « 1 arrêt », « 3 tours »
+        m = re.match(r"^([\d.,]+ )(.+)$", v)  # « 1 arrêt », « 3 tours »
         if m and m.group(2) in _exact:
             t = m.group(1) + _exact[m.group(2)]
     return t if t is not None else v
@@ -208,8 +219,12 @@ def catalog() -> dict:
     """Traductions de la langue choisie, pour le tableau de bord (vide en français et en anglais)."""
     if LANG in ("fr", "en"):
         return {"lang": LANG, "exact": {}, "patterns": []}
-    return {"lang": LANG, "exact": dict(_exact), "patterns": [[fr, tr] for _rx, tr, fr in _patterns],
-            "comma": bool(_meta.get("_virgule_decimale", False))}
+    return {
+        "lang": LANG,
+        "exact": dict(_exact),
+        "patterns": [[fr, tr] for _rx, tr, fr in _patterns],
+        "comma": bool(_meta.get("_virgule_decimale", False)),
+    }
 
 
 def L(fr: str, en_text: str) -> str:
@@ -231,7 +246,7 @@ def plural(n: float, fr_word: str, en_word: str | None = None) -> str:
         w, english = fr_word, False
     else:
         w, english = (L(fr_word, en_word) if LANG != "en" else en_word), True
-        if LANG != "en" and w != en_word:      # mot traduit : la traduction gère elle-même le pluriel
+        if LANG != "en" and w != en_word:  # mot traduit : la traduction gère elle-même le pluriel
             return w
     return w + ("s" if abs(n) >= 2 or (english and abs(n) != 1) else "")
 
