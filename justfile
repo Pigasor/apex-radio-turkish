@@ -52,7 +52,8 @@ check-version:
     py=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/^version = "([^"]+)".*/\1/')
     cl=$(grep -m1 '^## ' CHANGELOG.md | sed -E 's/^## +//')
     ok=1
-    [[ "$py" == "$v" ]] || { echo "✗ pyproject.toml version is $py, VERSION is $v (run: just bump $v)"; ok=0; }
+    # version turque : VERSION « 1.5.3-tr », pyproject « 1.5.3 » (« -tr » n'est pas une version Python valide)
+    [[ "$py" == "${v%%-tr*}" ]] || { echo "✗ pyproject.toml version is $py, VERSION is $v (run: just bump $v)"; ok=0; }
     [[ "$cl" == "$v" ]] || { echo "✗ first CHANGELOG.md entry is '$cl', VERSION is $v"; ok=0; }
     grep -q "^## .*$v\$" installer/release-notes.md || { echo "✗ installer/release-notes.md has no '## … $v' heading"; ok=0; }
     [[ $ok == 1 ]] && echo "✓ version $v consistent"

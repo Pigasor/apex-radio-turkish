@@ -15,6 +15,7 @@ dependencies = [
     "Pillow>=10",
     "pywebview>=5; sys_platform == 'win32'",
     "vosk>=0.3.45; sys_platform != 'darwin'",   # no macOS wheel; quickcmd.py falls back to Whisper
+    "edge-tts>=7.0",   # voix turques en ligne (Ceren, Kaan)
 ]   # pyLMUSharedMemory is vendored in vendor/ (added to sys.path by telemetry.py), not installed
 
 [dependency-groups]

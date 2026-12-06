@@ -1,6 +1,6 @@
 ⬇️ **İndir: bu sayfanın altındaki Assets bölümünden `ApexRadio-Setup-…exe` dosyası.**
 
-## 🇹🇷 1.5.3-tr — Apex Radio 1.5.3, Türkçe
+## 🇹🇷 Apex Radio 1.5.3, Türkçe — 1.5.3-tr
 - **Yeni oyunlar**: Le Mans Ultimate'a ek olarak Assetto Corsa EVO ve Automobilista 2.
 - **Stint planlayıcısı (STİNTLER)**: takım dayanıklılık yarışları için pilot sırası, stint süreleri, pit duvarı ekranı; Apex pilot değişimlerini anons eder.
 - **Turlarımı karşılaştır**: iki turu hız, gaz, fren, fark ve harita üzerinde karşılaştır; .apexlap dosyalarıyla başka pilotların turları.
