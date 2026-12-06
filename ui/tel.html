@@ -63,7 +63,7 @@
   <div class="grid" id="dash" hidden>
     <div id="pen" class="full" role="alert"></div>
     <div class="card full" id="call"><div class="val" id="calltitle">–</div><div class="sub" id="calltext"></div></div>
-    <div class="card"><div class="lab">Position</div><div class="val" id="pos">–</div><div class="sub" id="possub"></div></div>
+    <div class="card"><div class="lab" data-en="Position">Position</div><div class="val" id="pos">–</div><div class="sub" id="possub"></div></div>
     <div class="card"><div class="lab" data-en="Lap">Tour</div><div class="val" id="lap">–</div><div class="sub" id="lapsub"></div></div>
     <div class="card full" id="gapcard"><div class="lab" data-en="Gaps">Écarts</div>
       <div class="row"><span class="nm" id="aheadnm" data-en="Ahead">Devant</span><b id="ahead">–</b></div>
@@ -72,14 +72,14 @@
     <div class="card"><div class="lab" data-en="Times">Chronos</div>
       <div class="row"><span data-en="Last">Dernier</span><b id="tlast">–</b></div>
       <div class="row"><span data-en="Best">Meilleur</span><b id="tbest">–</b></div>
-      <div class="row"><span>Record</span><b id="trec">–</b></div></div>
+      <div class="row"><span data-en="Record">Record</span><b id="trec">–</b></div></div>
     <div class="card"><div class="lab" data-en="Fuel">Essence</div><div class="val" id="fuel">–</div><div class="sub" id="fuelsub"></div></div>
     <div class="card"><div class="lab" data-en="Tyres">Pneus</div><div class="tyres" id="tyres"></div></div>
     <div class="card full" id="relay" hidden><div class="lab" data-en="Stint">Relais</div><div class="val" id="relaydrv" style="font-size:26px">–</div><div class="sub" id="relaysub"></div></div>
     <div class="card full msgs" id="msg"><div class="lab" id="engname">Jessica</div><div id="msglist">–</div></div>
   </div>
   <nav>
-    <a class="rec" href="/records">RECORDS</a>
+    <a class="rec" href="/records" data-en="RECORDS">RECORDS</a>
     <a href="/debriefs" data-en="DEBRIEFS">DÉBRIEFS</a>
     <a href="/" data-en="FULL · WORKSHOP">COMPLET · ATELIER</a>
   </nav>
@@ -190,7 +190,7 @@ function render(d) {
   const t = d.times || {}, dl = t.delta;
   $("delta").textContent = dl == null ? "–" : `${dl > 0 ? "+" : dl < 0 ? "−" : "±"}${Math.abs(dl) >= 10 ? Math.abs(dl).toFixed(1) : Math.abs(dl).toFixed(2)}`;
   $("delta").className = "val" + (dl == null ? "" : dl < -0.02 ? " fast" : dl > 0.02 ? " slow" : "");
-  $("deltasub").textContent = dl == null ? T("pas de référence", "no reference") : `vs ${t.delta_ref === "record" ? "record" : T("meilleur tour", "best lap")}`;
+  $("deltasub").textContent = dl == null ? T("pas de référence", "no reference") : `vs ${t.delta_ref === "record" ? T("record", "record") : T("meilleur tour", "best lap")}`;
   $("tlast").textContent = lt(s.last_lap); $("tbest").textContent = lt(s.best_lap); $("trec").textContent = lt(t.record);
   $("tbest").className = s.best_lap && t.record && s.best_lap <= t.record + 0.001 ? "fast" : "";
   $("fuel").innerHTML = p.range_laps != null ? `${p.range_laps.toFixed(1)}<small> ${T("tours", "laps")}</small>` : `${(s.fuel || 0).toFixed(0)}<small> L</small>`;

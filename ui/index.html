@@ -302,7 +302,7 @@
         <button id="spot" class="tog" title="Spotter gauche / droite" data-en-title="Left / right spotter">👀 Spotter</button>
       </div>
       <button id="wsopen" class="act" style="border-radius:999px" data-en="SETUP WORKSHOP">ATELIER SETUP</button>
-      <a id="records" class="pill" href="/records" style="color:#FFE500;text-decoration:none">RECORDS</a>
+      <a id="records" class="pill" href="/records" style="color:#FFE500;text-decoration:none" data-en="RECORDS">RECORDS</a>
       <a id="relais" class="pill" href="/relais" style="color:var(--text);text-decoration:none" data-en="STINTS">RELAIS</a>
       <a id="debriefs" class="pill" href="/debriefs" style="color:var(--text);text-decoration:none" data-en="DEBRIEFS">DÉBRIEFS</a>
       <a id="comparebtn" class="pill" href="/compare" style="color:var(--text);text-decoration:none" title="Comparer deux tours : vitesse, gaz, frein, écart et carte" data-en-title="Compare two laps: speed, throttle, brake, gap and map" data-en="COMPARE">COMPARER</a>
@@ -329,7 +329,7 @@
       </section>
 
       <section class="card radio">
-        <div class="row" style="align-items:center"><h2 style="margin:0">Radio</h2><span id="pttbtn" style="color:var(--accent);font-size:13px">–</span></div>
+        <div class="row" style="align-items:center"><h2 style="margin:0" data-en="Radio">Radio</h2><span id="pttbtn" style="color:var(--accent);font-size:13px">–</span></div>
         <div id="radio"></div>
         <div class="ptt">
           <div class="row" style="align-items:center"><span id="pttstate">–</span><span id="heard" class="muted" style="font-family:Inter,sans-serif;font-size:13px;max-width:60%"></span></div>
@@ -364,7 +364,7 @@
       <div id="dash" style="display:none;flex-direction:column;gap:16px;flex-grow:1">
         <div class="tiles">
           <section class="card">
-            <h2>Position</h2>
+            <h2 data-en="Position">Position</h2>
             <div class="big glow" id="pos">P–</div>
             <div id="lapbig">–</div>
             <div class="sub" id="lapleft">–</div>
@@ -694,6 +694,7 @@ function applyLang() {
   lastRadio = ""; loadMics(); loadOutputs();
 }
 const WHEELS_EN = ["FL", "FR", "RL", "RR"];
+const WHEELS_TR = ["ÖN SOL", "ÖN SAĞ", "ARKA SOL", "ARKA SAĞ"];
 const SESSION_EN = { course: "race", qualif: "qualifying", essais: "practice", warmup: "warm-up" };
 const KIND_EN = { "sous-virage": "UNDERSTEER", "survirage": "OVERSTEER", "blocage": "LOCK-UP", "patinage": "WHEELSPIN", "surbraquage": "OVERDRIVING" };
 
@@ -899,7 +900,7 @@ function render(d) {
   $("box").textContent = box; $("box").className = boxCls; $("boxinfo").textContent = info;
 
   $("compound").textContent = s.compound ? `· ${s.compound}` : "";
-  $("tyres").innerHTML = (LANG !== "fr" ? WHEELS_EN : WHEELS).map((w, i) => {
+  $("tyres").innerHTML = (LANG === "tr" ? WHEELS_TR : LANG !== "fr" ? WHEELS_EN : WHEELS).map((w, i) => {
     const wear = (s.tyre_wear?.[i] ?? 1) * 100;
     const cls = wear < 30 ? "bad" : wear < 50 ? "warn" : "";
     return `<div class="tyre"><small>${w}</small><b class="${cls}">${wear.toFixed(0)}%</b><small>${(s.tyre_temp?.[i] ?? -999) > -100 ? n(s.tyre_temp[i], 0) + "°C" : "–"}<span class="press"> · ${(s.tyre_pressure?.[i] || 0) > 0 ? n(s.tyre_pressure[i], 0) + " kPa" : "–"}</span></small></div>`;
@@ -1095,25 +1096,25 @@ function applyAccent(id) {
   document.documentElement.style.setProperty("--accent", h);
   document.documentElement.style.setProperty("--accent-rgb", rgb);
 }
-$("accent").innerHTML = ACCENTS.map(a => `<option value="${a[0]}">${T(a[1], a[2])}</option>`).join("");
+$("accent").innerHTML = ACCENTS.map(a => `<option value="${a[0]}" data-fr="${a[1]}" data-en='${a[2]}'>${T(a[1], a[2])}</option>`).join("");
 $("accent").onchange = e => { applyAccent(e.target.value);
   fetch("/api/accent", { method: "POST", body: JSON.stringify({ accent: e.target.value }) }); };
 
 // ---- niveau d'encouragements
 const ENC = [["discret", "Discret", "Low-key"], ["normal", "Normal", "Normal"], ["motivant", "Motivant", "Hype"]];
-$("encourage").innerHTML = ENC.map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+$("encourage").innerHTML = ENC.map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 $("pttmode").innerHTML = [["hold", "Rester appuyé pour parler", "Hold to talk"], ["toggle", "Appuyer une fois (arrêt tout seul à la fin de la phrase)", "Press once (stops by itself when you finish)"]]
-  .map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  .map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 $("asr").innerHTML = [["fast", "Rapide", "Fast"], ["precise", "Précise (plus lente)", "Precise (slower)"]]
-  .map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  .map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 $("asr").onchange = e => fetch("/api/asr", { method: "POST", body: JSON.stringify({ mode: e.target.value }) });
 $("lmumode").innerHTML = [["ask", "Demander (fenêtre de Steam)", "Ask (Steam window)"], ["normal", "Normal (écran)", "Normal (screen)"],
   ["vr", "VR – SteamVR", "VR – SteamVR"], ["openxr", "VR – OpenXR", "VR – OpenXR"]]
-  .map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  .map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 $("lmumode").onchange = e => fetch("/api/lmu/mode", { method: "POST", body: JSON.stringify({ mode: e.target.value }) });
 $("pttmode").onchange = e => fetch("/api/pttmode", { method: "POST", body: JSON.stringify({ mode: e.target.value }) });
 $("tone").innerHTML = [["sobre", "Sobre (juste l'info)", "Plain (just the info)"], ["radio", "Radio d'équipe", "Team radio"],
-  ["detente", "Détendu", "Laid-back"]].map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  ["detente", "Détendu", "Laid-back"]].map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 $("tone").onchange = e => fetch("/api/tone", { method: "POST", body: JSON.stringify({ tone: e.target.value }) });
 $("drvname").onchange = e => fetch("/api/driver", { method: "POST", body: JSON.stringify({ name: e.target.value.trim() }) });
 $("pitmode").onchange = e => fetch("/api/pit/mode", { method: "POST", body: JSON.stringify({ mode: e.target.value }) });
@@ -1129,7 +1130,7 @@ $("encourage").onchange = e => fetch("/api/encourage", { method: "POST", body: J
 // ---- annonces de l'ingé (ce qu'il dit de lui-même)
 const AN_SESS = ["essais", "qualif", "course"];
 $("an_ecarts").innerHTML = [["chaque", "À chaque tour", "Every lap"], ["normal", "De temps en temps", "Now and then"],
-  ["demande", "Seulement si je demande", "Only when I ask"]].map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  ["demande", "Seulement si je demande", "Only when I ask"]].map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 const AN_IDS = ["an_ecarts", "an_jaunes", "an_trafic", "an_leves", "an_bip", ...AN_SESS.map(x => "an_ch_" + x)];
 let anTouched = 0;
 function paintAnnonces(a) {
@@ -1162,7 +1163,7 @@ const TALK_NOTE = {
 function talkOptions(withPerso) {
   const o = [["discret", "Discret", "Quiet"], ["normal", "Normal", "Normal"], ["bavard", "Bavard", "Chatty"]];
   if (withPerso) o.push(["perso", "Personnalisé", "Custom"]);
-  return o.map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  return o.map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 }
 function talkNow() {
   const v = { encourage: $("encourage").value, essais: $("an_ch_essais").checked, qualif: $("an_ch_qualif").checked,
@@ -1188,7 +1189,7 @@ $("talk").onchange = e => {
 
 // ---- réglage simple : coach (pilote les 2 anciennes cases cachées)
 $("coachsel").innerHTML = [["non", "Non", "Off"], ["essais", "En essais et qualif", "In practice and quali"],
-  ["toujours", "Toujours (aussi en course)", "Always (races too)"]].map(e => `<option value="${e[0]}">${T(e[1], e[2])}</option>`).join("");
+  ["toujours", "Toujours (aussi en course)", "Always (races too)"]].map(e => `<option value="${e[0]}" data-fr="${e[1]}" data-en='${e[2]}'>${T(e[1], e[2])}</option>`).join("");
 function paintCoach() {
   if (document.activeElement === $("coachsel")) return;
   $("coachsel").value = !$("coaching").checked ? "non" : ($("coachrace").checked ? "toujours" : "essais");

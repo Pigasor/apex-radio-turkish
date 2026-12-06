@@ -87,9 +87,12 @@ def _tournure_regex(t: str) -> list[re.Pattern]:
         if not words:
             continue
         parts = [
-            r"(?P<n>\d+)" if w == "{n}"
-            else r"\S+" if w == "*"
-            else re.escape(w[:-1]) + r"\w*" if w.endswith("*")  # « yakıt* » : yakıt, yakıtım, yakıtımız…
+            r"(?P<n>\d+)"
+            if w == "{n}"
+            else r"\S+"
+            if w == "*"
+            else re.escape(w[:-1]) + r"\w*"
+            if w.endswith("*")  # « yakıt* » : yakıt, yakıtım, yakıtımız…
             else re.escape(w).replace(r"\{n\}", r"(?P<n>\d+)")
             for w in words
         ]

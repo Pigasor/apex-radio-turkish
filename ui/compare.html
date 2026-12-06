@@ -166,14 +166,52 @@
 <script>
 const $ = id => document.getElementById(id);
 let LANG = "fr";
-const T = (fr, en) => LANG === "en" ? en : fr;
+let TR = { exact: {}, patterns: [] };
+// autres langues : traductions envoyées par Apex (traductions/<code>.json), repli sur l'anglais
+const trNorm = s => { const t = document.createElement("textarea"); t.innerHTML = String(s); return t.value.replace(/\s+/g, " ").trim(); };
+function trValue(v) {   // valeur glissée dans une phrase, elle-même traduite si on la connaît (« 1 arrêt »)
+  if (!/[a-zà-ÿ]/i.test(v)) return v;
+  if (TR.exact[v] != null) return TR.exact[v];
+  const m = /^([\d.,]+ )(.+)$/.exec(v);
+  return m && TR.exact[m[2]] != null ? m[1] + TR.exact[m[2]] : v;
+}
+function trLookup(fr) {
+  const k = trNorm(fr);
+  if (TR.exact[k] != null) return TR.exact[k];
+  for (const [rx, tr] of TR._rx || []) {
+    const m = rx.exec(k);
+    if (m) {
+      const g = n => m.groups && m.groups["v" + n] != null ? m.groups["v" + n] : null;
+      return tr.replace(/\{(\d+)\?([^:{}]*):([^{}]*)\}/g, (x, n, a, b) => (g(n) || "").trim() ? a : b)
+               .replace(/\{(\d+)\}/g, (x, n) => g(n) != null ? trValue(g(n)) : x);
+    }
+  }
+  return null;
+}
+const trKeepSpaces = (fr, out) => out == null ? null : (String(fr).match(/^\s*/)[0] + String(out).trim() + String(fr).match(/\s*$/)[0]);
+const T = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trKeepSpaces(fr, trLookup(fr)) ?? en);
+const TA = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trLookup(fr) ?? en);   // attributs et contenus HTML
+async function loadTr() {
+  TR = { exact: {}, patterns: [] };
+  if (LANG === "fr" || LANG === "en") return;
+  try { TR = await (await fetch("/api/traductions")).json(); } catch (e) { return; }
+  const ex = {};
+  for (const [k, v] of Object.entries(TR.exact || {})) ex[trNorm(k)] = v;
+  TR.exact = ex;
+  TR._rx = (TR.patterns || []).map(([fr, tr]) => {
+    const seen = new Set();
+    const rx = trNorm(fr).split(/\{(\d+)\}/).map((p, i, arr) => i % 2 === 0 ? p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      : seen.has(p) ? `\\k<v${p}>` : (seen.add(p), i >= 3 && arr[i - 1] === " " ? `(?<v${p}>\\S+)` : `(?<v${p}>.*?)`)).join("");
+    try { return [new RegExp("^" + rx + "$", "s"), tr]; } catch (e) { return null; }
+  }).filter(Boolean);
+}
 let D = null, A = null, B = null, LAPS = [], want = null, SESS = [];
 let CA = null, CB = null, DL = null, ROWS = [], SEG = 0, F = 0, MODE = "dist", SPEED = 1, PLAY = null, MAP = null;
 const NB = 500;
 
 function fmt(t) { if (t == null) return "–"; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, "0")}`; }
 function sgn(x, d = 3) { return (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d); }
-function cname(c) { return c.name ? (LANG === "en" ? c.name[1] : c.name[0]) : `${T("Virage", "Turn")} ${c.id}`; }
+function cname(c) { return c.name ? (LANG === "fr" ? c.name[0] : c.name[1]) : `${T("Virage", "Turn")} ${c.id}`; }
 function esc(s) { return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 function sessLabel(s) { return `${esc(s.track)}${s.wet ? " 🌧️" : ""} · ${esc(s.car)} (${s.game === "acevo" ? "AC EVO" : s.game === "ams2" ? "AMS2" : "LMU"})`; }
 
@@ -188,13 +226,14 @@ function idxAt(c, t) { let lo = 0, hi = NB; while (lo < hi) { const m = (lo + hi
 
 async function init() {
   try { const st = await (await fetch("/api/state")).json(); LANG = st.lang || "fr"; } catch (e) {}
+  await loadTr();
   document.documentElement.lang = LANG;
-  const tx = { title: ["Comparer mes tours", "Compare my laps"], tback: ["Tableau de bord", "Dashboard"], lt: ["Circuit · voiture", "Track · car"],
-    tsa: ["Partager A", "Share A"], tsb: ["Partager B", "Share B"], timp: ["Importer un tour", "Import a lap"], hmap: ["Circuit · à l'instant choisi", "Track · at the chosen moment"],  mvf: ["Suivi", "Follow"], mvc: ["Circuit", "Track"], ttalk: ["Commentée", "Commentary"],
-    lg1: ["B gagne", "B gains"], lg2: ["B perd", "B loses"], ttel: ["Télémétrie", "Telemetry"], l0: ["Écart B − A (s)", "Gap B − A (s)"],
-    l1: ["Gaz (%)", "Throttle (%)"], l2: ["Frein (%)", "Brake (%)"], l3: ["Vitesse (km/h)", "Speed (km/h)"], l4: ["Volant (% du braquage)", "Steering (% of lock)"], htraj: ["Trajectoires dans ce virage", "Lines through this corner"], hcorn: ["Tous les virages", "All corners"],
-    mt: ["Temps", "Time"], md: ["Distance", "Distance"] };
-  for (const k in tx) $(k).textContent = T(...tx[k]);
+  const tx = { title: T("Comparer mes tours", "Compare my laps"), tback: T("Tableau de bord", "Dashboard"), lt: T("Circuit · voiture", "Track · car"),
+    tsa: T("Partager A", "Share A"), tsb: T("Partager B", "Share B"), timp: T("Importer un tour", "Import a lap"), hmap: T("Circuit · à l'instant choisi", "Track · at the chosen moment"),  mvf: T("Suivi", "Follow"), mvc: T("Circuit", "Track"), ttalk: T("Commentée", "Commentary"),
+    lg1: T("B gagne", "B gains"), lg2: T("B perd", "B loses"), ttel: T("Télémétrie", "Telemetry"), l0: T("Écart B − A (s)", "Gap B − A (s)"),
+    l1: T("Gaz (%)", "Throttle (%)"), l2: T("Frein (%)", "Brake (%)"), l3: T("Vitesse (km/h)", "Speed (km/h)"), l4: T("Volant (% du braquage)", "Steering (% of lock)"), htraj: T("Trajectoires dans ce virage", "Lines through this corner"), hcorn: T("Tous les virages", "All corners"),
+    mt: T("Temps", "Time"), md: T("Distance", "Distance") };
+  for (const k in tx) $(k).textContent = tx[k];
   $("msg").textContent = T("Astuce : glisse un fichier .apexlap d'un autre pilote n'importe où sur cette page pour le comparer au tien.",
     "Tip: drop another driver's .apexlap file anywhere on this page to compare it with yours.");
   const list = await (await fetch("/api/laps")).json();

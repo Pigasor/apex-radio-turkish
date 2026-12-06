@@ -100,6 +100,7 @@ jobs:
           Write-Host "ApexRadio.exe OK"
 
       - name: Paquet Microsoft Store (MSIX)
+        if: ${{ inputs.essai_store }}  # version turque : pas de paquet Store (identité du Store d'Apex Radio d'origine)
         shell: pwsh
         env:
           # identité du Partner Center (Apex Radio → Identité du produit, Store ID 9NPPNPFX1LRB) : pas secret
@@ -127,6 +128,7 @@ jobs:
           Write-Host "Paquet Store : ApexRadio-$v.msix (version $mv, identité $env:ID)"
 
       - uses: actions/upload-artifact@v4
+        if: ${{ inputs.essai_store }}
         with:
           name: ApexRadio-Store-${{ steps.v.outputs.version }}
           path: store-out\*.msix

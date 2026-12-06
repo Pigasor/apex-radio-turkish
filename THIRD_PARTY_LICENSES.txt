@@ -20,7 +20,10 @@ Voices (Piper models, chosen in the dashboard; downloaded only when selected):
   Cadu (Portuguese, Brazil)          CC0              pt_BR-cadu-medium · OHF-Voice voice-datasets (CC0), fine-tuned from the rdh base model (CC0)
   Nathalie (Dutch)                   CC0 + CC BY 4.0  nl_BE-nathalie-medium · OHF-Voice voice-datasets (CC0), fine-tuned from Hi-Fi TTS 92 (CC BY 4.0, https://www.openslr.org/109/)
   Pim (Dutch)                        CC0              nl_NL-pim-medium · OHF-Voice voice-datasets (CC0), fine-tuned from the rdh base model (CC0)
+  Kaan (Turkish, offline)            CC BY-NC-SA 4.0  tr_TR-dfki-medium · DFKI / MaryTTS (https://github.com/marytts/dfki-ot-data) · non-commercial use only; bundled with the Turkish installer
   Voice models: rhasspy/piper-voices (https://huggingface.co/rhasspy/piper-voices)
+Ceren / Kaan (Turkish, online)     Microsoft service    tr-TR-EmelNeural / tr-TR-AhmetNeural, Edge read-aloud service; needs internet, message text is sent to Microsoft
+edge-tts                           LGPL-3.0             https://github.com/rany2/edge-tts · used as a separate, replaceable library
 faster-whisper                     MIT                  https://github.com/SYSTRAN/faster-whisper
 CTranslate2                        MIT                  https://github.com/OpenNMT/CTranslate2
 Whisper "small" model              MIT                  OpenAI
@@ -41,5 +44,5 @@ Microsoft Edge WebView2 Runtime    Microsoft licence    Part of Windows, not bun
 Orbitron font (dashboard)          SIL OFL 1.1          Loaded from Google Fonts
 Tabler Icons (Stream Deck profile) MIT                  Drawn into key images; licence in streamdeck/profile/fonts/TABLER-LICENSE.txt
 
-Voices and speech models are downloaded on first use from Hugging Face; they are not bundled.
+Voices and speech models are downloaded on first use from Hugging Face; the Turkish installer bundles the DFKI Turkish voice and the Whisper "small" model.
 Le Mans Ultimate is a trademark of its owners. Apex Radio is not affiliated with Studio 397, Motorsport Games or the ACO.

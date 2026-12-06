@@ -17,7 +17,7 @@ from telemetry import Snapshot
 import annonces
 import i18n
 import conditions
-from i18n import L as tr, dec, en
+from i18n import L as tr, dec
 
 HERE = Path(__file__).parent
 from paths import DATA  # noqa: E402

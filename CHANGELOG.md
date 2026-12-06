@@ -1,5 +1,12 @@
 # Apex Radio — historique des versions / changelog
 
+## 1.5.3-tr (version turque / Türkçe sürüm)
+- 🇹🇷 Apex Radio 1.5.3 tabanlı: Assetto Corsa EVO ve Automobilista 2 desteği, stint planlayıcısı (takım dayanıklılık yarışları), tur karşılaştırma sayfası, viraj viraj sürüş koçu, takım arkadaşı modu, son hız sorusu ve diğer yenilikler Türkçe.
+- 🇹🇷 Türkçe çeviri dosyası `traductions/tr.json` (1574 metnin 1496'sı; kalanlar kod parçası), 61 sesli komutun hepsi Türkçe; ekleri yakalamak için kalıplarda « yakıt* » gibi kök yazımı.
+- 🇹🇷 Ceren (kadın) ve Kaan: Microsoft'un çevrimiçi Türkçe sesleri; internet yoksa ya da servis 5 saniyede cevap vermezse çevrimdışı Kaan. Spotter cümleleri önceden hazırlanır; spotter konuşmayı keserse mesaj sonra yeniden söylenir.
+- 🇹🇷 Türkçe ses ve ses tanıma modeli kurulum dosyasına dahil (ilk açılışta indirme yok); Windows Türkçe ise uygulama Türkçe açılır.
+- 🇹🇷 Ana projeye de yarayacak düzeltmeler: ayarlardaki açılır listeler dil yüklenince çevriliyor, karşılaştırma sayfası artık diğer dilleri de gösteriyor, « une place », oturum adları ve ay adları diğer dillerde de çevriliyor.
+
 ## 1.5.3
 - 🇫🇷 **Radio moins bavarde** : beaucoup moins d'annonces « voiture plus lente devant » (une toutes les 2 minutes au plus), et elles disent maintenant « **tu es dans ses roues** dans 30 secondes ».
 - 🇬🇧 **Less chatty radio**: far fewer "slower car ahead" calls (one every 2 minutes at most).

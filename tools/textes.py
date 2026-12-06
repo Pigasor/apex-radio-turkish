@@ -216,8 +216,8 @@ def extract_ui() -> list[tuple[str, str, str]]:
             slots: dict = {}
             fr, en = _slot(a[0], a[1], slots), _slot(b[0], b[1], slots)
             out.append((_norm(fr), _norm(_align(fr, en)), f"ui/{f.name}:{line(m.start())}"))
-        # listes d'options ["clé", "français", "English"]
-        for m in re.finditer(r'\[\s*"[^"\n]*"\s*,\s*"([^"\n]+)"\s*,\s*"([^"\n]+)"\s*\]', src):
+        # listes d'options ["clé", "français", "English"] (et les couleurs ["bleu", "Bleu", "Blue", "#00E5FF"])
+        for m in re.finditer(r'\[\s*"[^"\n]*"\s*,\s*"([^"\n]+)"\s*,\s*"([^"\n]+)"\s*(?:,\s*"#[0-9A-Fa-f]{3,8}"\s*)?\]', src):
             out.append((_norm(m.group(1)), _norm(m.group(2)), f"ui/{f.name}:{line(m.start())}"))
         # <balise data-en="English">français</balise>
         for m in re.finditer(r'<(\w+)\b[^>]*?\sdata-en="([^"]*)"[^>]*>(.*?)</\1>', src, re.S):

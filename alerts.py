@@ -797,7 +797,8 @@ class Places:
             if how in ("pits", "out", "slow"):
                 # pas un dépassement : la voiture devant est rentrée aux stands, a abandonné ou s'est arrêtée
                 who = _driver(getattr(self, "prev_ahead", None))
-                fr = f"{who}, qui était devant toi," if who else "la voiture devant"
+                # passé par L : dans les autres langues ce morceau se traduit aussi (« önündeki Rossi »)
+                fr = L(f"{who}, qui était devant toi,", f"{who}, who was ahead of you,") if who else L("la voiture devant", "the car ahead")
                 en = f"{who}, who was ahead of you," if who else "the car ahead"
                 why = {
                     "pits": L(f"{fr} s'arrête aux stands", f"{en} is pitting"),

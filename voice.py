@@ -70,11 +70,20 @@ VOICES = {
 # et le texte des messages part chez Microsoft. Pas une API officielle : si elle ne répond plus, Piper prend le relais.
 ONLINE = {"ceren": ("tr-TR-EmelNeural", "+5%", "+10Hz"), "kaan": ("tr-TR-AhmetNeural", "+8%", "+0Hz")}
 # préparés dès le chargement de la voix en ligne : spotter d'abord, puis les messages urgents au texte fixe
-PREWARM_TR = ("Üç araç yan yana!", "Solda araç!", "Sağda araç!", "Temiz.", "Tüm pistte sarı bayrak! Yavaşla.",
-              "Sarı bayrak bitti, yarış devam ediyor.", "Damalı bayrak! Tebrikler.", "Bu tur box.",
-              "Dikkat, lastikler ve frenler soğuk. İlk frenajda yavaş.",
-              "Lastikler ve frenler ısındı. Hadi, artık bastırabilirsin!",
-              "Cezayı çekmek için son tur, bu turun sonunda pite gir!", "Araçtan bir parça koptu.")
+PREWARM_TR = (
+    "Üç araç yan yana!",
+    "Solda araç!",
+    "Sağda araç!",
+    "Temiz.",
+    "Tüm pistte sarı bayrak! Yavaşla.",
+    "Sarı bayrak bitti, yarış devam ediyor.",
+    "Damalı bayrak! Tebrikler.",
+    "Bu tur box.",
+    "Dikkat, lastikler ve frenler soğuk. İlk frenajda yavaş.",
+    "Lastikler ve frenler ısındı. Hadi, artık bastırabilirsin!",
+    "Cezayı çekmek için son tur, bu turun sonunda pite gir!",
+    "Araçtan bir parça koptu.",
+)
 DEFAULT = {"fr": "jessica", "en": "lj", "de": "kerstin", "es": "sharvard", "it": "paola", "pt": "faber", "nl": "nathalie", "tr": "kaan"}
 # prononciation des symboles, et virgule décimale (3,6) ou point (3.6), par langue de voix
 SPOKEN = {
@@ -164,11 +173,49 @@ def ordinal_tr(n: int) -> str:
 # pour le présent en -iyor (« kazaNIyorsun ») et pour l'impératif négatif (« bıRAKma »).
 # Mot (sans accent graphique, minuscules) -> syllabe accentuée, comptée depuis 1.
 _TR_STRESS = {
-    "hadi": 1, "haydi": 1, "harika": 1, "harikasın": 1, "şimdi": 1, "sonra": 1, "nasıl": 1, "belki": 1, "biraz": 1,
-    "yani": 1, "işte": 1, "hemen": 1, "henüz": 1, "artık": 1, "önce": 1, "aynı": 1, "yalnızca": 1, "kimse": 1,
-    "nerede": 1, "evet": 1, "hayır": 1, "merhaba": 2, "lütfen": 1, "süper": 1, "bravo": 1, "yine": 1, "ancak": 1,
-    "hâlâ": 1, "hala": 1, "çünkü": 1, "sakın": 1, "yavaş": 1, "aferin": 1, "tamamen": 2, "gerçekten": 2,
-    "bırakma": 2, "etme": 1, "verme": 1, "yapma": 1, "kaçırma": 2, "zorlama": 2, "unutma": 2, "durma": 1,
+    "hadi": 1,
+    "haydi": 1,
+    "harika": 1,
+    "harikasın": 1,
+    "şimdi": 1,
+    "sonra": 1,
+    "nasıl": 1,
+    "belki": 1,
+    "biraz": 1,
+    "yani": 1,
+    "işte": 1,
+    "hemen": 1,
+    "henüz": 1,
+    "artık": 1,
+    "önce": 1,
+    "aynı": 1,
+    "yalnızca": 1,
+    "kimse": 1,
+    "nerede": 1,
+    "evet": 1,
+    "hayır": 1,
+    "merhaba": 2,
+    "lütfen": 1,
+    "süper": 1,
+    "bravo": 1,
+    "yine": 1,
+    "ancak": 1,
+    "hâlâ": 1,
+    "hala": 1,
+    "çünkü": 1,
+    "sakın": 1,
+    "yavaş": 1,
+    "aferin": 1,
+    "tamamen": 2,
+    "gerçekten": 2,
+    "bırakma": 2,
+    "etme": 1,
+    "verme": 1,
+    "yapma": 1,
+    "kaçırma": 2,
+    "zorlama": 2,
+    "unutma": 2,
+    "durma": 1,
 }
 _TR_VOWELS = set("aeiouyæɑɐəɛɪɔʊœøɯʏ")
 
@@ -192,7 +239,7 @@ def _tr_word_stress(word: str, ph: str) -> str:
     if w in _TR_STRESS:
         return _restress(ph, _TR_STRESS[w])
     m = re.search(r"(.*?[aeıioöuü])yor(um|sun|uz|sunuz|lar|du|muş)?$", w)
-    if m and "ˈ" in ph:   # présent : accent sur la voyelle juste avant -yor
+    if m and "ˈ" in ph:  # présent : accent sur la voyelle juste avant -yor
         n = sum(1 for c in m.group(1) if c in "aeıioöuü")
         return _restress(ph, n)
     return ph
@@ -229,12 +276,18 @@ def tr_stress(pv) -> None:
 
 # mots étrangers écrits comme ils se prononcent en turc
 _TR_SPELL = [
-    (re.compile(r"\bsetup", re.I), "setap"), (re.compile(r"\bundercut", re.I), "andırkat"),
-    (re.compile(r"\bovercut", re.I), "ovırkat"), (re.compile(r"\bslick", re.I), "slik"),
-    (re.compile(r"\bspotter", re.I), "spotır"), (re.compile(r"\bHypercar", re.I), "hayperkar"),
-    (re.compile(r"\bELMS\b"), "E L M S"), (re.compile(r"\bWEC\b"), "vek"),
-    (re.compile(r"\bGT(\d)\b"), r"Ge Te \1"), (re.compile(r"\bGTE\b"), "Ge Te E"),
-    (re.compile(r"\bLMP(\d)\b"), r"L M P \1"), (re.compile(r"\bLMU\b"), "L M U"),
+    (re.compile(r"\bsetup", re.I), "setap"),
+    (re.compile(r"\bundercut", re.I), "andırkat"),
+    (re.compile(r"\bovercut", re.I), "ovırkat"),
+    (re.compile(r"\bslick", re.I), "slik"),
+    (re.compile(r"\bspotter", re.I), "spotır"),
+    (re.compile(r"\bHypercar", re.I), "hayperkar"),
+    (re.compile(r"\bELMS\b"), "E L M S"),
+    (re.compile(r"\bWEC\b"), "vek"),
+    (re.compile(r"\bGT(\d)\b"), r"Ge Te \1"),
+    (re.compile(r"\bGTE\b"), "Ge Te E"),
+    (re.compile(r"\bLMP(\d)\b"), r"L M P \1"),
+    (re.compile(r"\bLMU\b"), "L M U"),
 ]
 
 
@@ -533,6 +586,7 @@ class Voice:
             return self._cache[key]
         import asyncio
         import edge_tts
+
         name, rate, pitch = ONLINE[vid]
 
         async def fetch() -> bytes:
@@ -546,6 +600,7 @@ class Voice:
         if not mp3:
             raise ConnectionError("pas d'audio")
         import av
+
         rs = av.AudioResampler(format="s16", layout="mono", rate=24000)
         with av.open(io.BytesIO(mp3)) as c:
             pcm = b"".join(bytes(f.planes[0])[: f.samples * 2] for fr in c.decode(audio=0) for f in rs.resample(fr))
@@ -565,8 +620,9 @@ class Voice:
 
     def _prewarm(self, vid: str) -> None:
         import time as _t
+
         for msg in PREWARM_TR:
-            for attempt in range(3):   # le 1er contact avec le service peut être lent
+            for attempt in range(3):  # le 1er contact avec le service peut être lent
                 if current_id() != vid or self._quiet_fetch(vid, spoken(msg, keep_excl=True)):
                     break
                 _t.sleep(5)

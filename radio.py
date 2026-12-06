@@ -243,7 +243,9 @@ class Radio:
             root = LOCAL / "models" / "whisper"
             try:
                 # modèle fourni par l'installateur, déjà téléchargé, ou téléchargé ici avec la progression visible
-                w = WhisperModel(str(self._whisper_files(model)), device="cpu", compute_type="int8", cpu_threads=min(4, os.cpu_count() or 4))
+                w = WhisperModel(
+                    str(self._whisper_files(model)), device="cpu", compute_type="int8", cpu_threads=min(4, os.cpu_count() or 4)
+                )
                 self.detail = ""
             except Exception as first:
                 # téléchargement coupé ou fichier abîmé (souvent : connexion coupée, antivirus, disque plein) :
@@ -290,7 +292,12 @@ class Radio:
         root = LOCAL / "models" / "whisper"
         plain = root / f"faster-whisper-{model}"
         # déjà là : fourni avec l'installateur, dossier simple, version turque 1.2.9, ou cache Hugging Face
-        for d in [HERE / "bundled" / "whisper" / model, plain, root / model, *root.glob(f"models--Systran--faster-whisper-{model}/snapshots/*")]:
+        for d in [
+            HERE / "bundled" / "whisper" / model,
+            plain,
+            root / model,
+            *root.glob(f"models--Systran--faster-whisper-{model}/snapshots/*"),
+        ]:
             if all((d / f).exists() for f in WHISPER_FILES) and (d / "model.bin").stat().st_size > 50_000_000:
                 return d
         import urllib.request
