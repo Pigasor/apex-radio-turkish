@@ -1,5 +1,9 @@
 ⬇️ **İndir: bu sayfanın altındaki Assets bölümünden `ApexRadio-Setup-…exe` dosyası.**
 
+## 🇹🇷 1.5.3-tr2
+- Assetto Corsa EVO'da mavi bayrak: telsiz anonsu ve Stream Deck Apex ekranı.
+- Son turda (süre 0'dayken) artık yakıt tavsiyesi yok.
+
 ## 🇹🇷 Apex Radio 1.5.3, Türkçe — 1.5.3-tr
 - **Yeni oyunlar**: Le Mans Ultimate'a ek olarak Assetto Corsa EVO ve Automobilista 2.
 - **Stint planlayıcısı (STİNTLER)**: takım dayanıklılık yarışları için pilot sırası, stint süreleri, pit duvarı ekranı; Apex pilot değişimlerini anons eder.
@@ -9,7 +13,7 @@
 - **Türkçe**: tüm yeni ekranlar, telsiz cümleleri ve sesli komutlar Türkçe. Ceren ve Kaan (Microsoft'un doğal sesleri, internet gerekir); internet yoksa çevrimdışı Kaan konuşur.
 
 ## 🇹🇷 Kurulum
-1. Aşağıdaki **ApexRadio-Setup-1.5.3-tr.exe** dosyasını indir ve çalıştır, ardından İleri'ye tıkla. Python ve tüm bileşenler dahil.
+1. Aşağıdaki **ApexRadio-Setup-1.5.3-tr2.exe** dosyasını indir ve çalıştır, ardından İleri'ye tıkla. Python ve tüm bileşenler dahil.
 2. Windows "Windows bilgisayarınızı korudu" diyebilir (uygulama imzalı değil): **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla.
 3. Masaüstündeki **Apex Radio** kısayoluyla aç. Türkçe ses ve ses tanıma kurulumla gelir; ilk açılışta indirme yapılmaz.
 

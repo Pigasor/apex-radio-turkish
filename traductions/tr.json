@@ -2130,31 +2130,31 @@
   {
    "fr": "fr",
    "en": "en",
-   "ou": "i18n.py:163",
+   "ou": "i18n.py:166",
    "texte": ""
   },
   {
    "fr": "course",
    "en": "race",
-   "ou": "i18n.py:254",
+   "ou": "i18n.py:257",
    "texte": "yarış"
   },
   {
    "fr": "qualif",
    "en": "qualifying",
-   "ou": "i18n.py:254",
+   "ou": "i18n.py:257",
    "texte": "sıralama"
   },
   {
    "fr": "essais",
    "en": "practice",
-   "ou": "i18n.py:254",
+   "ou": "i18n.py:257",
    "texte": "antrenman"
   },
   {
    "fr": "warmup",
    "en": "warm-up",
-   "ou": "i18n.py:254",
+   "ou": "i18n.py:257",
    "texte": "ısınma"
   },
   {
@@ -4680,61 +4680,61 @@
   {
    "fr": "le fichier model.bin n'arrive pas dans {0}. Souvent l'antivirus le bloque ou le met en quarantaine : autorise ce dossier dans l'antivirus, vérifie la place sur le disque, puis relance Apex.",
    "en": "model.bin never arrives in {0}. Often the antivirus blocks or quarantines it: allow this folder in your antivirus, check disk space, then restart Apex.",
-   "ou": "radio.py:267",
+   "ou": "radio.py:269",
    "texte": "model.bin dosyası {0} klasörüne gelmiyor. Çoğu zaman antivirüs onu engeller ya da karantinaya alır: bu klasöre antivirüste izin ver, diskte yer olup olmadığını kontrol et, sonra Apex'i yeniden başlat."
   },
   {
    "fr": "Reconnaissance vocale indisponible : {0}",
    "en": "Speech recognition unavailable: {0}",
-   "ou": "radio.py:282",
+   "ou": "radio.py:284",
    "texte": "Ses tanıma kullanılamıyor: {0}"
   },
   {
    "fr": "Téléchargement de la reconnaissance vocale : {0} % (~{1}, une seule fois)",
    "en": "Downloading speech recognition: {0} % (~{1}, only once)",
-   "ou": "radio.py:320",
+   "ou": "radio.py:327",
    "texte": "Ses tanıma indiriliyor: %{0} (yalnızca bir kez)"
   },
   {
    "fr": "Ton micro sature, je te comprends moins bien. Baisse son volume dans Windows, Paramètres, Son, Entrée.",
    "en": "Your mic is clipping, I understand you less well. Lower its volume in Windows, Settings, Sound, Input.",
-   "ou": "radio.py:358",
+   "ou": "radio.py:365",
    "texte": "Mikrofonun patlıyor, seni daha az anlıyorum. Windows'ta Ayarlar, Ses, Giriş bölümünden ses seviyesini düşür."
   },
   {
    "fr": "Aucun micro trouvé. Branche ton micro ou ton casque, puis choisis-le dans la liste.",
    "en": "No microphone found. Plug in your mic or headset, then pick it in the list.",
-   "ou": "radio.py:453",
+   "ou": "radio.py:460",
    "texte": "Mikrofon bulunamadı. Mikrofonunu veya kulaklığını tak, sonra listeden seç."
   },
   {
    "fr": "Le micro n'enregistre que du silence. Vérifie : 1) le bon micro dans la liste ci-dessous (essaie les autres si besoin), 2) le bouton « mute » de ton casque, 3) Paramètres Windows > Son > Entrée : parle, la barre doit bouger et le volume ne pas être à 0, 4) Confidentialité > Microphone : « Autoriser les applications de bureau ».",
    "en": "The mic is only recording silence. Check: 1) the right mic in the list below (try the others if needed), 2) your headset's mute button, 3) Windows Settings > Sound > Input: speak, the bar should move and the volume mustn't be 0, 4) Privacy > Microphone: \"Let desktop apps access\".",
-   "ou": "radio.py:506",
+   "ou": "radio.py:513",
    "texte": "Mikrofon yalnızca sessizlik kaydediyor. Kontrol et: 1) aşağıdaki listede doğru mikrofon seçili mi (gerekirse diğerlerini dene), 2) kulaklığının sessiz düğmesi, 3) Windows Ayarları > Ses > Giriş: konuş, çubuk hareket etmeli ve ses seviyesi 0 olmamalı, 4) Gizlilik > Mikrofon: « Masaüstü uygulamalarının erişmesine izin ver »."
   },
   {
    "fr": "La reconnaissance vocale se charge encore…",
    "en": "Speech recognition is still loading…",
-   "ou": "radio.py:520",
+   "ou": "radio.py:527",
    "texte": "Ses tanıma hâlâ yükleniyor…"
   },
   {
    "fr": "Ce bouton sert déjà à la radio : choisis-en un autre.",
    "en": "That button is already your radio button: pick another one.",
-   "ou": "radio.py:665",
+   "ou": "radio.py:672",
    "texte": "Bu tuş zaten telsiz tuşun: başka birini seç."
   },
   {
    "fr": "prêt",
    "en": "erreur",
-   "ou": "radio.py:752",
+   "ou": "radio.py:759",
    "texte": ""
   },
   {
    "fr": "Micro indisponible : {0}. Choisis ton micro dans la liste ci-dessous, et vérifie Paramètres Windows > Son > Entrée (micro par défaut) et Confidentialité > Microphone.",
    "en": "Microphone unavailable: {0}. Pick your mic in the list below, and check Windows Settings > Sound > Input (default mic) and Privacy > Microphone.",
-   "ou": "radio.py:772",
+   "ou": "radio.py:779",
    "texte": "Mikrofon kullanılamıyor: {0}. Aşağıdaki listeden mikrofonunu seç ve Windows Ayarları > Ses > Giriş (varsayılan mikrofon) ile Gizlilik > Mikrofon bölümlerini kontrol et."
   },
   {
@@ -6066,25 +6066,25 @@
   {
    "fr": " litre",
    "en": " litres",
-   "ou": "strategy.py:281",
+   "ou": "strategy.py:284",
    "texte": " litre"
   },
   {
    "fr": " % d'énergie",
    "en": " % energy",
-   "ou": "strategy.py:284",
+   "ou": "strategy.py:287",
    "texte": " % enerji"
   },
   {
    "fr": "C'est juste, mais on ne s'arrête pas. Économise environ {0} par tour.",
    "en": "It's tight, but we're not stopping. Save about {0} a lap.",
-   "ou": "strategy.py:293",
+   "ou": "strategy.py:296",
    "texte": "Kıl payı ama durmuyoruz. Tur başına yaklaşık {0} tasarruf et."
   },
   {
    "fr": "Pas d'arrêt : un passage au stand coûterait trop cher. Gagne juste {0} par tour.",
    "en": "No stop: pitting would cost too much. Just save {0} a lap.",
-   "ou": "strategy.py:301",
+   "ou": "strategy.py:304",
    "texte": "Pit stop yok: pite girmek çok pahalıya patlar. Tur başına sadece {0} tasarruf et."
   },
   {
@@ -6096,104 +6096,86 @@
   {
    "fr": "Tu as ce qu'il faut pour aller au bout, pas besoin de rentrer.",
    "en": "You've got enough to make the finish, no need to pit.",
-   "ou": "strategy.py:317",
+   "ou": "strategy.py:320",
    "texte": "Yakıt sona kadar yetiyor, pite girmene gerek yok."
   },
   {
    "fr": "Bonne nouvelle : l'essence suffit jusqu'à l'arrivée, on ne s'arrête plus.",
    "en": "Good news: fuel's fine to the end, no more stops.",
-   "ou": "strategy.py:321",
+   "ou": "strategy.py:324",
    "texte": "İyi haber: yakıt sona kadar yetiyor, başka pit stop yok."
   },
   {
    "fr": "C'est bon pour l'essence, on va au bout sans rentrer.",
    "en": "Fuel is good, we go to the end without pitting.",
-   "ou": "strategy.py:325",
+   "ou": "strategy.py:328",
    "texte": "Yakıt yeterli, pite girmeden sona gidiyoruz."
   },
   {
    "fr": "Plus d'arrêt prévu, tu as assez pour finir. Concentre-toi sur le pilotage.",
    "en": "No more stops, you've got enough to finish. Just drive.",
-   "ou": "strategy.py:326",
+   "ou": "strategy.py:329",
    "texte": "Başka pit stop yok, bitirmeye yetecek kadar var. Sadece sürüşe odaklan."
   },
   {
    "fr": "Il manque un peu d'essence pour finir. Si tu économises {0} litre par tour, on évite l'arrêt.",
    "en": "We're a little short on fuel. Save {0} litres a lap and we can skip the stop.",
-   "ou": "strategy.py:359",
+   "ou": "strategy.py:362",
    "texte": "Yakıt biraz eksik. Tur başına {0} litre tasarruf edersen pit stopu atlayabiliriz."
   },
   {
    "fr": "On est juste en essence. Gagne {0} litre par tour et on va au bout sans s'arrêter.",
    "en": "Fuel is tight. Find {0} litres a lap and we go to the end without stopping.",
-   "ou": "strategy.py:363",
+   "ou": "strategy.py:366",
    "texte": "Yakıt kıl payı. Tur başına {0} litre bul, durmadan sona gidelim."
   },
   {
    "fr": "Si tu veux éviter l'arrêt, il faut {0} litre de moins par tour. Lift and coast, c'est jouable.",
    "en": "To skip the stop we need {0} litres less a lap. Lift and coast, it's doable.",
-   "ou": "strategy.py:371",
+   "ou": "strategy.py:374",
    "texte": "Pit stopu atlamak için tur başına {0} litre daha az harcamalıyız. Lift and coast yap, olur bu iş."
   },
   {
    "fr": "{0} litre{1}",
    "en": "{0} litre{1} of fuel",
-   "ou": "strategy.py:465",
+   "ou": "strategy.py:468",
    "texte": "{0} litre yakıt"
   },
   {
    "fr": "et on répare tout",
    "en": "and full repairs",
-   "ou": "strategy.py:488",
+   "ou": "strategy.py:491",
    "texte": "ve tam onarım"
   },
   {
    "fr": "et on répare la carrosserie",
    "en": "and we fix the bodywork",
-   "ou": "strategy.py:488",
+   "ou": "strategy.py:491",
    "texte": "ve kaporta onarımı"
   },
   {
    "fr": "et on ne répare pas",
    "en": "and no repairs",
-   "ou": "strategy.py:491",
+   "ou": "strategy.py:494",
    "texte": "ve onarım yok"
   },
   {
    "fr": "Box, box ce tour ! Vérifie ton menu des stands : {0}.",
    "en": "Box, box this lap! Check your pit menu: {0}.",
-   "ou": "strategy.py:505",
+   "ou": "strategy.py:508",
    "texte": "Box, box, bu tur! Pit menünü kontrol et: {0}."
   },
   {
    "fr": "Box, box ce tour ! On met {0}.",
    "en": "Box, box this lap! {0}.",
-   "ou": "strategy.py:515",
+   "ou": "strategy.py:518",
    "texte": "Box, box, bu tur! {0}."
   },
   {
    "fr": "Tu rentres à la fin de ce tour, box box ! On met {0}.",
    "en": "Pit at the end of this lap, box box! {0}.",
-   "ou": "strategy.py:516",
-   "texte": "Bu turun sonunda pite giriyorsun, box box! Plan: {0}."
-  },
-  {
-   "fr": "Box box box ! L'équipe est prête : {0}.",
-   "en": "Box box box! The crew is ready: {0}.",
-   "ou": "strategy.py:517",
-   "texte": "Box box box! Ekip hazır: {0}."
-  },
-  {
-   "fr": "Ce tour, c'est le bon : box, box ! Au programme, {0}.",
-   "en": "This is the lap: box, box! On the list, {0}.",
-   "ou": "strategy.py:518",
-   "texte": "İşte bu tur: box, box! Programda {0}."
-  },
-  {
-   "fr": "Box cette fois ! Attention à la limite de vitesse dans la voie des stands. On met {0}.",
-   "en": "Box this time! Watch the pit speed limit. {0}.",
    "ou": "strategy.py:519",
-   "texte": "Bu sefer box! Pit yolu hız sınırına dikkat. Plan: {0}."
+   "texte": "Bu turun sonunda pite giriyorsun, box box! Plan: {0}."
   },
   {
    "fr": "Lève le pied un peu plus tôt {0}, au bout de la grande ligne droite.",
@@ -6202,34 +6184,46 @@
    "texte": "Uzun düzlüğün sonunda, {0} biraz daha erken gazdan çek."
   },
   {
+   "fr": "Box box box ! L'équipe est prête : {0}.",
+   "en": "Box box box! The crew is ready: {0}.",
+   "ou": "strategy.py:520",
+   "texte": "Box box box! Ekip hazır: {0}."
+  },
+  {
+   "fr": "Ce tour, c'est le bon : box, box ! Au programme, {0}.",
+   "en": "This is the lap: box, box! On the list, {0}.",
+   "ou": "strategy.py:521",
+   "texte": "İşte bu tur: box, box! Programda {0}."
+  },
+  {
+   "fr": "Box cette fois ! Attention à la limite de vitesse dans la voie des stands. On met {0}.",
+   "en": "Box this time! Watch the pit speed limit. {0}.",
+   "ou": "strategy.py:522",
+   "texte": "Bu sefer box! Pit yolu hız sınırına dikkat. Plan: {0}."
+  },
+  {
    "fr": "Box, box !",
    "en": "Box, box!",
-   "ou": "strategy.py:536",
+   "ou": "strategy.py:539",
    "texte": "Box, box!"
   },
   {
    "fr": "Arrêt dans {0} tours. Règle le menu des stands dans le volant : {1}.",
    "en": "Pit stop in {0} laps. Set the pit menu on your wheel: {1}.",
-   "ou": "strategy.py:542",
+   "ou": "strategy.py:545",
    "texte": "{0} tur sonra pit stop. Pit menüsünü direksiyondan ayarla: {1}."
   },
   {
    "fr": "Arrêt dans {0} tours. Prévu : {1}.",
    "en": "Pit stop in {0} laps. Plan: {1}.",
-   "ou": "strategy.py:554",
+   "ou": "strategy.py:557",
    "texte": "{0} tur sonra pit stop. Plan: {1}."
   },
   {
    "fr": "On s'arrête dans {0} tours. L'équipe prépare {1}.",
    "en": "We stop in {0} laps. The crew is getting {1} ready.",
-   "ou": "strategy.py:555",
+   "ou": "strategy.py:558",
    "texte": "{0} tur sonra duruyoruz. Ekip hazırlıyor: {1}."
-  },
-  {
-   "fr": "Encore {0} tours et on rentre. Au menu : {1}.",
-   "en": "{0} more laps and we pit. On the menu: {1}.",
-   "ou": "strategy.py:559",
-   "texte": "{0} tur daha, sonra pite giriyoruz. Menüde: {1}."
   },
   {
    "fr": "Lève le pied un peu plus tôt {0} et {1}, au bout des lignes droites.",
@@ -6238,231 +6232,237 @@
    "texte": "Düzlüklerin sonunda, {0} ve {1} biraz daha erken gazdan çek."
   },
   {
+   "fr": "Encore {0} tours et on rentre. Au menu : {1}.",
+   "en": "{0} more laps and we pit. On the menu: {1}.",
+   "ou": "strategy.py:562",
+   "texte": "{0} tur daha, sonra pite giriyoruz. Menüde: {1}."
+  },
+  {
    "fr": "Prépare-toi, box dans {0} tours. On met {1}.",
    "en": "Get ready, box in {0} laps. {1}.",
-   "ou": "strategy.py:560",
+   "ou": "strategy.py:563",
    "texte": "Hazırlan, {0} tur sonra box. Plan: {1}."
   },
   {
    "fr": "l'énergie",
    "en": "energy",
-   "ou": "strategy.py:566",
+   "ou": "strategy.py:569",
    "texte": "enerji"
   },
   {
    "fr": "l'essence",
    "en": "fuel",
-   "ou": "strategy.py:566",
+   "ou": "strategy.py:569",
    "texte": "yakıt"
   },
   {
    "fr": "{0} arrêt{1}",
    "en": "{0} stop{1}",
-   "ou": "strategy.py:568",
+   "ou": "strategy.py:571",
    "texte": "{0} pit stop"
   },
   {
    "fr": "Conso {0} litres par tour. Autonomie {1} tours, c'est {2} qui limite. Il faudra {3}.",
    "en": "Using {0} litres a lap. Range {1} laps, {2} is the limit. We need {3}.",
-   "ou": "strategy.py:574",
+   "ou": "strategy.py:577",
    "texte": "Tur başına {0} litre harcıyorsun. Menzil {1} tur, sınırlayan {2}. {3} gerekiyor."
   },
   {
    "fr": "Point stratégie : tu consommes {0} litres au tour, ça fait {1} tours d'autonomie. On part sur {2}, c'est {3} qui décide.",
    "en": "Strategy update: {0} litres a lap, that's {1} laps of range. We're on {2}, {3} decides.",
-   "ou": "strategy.py:578",
+   "ou": "strategy.py:581",
    "texte": "Strateji: tur başına {0} litre, bu {1} turluk menzil eder. Planımız {2}, belirleyen {3}."
   },
   {
    "fr": "Le plan : {0}. Tu tiens {1} tours avec ce que tu as, à {2} litres par tour. C'est {3} qui limite.",
    "en": "The plan: {0}. You can do {1} laps on what you've got, at {2} litres a lap. {3} is the limit.",
-   "ou": "strategy.py:582",
+   "ou": "strategy.py:585",
    "texte": "Plan: {0}. Elindekiyle, tur başına {2} litreyle {1} tur gidebilirsin. Sınırlayan {3}."
   },
   {
    "fr": "Il commence à pleuvoir, attention à l'adhérence.",
    "en": "It's starting to rain, watch the grip.",
-   "ou": "strategy.py:601",
+   "ou": "strategy.py:604",
    "texte": "Yağmur başlıyor, yol tutuşa dikkat."
   },
   {
    "fr": "Quelques gouttes sur le circuit, sois doux sur les gaz.",
    "en": "Some drops on track, be gentle on the throttle.",
-   "ou": "strategy.py:602",
+   "ou": "strategy.py:605",
    "texte": "Pistte birkaç damla var, gazda yumuşak ol."
   },
   {
    "fr": "La pluie arrive. Freine un peu plus tôt et méfie-toi des vibreurs.",
    "en": "Rain's coming. Brake a bit earlier and watch the kerbs.",
-   "ou": "strategy.py:603",
+   "ou": "strategy.py:606",
    "texte": "Yağmur geliyor. Biraz daha erken frenle ve kerblere dikkat et."
   },
   {
    "fr": "Ça commence à mouiller, garde de la marge.",
    "en": "It's getting wet out there, keep some margin.",
-   "ou": "strategy.py:607",
+   "ou": "strategy.py:610",
    "texte": "Pist ıslanmaya başlıyor, biraz pay bırak."
   },
   {
    "fr": "Pluie {0} %",
    "en": "Rain {0} %",
-   "ou": "strategy.py:617",
+   "ou": "strategy.py:620",
    "texte": "Yağmur %{0}"
   },
   {
    "fr": "Sec",
    "en": "Dry",
-   "ou": "strategy.py:617",
+   "ou": "strategy.py:620",
    "texte": "Kuru"
   },
   {
    "fr": "Piste mouillée — pneus pluie conseillés",
    "en": "Wet track — wets recommended",
-   "ou": "strategy.py:621",
+   "ou": "strategy.py:624",
    "texte": "Islak pist — yağmur lastiği önerilir"
   },
   {
    "fr": "La piste est bien mouillée, on passe en pneus pluie au prochain arrêt.",
    "en": "Track's properly wet, we go to wets at the next stop.",
-   "ou": "strategy.py:627",
+   "ou": "strategy.py:630",
    "texte": "Pist iyice ıslandı, bir sonraki pit stopta yağmur lastiğine geçiyoruz."
   },
   {
    "fr": "Ça devient trop mouillé pour les slicks. Pneus pluie au prochain arrêt.",
    "en": "Too wet for slicks now. Wets at the next stop.",
-   "ou": "strategy.py:631",
+   "ou": "strategy.py:634",
    "texte": "Slick lastik için artık çok ıslak. Bir sonraki pit stopta yağmur lastiği."
   },
   {
    "fr": "On change de plan : pneus pluie au prochain passage au stand.",
    "en": "Change of plan: wets at the next stop.",
-   "ou": "strategy.py:635",
+   "ou": "strategy.py:638",
    "texte": "Plan değişti: bir sonraki pit stopta yağmur lastiği."
   },
   {
    "fr": "Piste sèche — repasser en slicks",
    "en": "Drying track — back to slicks",
-   "ou": "strategy.py:642",
+   "ou": "strategy.py:645",
    "texte": "Kuruyan pist — slick lastiğe dönüş"
   },
   {
    "fr": "La piste sèche, on repasse en slicks au prochain arrêt.",
    "en": "Track is drying, back to slicks at the next stop.",
-   "ou": "strategy.py:648",
+   "ou": "strategy.py:651",
    "texte": "Pist kuruyor, bir sonraki pit stopta slick lastiğe dönüyoruz."
   },
   {
    "fr": "Une trajectoire sèche apparaît. Slicks au prochain arrêt.",
    "en": "A dry line is coming. Slicks at the next stop.",
-   "ou": "strategy.py:649",
+   "ou": "strategy.py:652",
    "texte": "Kuru bir çizgi oluşuyor. Bir sonraki pit stopta slick lastik."
   },
   {
    "fr": "Ça sèche bien. On remet les slicks au prochain passage.",
    "en": "It's drying nicely. Slicks back on at the next stop.",
-   "ou": "strategy.py:650",
+   "ou": "strategy.py:653",
    "texte": "Pist güzelce kuruyor. Bir sonraki pit stopta slick lastiklere dönüyoruz."
   },
   {
    "fr": "Pluie {0} %, piste humide à {1} %",
    "en": "Rain {0} %, track {1} % wet",
-   "ou": "strategy.py:656",
+   "ou": "strategy.py:659",
    "texte": "Yağmur %{0}, pist %{1} ıslak"
   },
   {
    "fr": "Neutralisation : tu devais t'arrêter dans {0} tour{1}. Les stands sont fermés, je te dis dès qu'ils ouvrent.",
    "en": "Neutralisation: you were due to pit in {0} lap{1}. Pits are closed, I'll tell you as soon as they open.",
-   "ou": "strategy.py:685",
+   "ou": "strategy.py:688",
    "texte": "Nötralizasyon: {0} tur sonra pite girecektin. Pit yolu kapalı, açılınca hemen haber veririm."
   },
   {
    "fr": "Neutralisation ! Tu devais t'arrêter dans {0} tour{1} : rentre maintenant, l'arrêt te coûte beaucoup moins de temps pendant que les autres roulent au ralenti. Dis « je rentre » et je prépare le menu.",
    "en": "Neutralisation! You were due to pit in {0} lap{1}: box now, the stop costs far less time while everyone is slow. Say \"I'm pitting\" and I'll set the menu.",
-   "ou": "strategy.py:699",
+   "ou": "strategy.py:702",
    "texte": "Nötralizasyon! {0} tur sonra pite girecektin: şimdi gir, herkes yavaş giderken pit stop çok daha az zaman kaybettirir. « pite giriyorum » de, menüyü ben hazırlayayım."
   },
   {
    "fr": "Drapeau jaune ! Ralentis.",
    "en": "Full course yellow! Slow down.",
-   "ou": "strategy.py:716",
+   "ou": "strategy.py:719",
    "texte": "Tüm pistte sarı bayrak! Yavaşla."
   },
   {
    "fr": "Drapeau jaune sur tout le circuit, on ralentit !",
    "en": "Full course yellow, slow it down!",
-   "ou": "strategy.py:717",
+   "ou": "strategy.py:720",
    "texte": "Tüm pistte sarı bayrak, yavaşla!"
   },
   {
    "fr": "Drapeau jaune ! Pas de dépassement, on lève le pied.",
    "en": "Full course yellow! No overtaking, ease off.",
-   "ou": "strategy.py:718",
+   "ou": "strategy.py:721",
    "texte": "Tüm pistte sarı bayrak! Sollama yok, gazı kes."
   },
   {
    "fr": "Fin du drapeau jaune, la course reprend.",
    "en": "Yellow's over, we're racing again.",
-   "ou": "strategy.py:730",
+   "ou": "strategy.py:733",
    "texte": "Sarı bayrak bitti, yarış devam ediyor."
   },
   {
    "fr": "Vert, vert, vert ! On repart à l'attaque.",
    "en": "Green, green, green! Back to racing.",
-   "ou": "strategy.py:731",
+   "ou": "strategy.py:734",
    "texte": "Yeşil, yeşil, yeşil! Yarış yeniden başladı."
   },
   {
    "fr": "C'est reparti, la piste est libre. Remets les pneus en température.",
    "en": "We're back on, track is clear. Get the heat back in the tyres.",
-   "ou": "strategy.py:732",
+   "ou": "strategy.py:735",
    "texte": "Devam ediyoruz, pist temiz. Lastikleri yeniden ısıt."
   },
   {
    "fr": "Drapeau bleu, voiture plus rapide derrière. Laisse-la passer.",
    "en": "Blue flag, faster car behind. Let it through.",
-   "ou": "strategy.py:749",
+   "ou": "strategy.py:752",
    "texte": "Mavi bayrak, arkada daha hızlı bir araç var. Geçmesine izin ver."
   },
   {
    "fr": "Bleu ! Une voiture plus rapide arrive, garde ta ligne et laisse passer.",
    "en": "Blue flag! Faster car coming, hold your line and let it by.",
-   "ou": "strategy.py:750",
+   "ou": "strategy.py:753",
    "texte": "Mavi bayrak! Daha hızlı bir araç geliyor, çizgini koru ve geçmesine izin ver."
   },
   {
    "fr": "Drapeau à damier, séance terminée.",
    "en": "Chequered flag, session over.",
-   "ou": "strategy.py:766",
+   "ou": "strategy.py:769",
    "texte": "Damalı bayrak, seans bitti."
   },
   {
    "fr": "Damier ! Fin de la séance, rentre tranquillement.",
    "en": "Chequered flag! Session done, bring it in easy.",
-   "ou": "strategy.py:767",
+   "ou": "strategy.py:770",
    "texte": "Damalı bayrak! Seans bitti, sakince pite gel."
   },
   {
    "fr": "Drapeau à damier ! Bien joué.",
    "en": "Chequered flag! Well done.",
-   "ou": "strategy.py:778",
+   "ou": "strategy.py:781",
    "texte": "Damalı bayrak! Tebrikler."
   },
   {
    "fr": "Et c'est le drapeau à damier ! Superbe course, merci pour le boulot.",
    "en": "And that's the chequered flag! Great race, thanks for the work.",
-   "ou": "strategy.py:779",
+   "ou": "strategy.py:782",
    "texte": "Ve damalı bayrak! Harika yarış, emeğine sağlık."
   },
   {
    "fr": "Damier ! Course terminée, bravo. Tour de décélération tranquille.",
    "en": "Chequered flag! Race done, well driven. Easy on the cool-down lap.",
-   "ou": "strategy.py:783",
+   "ou": "strategy.py:786",
    "texte": "Damalı bayrak! Yarış bitti, güzel sürdün. Soğuma turunda sakin ol."
   },
   {
    "fr": "C'est fini ! Beau travail, toute l'équipe est contente.",
    "en": "That's it! Great job, the whole team is happy.",
-   "ou": "strategy.py:787",
+   "ou": "strategy.py:790",
    "texte": "Bitti! Harika iş, bütün ekip çok mutlu."
   },
   {
@@ -6822,7 +6822,7 @@
   {
    "fr": "Ici {0}, je prends la radio.",
    "en": "{0} here, I've got the radio.",
-   "ou": "voice.py:106",
+   "ou": "voice.py:115",
    "texte": "Ben {0}, telsiz bende."
   },
   {

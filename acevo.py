@@ -759,6 +759,9 @@ class ACEvoSource:
         s.air_temp = float(p.airTemp)
         s.track_temp = float(p.roadTemp)
         s.yellow = g.flag == 5 or g.globalFlag == 5
+        # 4 = drapeau bleu (doc AC EVO : AC_BLUE_FLAG) : radio « laisse passer » et Écran Apex du Stream Deck.
+        # AC EVO n'a pas de safety car (pas de drapeau pour ça dans la doc).
+        s.blue = g.flag == 4
         # drapeaux de la direction de course (doc AC EVO) : 6 = noir (pénalité, passer au stand),
         # 7 = noir et blanc (avertissement conduite)
         s.penalties = 1 if g.flag == 6 else 0

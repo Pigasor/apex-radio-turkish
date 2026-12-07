@@ -114,7 +114,7 @@ class Engineer:
     def say(self, key: str | None, text: str, urgent: bool = False, elapsed: float = 0.0) -> None:
         if (
             key is not None
-            and getattr(self, "_done", False)
+            and (getattr(self, "_done", False) or getattr(self, "_past_zero", False))
             and key.split(":")[0] in ("stint", "once", "plan", "save")
             and key != "once:finish"
         ):
@@ -203,6 +203,9 @@ class Engineer:
         if not s.on_track:
             return self.plan
         self._done = s.done
+        # course au temps, chrono à 0 : c'est le dernier tour, plus rien à décider pour l'essence. Avant, Apex disait
+        # « pas d'arrêt, économise 0,3 litre » en franchissant la ligne d'arrivée (Fuji, 06/12)
+        self._past_zero = bool(s.session == "course" and not s.max_laps and s.time_left is not None and s.time_left <= 0)
         self._game = getattr(s, "game", "lmu")
         self._track_laps(s)
         et = s.elapsed

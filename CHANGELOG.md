@@ -1,5 +1,8 @@
 # Apex Radio — historique des versions / changelog
 
+## 1.5.3-tr2
+- 🇹🇷 Ana projeden: AC EVO'da mavi bayrak (telsiz ve Stream Deck Apex ekranı); son turda (süre 0'da) artık yakıt tavsiyesi verilmiyor.
+
 ## 1.5.3-tr
 - 🇹🇷 Türkçe sürüm (version turque).
 - 🇹🇷 Apex Radio 1.5.3 tabanlı: Assetto Corsa EVO ve Automobilista 2 desteği, stint planlayıcısı (takım dayanıklılık yarışları), tur karşılaştırma sayfası, viraj viraj sürüş koçu, takım arkadaşı modu, son hız sorusu ve diğer yenilikler Türkçe.
