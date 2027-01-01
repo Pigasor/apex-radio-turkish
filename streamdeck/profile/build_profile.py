@@ -1,7 +1,7 @@
 # Construit le profil Stream Deck « Apex Radio » (15 touches) livré avec le plugin :
 # images animées (GIF) créées ici, pages et dossiers, puis le fichier .streamDeckProfile.
 # Lancer : python3 profile/build_profile.py   (depuis le dossier streamdeck)
-import base64, io, json, math, sys, uuid, zipfile
+import base64, io, json, math, os, sys, uuid, zipfile
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -17,7 +17,20 @@ MS = 70  # durée d'une image (ms)
 BG = (6, 9, 15)
 CYAN, PINK, AMBER, GREEN, RED, WHITE = (34, 227, 255), (255, 46, 136), (255, 176, 46), (46, 229, 157), (255, 59, 92), (235, 245, 255)
 
-BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
+# police grasse du texte des touches : DejaVu sous Linux, Arial Gras / Segoe UI Gras sous Windows (installateur, 21/12 :
+# « cannot open resource », le plugin n'était pas construit)
+BOLD = next(
+    (
+        f
+        for f in (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf",
+            r"C:\Windows\Fonts\arialbd.ttf",
+            r"C:\Windows\Fonts\segoeuib.ttf",
+        )
+        if os.path.exists(f)
+    ),
+    "DejaVuSansCondensed-Bold.ttf",
+)
 ICONF = str(HERE / "fonts" / "tabler-icons.ttf")
 CODES = json.load(open(HERE / "fonts" / "tabler-codes.json"))
 

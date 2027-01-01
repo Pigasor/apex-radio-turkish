@@ -10,17 +10,29 @@ Moteur de stratégie : transforme les données de course en décisions d'ingéni
 from __future__ import annotations
 
 import math
+import time
+
+import sobriete
 import statistics
 from collections import deque
 from dataclasses import dataclass
 
 from telemetry import Snapshot
 from i18n import L, dec
-from phrases import pick, dress
+from phrases import pick, dress, persona
 
 ENERGY_MARGIN_LAPS = 1.0  # marge pour l'énergie virtuelle au stand (en tours)
 MARGIN_LAPS = 0.5  # marge de sécurité en tours d'essence / énergie (quantité à mettre, arrêts nécessaires)
 BOX_RESERVE = 0.2  # réserve gardée en arrivant au stand : on roule jusqu'au dernier tour possible
+GO_SAVE = 0.06  # économie jusqu'à 6 % de la conso : on vise un arrêt de moins (un arrêt coûte ~30 s, et le plan se recalcule)
+
+
+def save_txt(x: float) -> str:
+    """Économie par tour à dire : arrondie AU-DESSUS au 0,05 près (13/12 : 0,148 L était dit « 0,1 litre »)."""
+    v = max(0.05, math.ceil(x * 20 - 1e-9) / 20)
+    return dec(f"{v:.2f}".rstrip("0").rstrip("."))
+
+
 TYRE_LIMIT = 0.30  # on considère un pneu à changer sous 30 % restant
 AVG_OVER = 5  # moyenne sur les 5 derniers tours propres
 
@@ -78,11 +90,13 @@ class Plan:
     tyre_compound: str = ""  # "pluie" / "slicks" / ""
     tyre_laps_left: float | None = None
     save_per_lap: float | None = None  # litres à économiser par tour pour éviter un arrêt
+    fewer_stops: bool = False  # on vise un arrêt de moins en économisant un peu (plein à chaque arrêt)
     weather: str = ""
     repair: bool = False  # réparations à faire au prochain arrêt
     no_repair: bool = False  # le pilote a dit « pas de réparation »
     repair_all: bool = False  # « Tout réparer » (mécanique) plutôt que « Réparer la carrosserie »
     fuel_total: float | None = None  # niveau d'essence voulu après l'arrêt (menu des stands LMU)
+    pit_now: bool = False  # quantités calculées pour un arrêt maintenant (dans la voie des stands)
 
 
 @dataclass
@@ -119,12 +133,26 @@ class Engineer:
             and key != "once:finish"
         ):
             return  # course finie : plus de stratégie essence (« pas besoin de rentrer » après le damier, 20/11)
+        if key is not None and key in self._said:
+            return
+        if getattr(self, "tuto_only", False) and not urgent:
+            # pendant le tuto, l'ingé ne parle que du tuto (22/12). 23/12 : noté comme dit (sinon « Damier ! » revenait
+            # à chaque lecture du jeu dans le journal, et serait sorti en retard à la fin du tuto)
+            if key is not None:
+                self._said.add(key)
+            muted = self.__dict__.setdefault("_muted", set())
+            if text not in muted:
+                muted.add(text)
+                print(f"  [radio] (pas dit, tuto en cours) {text}")
+            return
+        sess = self._session_key[2] if getattr(self, "_session_key", None) else "course"
+        if not sobriete.BUDGET.allow(text, urgent=urgent, race=sess == "course"):
+            print(f"  [radio] (pas dit, trop bavard) {text}")
+            return
         if key is not None:
-            if key in self._said:
-                return
             self._said.add(key)
         text = dress(text, urgent=urgent)
-        self.radio.appendleft({"t": elapsed, "text": text, "urgent": urgent})
+        self.radio.appendleft({"t": elapsed, "text": text, "urgent": urgent, "w": time.time()})
         if self.on_say:
             self.on_say(text, urgent)
 
@@ -199,6 +227,37 @@ class Engineer:
         return statistics.median(rates) if rates else None
 
     # ------------------------------------------------------------ calcul
+    def _pit_now(self, s: Snapshot, p: Plan, fpl: float, epl: float | None) -> None:
+        """Dans la voie des stands : quantités pour un arrêt MAINTENANT, même s'il arrive avant le tour prévu.
+        12/12 (Laurent) : en rentrant plus tôt que prévu, le menu restait réglé pour l'arrêt prévu, donc trop peu
+        d'essence. Le menu des stands est réajusté à l'entrée de la voie des stands (pitmenu.PitCrew.update)."""
+        laps = p.laps_to_finish
+        full = min(s.fuel_capacity / fpl if s.fuel_capacity else math.inf, (1.0 / epl) if epl else math.inf)
+        # 20/12 (Laurent, 6 h) : 28 tours à faire pour un plein de 28,8 tours : la marge faisait prévoir un arrêt de plus,
+        # et le menu passait à 41 litres (2 relais de 14 tours) alors que l'annonce disait 74 litres. Un plein qui suffit
+        # pour finir : on fait le plein (la marge se gère avec l'économie d'essence, comme l'annonce « box »).
+        after = 0 if laps <= full else math.ceil((laps + MARGIN_LAPS - full) / max(full - MARGIN_LAPS, 1.0))
+        stint = laps / (1 + after)  # arrêts encore nécessaires après celui-ci : on répartit
+        fpl_safe = self._per_lap("fuel", safe=True) or fpl
+        need = (stint + MARGIN_LAPS) * fpl_safe
+        p.fuel_total = min(s.fuel_capacity or 999, max(s.fuel, need))
+        p.fuel_to_add = max(0.0, p.fuel_total - s.fuel)
+        if epl and s.energy is not None:
+            epl_safe = self._per_lap("energy", safe=True) or epl
+            p.energy_target = min(1.0, max(s.energy, (stint + max(MARGIN_LAPS, ENERGY_MARGIN_LAPS)) * max(epl, epl_safe)))
+        # 27/12 : « Box box ! énergie à 100 % » puis menu réglé à 97 % au stand (recalcul à l'entrée des stands).
+        # Ce qui a été annoncé pour cet arrêt reste le minimum : le pilote a entendu 100 %, on met 100 %
+        prev = getattr(self, "plan", None)
+        if prev is not None and getattr(prev, "ready", False) and not getattr(prev, "pit_now", False):
+            if p.energy_target is not None and getattr(prev, "energy_target", None):
+                p.energy_target = min(1.0, max(p.energy_target, prev.energy_target))
+            if getattr(prev, "fuel_total", None) and prev.fuel_total > p.fuel_total:
+                p.fuel_total = min(s.fuel_capacity or 999, prev.fuel_total)
+                p.fuel_to_add = max(0.0, p.fuel_total - s.fuel)
+        if getattr(self, "relay_tyres", False):
+            p.change_tyres = True
+        p.pit_now = True
+
     def update(self, s: Snapshot) -> Plan:
         if not s.on_track:
             return self.plan
@@ -268,6 +327,8 @@ class Engineer:
             self._pit_t = s.elapsed  # dans la voie des stands / au stand : l'essence monte pendant le ravitaillement
         if s.elapsed < getattr(self, "_pit_t", -1e9):
             self._pit_t = -1e9  # nouvelle séance : le chrono est reparti de zéro
+        if s.in_pits and s.session == "course" and fpl and p.laps_to_finish is not None and s.laps_done >= 1:
+            self._pit_now(s, p, fpl, epl)
         if s.in_pits or s.elapsed - getattr(self, "_pit_t", -1e9) < 60:
             self.plan = p  # pas de conseil essence pendant l'arrêt ni juste après (« économise » puis « assez » : 21/11)
             return p
@@ -281,7 +342,7 @@ class Engineer:
             p.stops_needed = 0
             if p.limited_by == "essence":
                 p.save_per_lap = max(0.1, (max(real_short, 0.0) + 0.2) * fpl / max(p.laps_to_finish, 1))
-                q = dec(f"{p.save_per_lap:.1f}") + L(" litre", " litres")
+                q = save_txt(p.save_per_lap) + L(" litre", " litres")
             else:
                 # énergie virtuelle : même conseil, dans la bonne unité (avant : « 0,8 % d'énergie » puis « 0,1 litre » d'affilée, 21/11)
                 q = dec(f"{max(0.1, (max(real_short, 0.0) + 0.2) * epl * 100 / max(p.laps_to_finish, 1)):.1f}") + L(
@@ -321,10 +382,7 @@ class Engineer:
                             "Tu as ce qu'il faut pour aller au bout, pas besoin de rentrer.",
                             "You've got enough to make the finish, no need to pit.",
                         ),
-                        (
-                            "Bonne nouvelle : l'essence suffit jusqu'à l'arrivée, on ne s'arrête plus.",
-                            "Good news: fuel's fine to the end, no more stops.",
-                        ),
+                        ("Essence bonne jusqu'à l'arrivée, pas d'arrêt.", "Fuel's good to the end, no stop."),
                         ("C'est bon pour l'essence, on va au bout sans rentrer.", "Fuel is good, we go to the end without pitting."),
                         (
                             "Plus d'arrêt prévu, tu as assez pour finir. Concentre-toi sur le pilotage.",
@@ -352,8 +410,57 @@ class Engineer:
             ok = False
         if not (ok and p.limited_by == "essence"):
             p.save_per_lap = None
-        if ok and p.limited_by == "essence" and k == 0:
-            q = dec(f"{p.save_per_lap:.1f}")
+        # 13/12 (Watkins, 2 h 24) : 3 arrêts à 55 L prévus, alors qu'en économisant ~0,1 L par tour, 2 arrêts suffisaient
+        # (un coéquipier l'a fait). Un arrêt coûte ~30 s ; économiser quelques % d'essence coûte bien moins. Quand
+        # l'économie demandée est petite (<= GO_SAVE de la conso), on VISE l'arrêt de moins : le plein à chaque arrêt
+        # et l'objectif d'économie à la radio. Le plan est recalculé à chaque tour : si l'économie n'est pas tenue,
+        # l'arrêt revient tout seul.
+        go = False
+        mode = getattr(self, "save_mode", None)  # à la voix : True « on économise », False « on pousse », None auto
+        if getattr(self, "no_save_strategy", False) and mode is None:
+            mode = False
+        if ok and mode is not False and (k >= 1 or mode is True):
+            frac = (p.save_per_lap / fpl) if p.limited_by == "essence" else (save_e / epl)
+            go = mode is True or frac <= GO_SAVE
+        p.fewer_stops = go
+        # 25/12 (journal d'un joueur, Monza 90 min) : « on vise 1 arrêt, je remplis » au tour 2, puis l'économie n'est pas
+        # tenue et le plan repasse à 2 arrêts sans rien dire : « 74 litres, 100 % » à 3 tours de l'arrêt, puis
+        # « 32 litres, 58 % » au box. On le dit, une fois, pour que le pilote comprenne pourquoi on ne fait pas le plein.
+        was = getattr(self, "_fewer_was", None)
+        if was and not go and p.stops_needed > was:
+            n = p.stops_needed
+            self.say(
+                f"stint:fewer_off:{n}",
+                L(
+                    f"Changement de plan : l'économie n'a pas suffi, on repasse à {n} arrêts. "
+                    "Je mets juste ce qu'il faut à chaque arrêt, pas le plein.",
+                    f"Change of plan: the saving wasn't enough, back to {n} stops. "
+                    "I'll put in just what each stint needs, not a full tank.",
+                ),
+                elapsed=et,
+            )
+        self._fewer_was = k if go else None
+        if go:
+            p.stops_needed = k
+            if p.limited_by == "essence":
+                q = save_txt(p.save_per_lap)
+                txt = L(
+                    f"On vise {k} arrêt{'s' if k > 1 else ''} au lieu de {k + 1} : économise {q} litre par tour et je fais "
+                    "le plein à chaque arrêt. " + lift_hint(getattr(self, "map", None)),
+                    f"We're going for {k} stop{'s' if k > 1 else ''} instead of {k + 1}: save {q} litres a lap and I'll "
+                    "fill the tank at each stop. Lift a bit earlier before braking.",
+                )
+            else:
+                q = dec(f"{save_e * 100:.1f}")
+                txt = L(
+                    f"On vise {k} arrêt{'s' if k > 1 else ''} au lieu de {k + 1} : économise {q} % d'énergie par tour et "
+                    "je remplis à chaque arrêt. " + lift_hint(getattr(self, "map", None)),
+                    f"We're going for {k} stop{'s' if k > 1 else ''} instead of {k + 1}: save {q} % energy a lap and "
+                    "I'll fill up at each stop. Lift a bit earlier before braking.",
+                )
+            self.say("stint:save", txt, elapsed=et)
+        elif ok and p.limited_by == "essence" and k == 0:
+            q = save_txt(p.save_per_lap)
             self.say(
                 "stint:save",
                 pick(
@@ -380,7 +487,7 @@ class Engineer:
                 elapsed=et,
             )
         elif ok and p.limited_by == "essence":
-            q = dec(f"{p.save_per_lap:.1f}")
+            q = save_txt(p.save_per_lap)
             n_now, n_new = p.stops_needed, k
             self.say(
                 "stint:save",
@@ -499,7 +606,7 @@ class Engineer:
         if p.laps_until_box is None or s.in_pits or s.game_phase == 8:  # 8 = drapeau à damier : plus d'arrêt
             return
         # hors LMU, Apex ne peut pas régler le menu des stands : c'est le pilote qui le fait
-        hand = getattr(self, "_game", "lmu") != "lmu"
+        hand = getattr(self, "_game", "lmu") not in ("lmu", "iracing")  # iRacing : Apex règle l'arrêt (ordres du SDK)
         if p.laps_until_box <= 1:
             sv = self._pit_service(p)
             if hand:
@@ -772,10 +879,12 @@ class Engineer:
                 ),
                 elapsed=s.elapsed,
             )
+        elif s.done and (line := _finish_line(s)):
+            self.say("once:finish", line, elapsed=s.elapsed)
         elif s.done:
             self.say(
                 "once:finish",
-                pick(
+                persona(
                     "finish",
                     [
                         ("Drapeau à damier ! Bien joué.", "Chequered flag! Well done."),
@@ -789,6 +898,36 @@ class Engineer:
                         ),
                         ("C'est fini ! Beau travail, toute l'équipe est contente.", "That's it! Great job, the whole team is happy."),
                     ],
+                    chaleureux=[
+                        (
+                            "Drapeau à damier ! Merci pour cette course, c'était un plaisir.",
+                            "Chequered flag! Thanks for that race, it was a pleasure.",
+                        ),
+                        (
+                            "Damier ! Superbe boulot, toute l'équipe est fière de toi.",
+                            "Chequered flag! Superb work, the whole team is proud of you.",
+                        ),
+                    ],
+                    taquin=[
+                        (
+                            "Drapeau à damier ! Tu peux lâcher le volant, c'est fini.",
+                            "Chequered flag! You can let go of the wheel now, it's over.",
+                        ),
+                        (
+                            "Damier ! Tour de décélération, et pas de burn-out devant les stands.",
+                            "Chequered flag! Cool-down lap, and no burnouts in front of the pits.",
+                        ),
+                    ],
                 ),
                 elapsed=s.elapsed,
             )
+
+
+def _finish_line(s) -> str | None:
+    """Mot du drapeau à damier selon la course (alerts.finish_line) ; None = phrase générique."""
+    try:
+        import alerts
+
+        return alerts.finish_line(s.class_position or s.position)
+    except Exception:
+        return None

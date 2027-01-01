@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Setups · Apex Radio</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/setups.js"></script>
+<script type="module" src="/chiffres.js"></script>
+</head>
+<body>
+<header class="haut">
+  <a class="marque" href="/"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></a>
+  <nav>
+    <a href="/classement" data-en="Leaderboard">Classement</a>
+    <a href="/defi" data-en="Challenge">Défi</a>
+    <a href="/setups">Setups</a>
+    <a href="/compte" id="nav-compte" class="compte" data-en="My account">Mon compte</a>
+    <button id="langue" class="petit creux" type="button">EN</button>
+  </nav>
+</header>
+
+<main class="page">
+  <section class="bandeau b-setups">
+    <div class="bandeau-photo" role="img" aria-label="Une voiture de course au garage, la nuit" data-en-title="A race car in the garage at night"></div><div class="bandeau-trait"></div>
+    <div class="bandeau-texte">
+      <h1><span data-en="Setups">Les setups</span><em data-en="Share yours, take the others'.">Partage les tiens, prends ceux des autres.</em></h1>
+      <div class="bandeau-chiffres" hidden>
+        <div><b data-ch="setups">–</b><span data-en="Shared setups">Setups partagés</span></div>
+        <div><b data-ch="telechargements">–</b><span data-en="Downloads">Téléchargements</span></div>
+      </div>
+    </div>
+  </section>
+  <p class="intro" data-en="Setups shared by Apex drivers. Download one, then put it in the game's setup folder (Le Mans Ultimate: UserData\player\Settings\ then the track folder).">Les setups partagés par les pilotes Apex. Télécharge-en un, puis mets-le dans le dossier des setups du jeu (Le Mans Ultimate : UserData\player\Settings\ puis le dossier du circuit).</p>
+  <div class="filtres">
+    <label><span data-en="Game">Jeu</span><select id="jeu"></select></label>
+    <label><span data-en="Track">Circuit</span><select id="circuit"></select></label>
+  </div>
+  <p id="vide" class="vide" hidden></p>
+  <div id="liste" class="liste"></div>
+
+  <h2 data-en="Share a setup">Partager un setup</h2>
+  <div class="carte">
+    <div id="pas-connecte" hidden>
+      <p data-en="Log in with Discord to share a setup.">Connecte-toi avec Discord pour partager un setup.</p>
+      <a id="lien-connexion" class="bouton discord" href="/connexion?retour=/setups" data-en="Log in with Discord">Se connecter avec Discord</a>
+    </div>
+    <form id="depot" class="depot" hidden>
+      <label><span data-en="Game">Jeu</span><select name="jeu" id="depot-jeu" required></select></label>
+      <label><span data-en="Track">Circuit</span><input name="circuit" required maxlength="80" placeholder="Spa-Francorchamps" list="circuits-connus"></label>
+      <label><span data-en="Car">Voiture</span><input name="voiture" required maxlength="80" placeholder="Oreca 07"></label>
+      <label><span data-en="Class (optional)">Catégorie (si tu veux)</span><input name="classe" maxlength="40" placeholder="LMP2"></label>
+      <label class="large"><span data-en="Title">Titre</span><input name="titre" required minlength="2" maxlength="60" data-en-placeholder="Race, stable on the brakes" placeholder="Course, stable au freinage"></label>
+      <label class="large"><span data-en="Note (optional)">Note (si tu veux)</span><textarea name="note" maxlength="300" data-en-placeholder="Fuel, conditions, what it changes…" placeholder="Essence, conditions, ce qu'il change…"></textarea></label>
+      <label><span data-en="Your lap time (optional)">Ton chrono (si tu veux)</span><input name="temps" placeholder="1:42.317"></label>
+      <label><span data-en="File (.svm, .json or .ini)">Fichier (.svm, .json ou .ini)</span><input name="fichier" type="file" accept=".svm,.json,.ini" required></label>
+      <div><button type="submit" data-en="Share">Partager</button></div>
+      <p id="depot-message" class="message large" role="status"></p>
+    </form>
+    <datalist id="circuits-connus"></datalist>
+  </div>
+</main>
+
+<footer>
+  <span data-en="Apex Radio is free and open source (GPL v3).">Apex Radio est gratuit et open source (GPL v3).</span>
+  <a href="https://github.com/ApexRadio/apex-radio" data-en="Code on GitHub">Code sur GitHub</a> ·
+  <a href="https://discord.gg/ZHg4qXd26g">Discord</a> ·
+  <a href="/donnees" data-en="Personal data">Données personnelles</a>
+</footer>
+</body>
+</html>

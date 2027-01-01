@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Weekly challenge · Apex Radio">Défi de la semaine · Apex Radio</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/defi.js"></script>
+</head>
+<body>
+<header class="haut">
+  <a class="marque" href="/"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></a>
+  <nav>
+    <a href="/classement" data-en="Leaderboard">Classement</a>
+    <a href="/defi" data-en="Challenge">Défi</a>
+    <a href="/setups">Setups</a>
+    <a href="/compte" id="nav-compte" class="compte" data-en="My account">Mon compte</a>
+    <button id="langue" class="petit creux" type="button">EN</button>
+  </nav>
+</header>
+
+<main class="page">
+  <section class="bandeau b-defi">
+    <div class="bandeau-photo" role="img" aria-label="Un prototype de nuit sous la pluie et un trophée" data-en-title="A prototype at night in the rain and a trophy"></div><div class="bandeau-trait"></div>
+    <div class="bandeau-texte">
+      <h1><span data-en="The challenge">Le défi</span><em data-en="One track, one class, one week.">Un circuit, une catégorie, une semaine.</em></h1>
+      <p class="bandeau-quoi" id="dc-quoi" hidden></p>
+      <div class="bandeau-chiffres" id="defi-chiffres" hidden>
+        <div><b id="dc-pilotes">–</b><span data-en="Drivers">Pilotes</span></div>
+        <div><b id="dc-fin">–</b><span data-en="Ends in">Fin dans</span></div>
+      </div>
+    </div>
+  </section>
+  <p class="intro" data-en="Every Monday, a track and a class of Le Mans Ultimate are drawn. Drive there during the week with Apex Radio: your best valid dry lap counts by itself. To take part: in Apex, ⚙️ Settings → Apex Radio website, link your account and tick « Send my personal bests to the leaderboard ». On Monday, the podium is announced on Discord, the winner gets the « Champion of the week » role, and everyone who took part earns the Apex trophy.">Chaque lundi, un circuit et une catégorie de Le Mans Ultimate sont tirés au sort. Roule-y pendant la semaine avec Apex Radio : ton meilleur tour valide sur le sec compte tout seul. Pour participer : dans Apex, ⚙️ Réglages → Site Apex Radio, relie ton compte et coche « Envoyer mes records perso au classement ». Le lundi, le podium est annoncé sur Discord, le gagnant reçoit le rôle « Champion de la semaine », et chaque participant gagne le trophée Apex.</p>
+  <div id="encours" class="carte" hidden>
+    <h2 id="titre"></h2>
+    <p id="fin" class="intro"></p>
+    <p id="tete" class="tete" hidden></p>
+    <p id="maj" class="intro petit-texte"></p>
+  </div>
+  <p id="vide" class="vide" hidden></p>
+  <div id="bloc" class="tableau" hidden>
+    <table>
+      <thead><tr>
+        <th>#</th><th data-en="Driver">Pilote</th><th class="masquer-mobile" data-en="Car">Voiture</th>
+        <th data-en="Lap">Tour</th><th data-en="Gap">Écart</th><th class="masquer-mobile" data-en="Set">Fait</th>
+      </tr></thead>
+      <tbody id="lignes"></tbody>
+    </table>
+  </div>
+  <h2 data-en="Previous challenges">Défis précédents</h2>
+  <p id="passes-vide" class="vide" data-en="None yet: the first challenge ends next Monday.">Pas encore : le premier défi se termine lundi prochain.</p>
+  <div id="passes"></div>
+  <p id="admin" hidden><button id="tourner" class="petit creux" type="button" data-en="Moderators: close finished challenges and post the announcement now">Modérateurs : clore les défis finis et poster l'annonce maintenant</button> <span id="admin-msg"></span></p>
+</main>
+
+<footer>
+  <span data-en="Apex Radio is free and open source (GPL v3).">Apex Radio est gratuit et open source (GPL v3).</span>
+  <a href="https://github.com/ApexRadio/apex-radio" data-en="Code on GitHub">Code sur GitHub</a> ·
+  <a href="https://discord.gg/ZHg4qXd26g">Discord</a> ·
+  <a href="/donnees" data-en="Personal data">Données personnelles</a>
+</footer>
+</body>
+</html>

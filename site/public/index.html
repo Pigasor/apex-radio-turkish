@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Apex Radio · Voice race engineer">Apex Radio · Ingénieur de course vocal</title>
+<meta name="description" content="Apex Radio : ton ingénieur de course à la voix pour Le Mans Ultimate, Assetto Corsa EVO, iRacing et d'autres simulateurs. Gratuit et open source.">
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+<script type="module" src="/merci.js"></script>
+<script type="module" src="/chiffres.js"></script>
+</head>
+<body>
+<header class="haut">
+  <a class="marque" href="/"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></a>
+  <nav>
+    <a href="/classement" data-en="Leaderboard">Classement</a>
+    <a href="/defi" data-en="Challenge">Défi</a>
+    <a href="/setups">Setups</a>
+    <a href="/compte" id="nav-compte" class="compte" data-en="My account">Mon compte</a>
+    <button id="langue" class="petit creux" type="button">EN</button>
+  </nav>
+</header>
+
+<main class="page">
+  <section class="une">
+    <div class="une-photo" role="img" aria-label="Un pilote au simulateur, casque radio sur les oreilles" data-en-title="A driver in a sim rig, radio headset on"></div>
+    <div class="une-trait"></div>
+    <div class="une-texte">
+      <div class="une-logo"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></div>
+      <h1><span data-en="Your engineer.">Ton ingé.</span><span data-en="Your radio.">Ta radio.</span><span data-en="Your race.">Ta course.</span><em data-en="Talk to it, it answers.">Parle-lui, il te répond.</em></h1>
+      <p data-en="The voice race engineer, free and open source: fuel, strategy, spotter and pit menu by voice. Le Mans Ultimate, iRacing, AC EVO and 5 more sims.">L'ingénieur de course vocal, gratuit et open source : essence, stratégie, spotter et menu des stands à la voix. Le Mans Ultimate, iRacing, AC EVO et 5 autres simulateurs.</p>
+      <div class="actions">
+        <a class="bouton une-b" href="https://github.com/ApexRadio/apex-radio/releases/latest" data-en="Download for free">Télécharger gratuitement</a>
+        <a class="bouton creux une-b" href="https://discord.gg/ZHg4qXd26g" data-en="Join the Discord">Rejoindre le Discord</a>
+      </div>
+    </div>
+    <div class="chiffres" id="chiffres" hidden>
+      <div><b data-ch="pilotes">–</b><span data-en="Drivers">Pilotes</span></div>
+      <div><b data-ch="records">–</b><span data-en="Personal bests">Records</span></div>
+      <div><b data-ch="circuits">–</b><span data-en="Tracks">Circuits</span></div>
+      <div><b data-ch="setups">–</b><span data-en="Shared setups">Setups partagés</span></div>
+      <div><b data-ch="trophees">–</b><span data-en="Trophies">Trophées</span></div>
+      <div><b data-ch="jeux">8</b><span data-en="Games">Jeux</span></div>
+    </div>
+  </section>
+  <ul class="jeux une-jeux">
+        <li>Le Mans Ultimate</li><li>Assetto Corsa EVO</li><li>Assetto Corsa</li><li data-en="iRacing (beta)">iRacing (bêta)</li>
+        <li>Assetto Corsa Competizione</li><li>Automobilista 2</li><li>RaceRoom</li><li>rFactor 2</li>
+      </ul>
+
+  <h2 data-en="What it does">Ce qu'il fait</h2>
+  <div class="grille">
+    <div class="carte"><h3 data-en="It talks to you">Il te parle</h3><p data-en="Fuel, tyres, gaps, weather, damage: the essentials on the radio, at the right time.">Essence, pneus, écarts, météo, dégâts : l'essentiel à la radio, au bon moment.</p></div>
+    <div class="carte"><h3 data-en="The spotter">Le spotter</h3><p data-en="Car left, car right, three wide: in your engineer's voice, or with beeps.">Voiture à gauche, à droite, des deux côtés : avec la voix de ton ingé, ou des bips.</p></div>
+    <div class="carte"><h3 data-en="You talk to it">Tu lui parles</h3><p data-en="Ask your questions out loud. « Box box » sets up your stop in the Le Mans Ultimate pit menu.">Pose tes questions à la voix. « Box box » prépare ton arrêt dans le menu des stands de Le Mans Ultimate.</p></div>
+    <div class="carte"><h3 data-en="Setup workshop">Atelier setup</h3><p data-en="It reads your laps corner by corner and prepares a qualifying and a race setup (Le Mans Ultimate).">Il analyse tes tours virage par virage et prépare un setup qualif et un setup course (Le Mans Ultimate).</p></div>
+    <div class="carte"><h3>Endurance</h3><p data-en="Stint plan, driver swaps, recalculated during the race.">Planning des relais, changement de pilote, recalcul pendant la course.</p></div>
+    <div class="carte"><h3 data-en="Dashboard and overlays">Tableau de bord et overlays</h3><p data-en="Track map, gaps, debriefs, records, in-game overlays, phone view, Stream Deck plugin.">Carte du circuit, écarts, débriefs, records, overlays en jeu, vue téléphone, plugin Stream Deck.</p></div>
+  </div>
+
+  <h2 data-en="Apex drivers">Les pilotes Apex</h2>
+  <div class="bande">
+    <div class="carte"><h3 data-en="Leaderboard">Classement</h3><p data-en="The best laps of Apex drivers, by track and class.">Les meilleurs tours des pilotes Apex, par circuit et par catégorie.</p><a class="bouton creux" href="/classement" data-en="See the leaderboard">Voir le classement</a></div>
+    <div class="carte"><h3 data-en="Weekly challenge">Défi de la semaine</h3><p data-en="A track and a class drawn every Monday: your best lap with Apex counts by itself. Podium on Discord.">Un circuit et une catégorie tirés au sort chaque lundi : ton meilleur tour avec Apex compte tout seul. Podium sur Discord.</p><a class="bouton creux" href="/defi" data-en="See the challenge">Voir le défi</a></div>
+    <div class="carte"><h3>Setups</h3><p data-en="Setups shared by drivers: download them, or share yours.">Les setups partagés par les pilotes : télécharge-les, ou partage les tiens.</p><a class="bouton creux" href="/setups" data-en="See the setups">Voir les setups</a></div>
+  </div>
+
+  <h2 data-en="Support Apex">Soutenir Apex</h2>
+  <div class="bande">
+    <div class="carte"><h3>Patreon</h3><p data-en="Monthly support: Discord roles, your ideas handled first, test versions a little ahead.">Un soutien chaque mois : rôles Discord, tes idées traitées en priorité, les versions de test un peu en avance.</p><a class="bouton creux" href="https://www.patreon.com/lolotuner">Patreon</a></div>
+    <div class="carte"><h3>Ko-fi</h3><p data-en="A one-off donation, as you like.">Un don ponctuel, comme tu veux.</p><a class="bouton creux" href="https://ko-fi.com/apexradio">Ko-fi</a></div>
+  </div>
+  <div id="merci" hidden>
+    <h2 data-en="Thank you">Merci</h2>
+    <p class="intro" data-en="Apex Radio stays free thanks to them:">Apex Radio reste gratuit grâce à eux :</p>
+    <div id="merci-noms" class="pastilles"></div>
+  </div>
+  <p id="merci-admin" hidden><input id="merci-nom" maxlength="40" placeholder="Nom (avec son accord)"> <button id="merci-ajout" class="petit creux" type="button" data-en="Add to the thank-you wall">Ajouter au mur des soutiens</button> <span id="merci-msg"></span></p>
+</main>
+
+<footer>
+  <span data-en="Apex Radio is free and open source (GPL v3).">Apex Radio est gratuit et open source (GPL v3).</span>
+  <a href="https://github.com/ApexRadio/apex-radio" data-en="Code on GitHub">Code sur GitHub</a> ·
+  <a href="https://discord.gg/ZHg4qXd26g">Discord</a> ·
+  <a href="/donnees" data-en="Personal data">Données personnelles</a>
+</footer>
+</body>
+</html>

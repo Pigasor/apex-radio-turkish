@@ -26,8 +26,11 @@ no account. Internet is only needed the first time (to download the voice) and t
 | Le Mans Ultimate | ✅ Supported (all features) |
 | Assetto Corsa EVO | ✅ Supported (no pit menu or setup workshop yet) |
 | Automobilista 2 | ✅ Supported (no pit menu or setup workshop yet). In AMS2: Options → System → Shared Memory → "Project CARS 2" |
-| iRacing | 🧪 In testing |
-| Automobilista 2 | 📋 Planned |
+| RaceRoom | ✅ Supported (no pit menu or weather) |
+| ACC | ✅ Supported |
+| rFactor 2 | ✅ Supported (plugin installed automatically) |
+| Assetto Corsa (2014) | ✅ Supported, contributed by AtYpik (in-game app for spotter and gaps, see [README-AC1.md](README-AC1.md)) |
+| iRacing | 🧪 Beta |
 
 Want another sim? Tell us on [Discord](https://discord.gg/ZHg4qXd26g).
 
@@ -76,7 +79,7 @@ Developers: you can also run from source with `Lancer.bat` (needs Python 3.11+).
 Apex Radio is free software under the **GNU GPL v3** (see `LICENSE`).
 It uses: Piper TTS (GPL-3.0), faster-whisper and Whisper (MIT), pyLMUSharedMemory (MIT), pygame-ce (LGPL-2.1),
 and others listed in `THIRD_PARTY_LICENSES.txt`.
-Voices (pick one in the dashboard): French "Jessica" and "Pierre" (MaryTTS **upmc**, CC BY-SA 4.0), "Siwis" (SIWIS, CC BY 4.0);
+Voices (pick one in the dashboard): French "Estelle" and "Paul" (**Pocket TTS** by Kyutai, CC BY 4.0), "Siwis" (SIWIS, CC BY 4.0);
 English "LJ" (**LJ Speech**, public domain), "Kristin" and "John" (LibriVox, public domain), "Northern" (OpenSLR 83, CC BY-SA 4.0).
 Not affiliated with Studio 397, Motorsport Games or the ACO.
 
@@ -99,8 +102,11 @@ pas d'abonnement, pas de compte. Internet sert seulement la première fois (tél
 | Le Mans Ultimate | ✅ Supporté (toutes les fonctions) |
 | Assetto Corsa EVO | ✅ Supporté (sans menu des stands ni atelier setup pour l'instant) |
 | Automobilista 2 | ✅ Supporté (sans menu des stands ni atelier setup pour l'instant). Dans AMS2 : Options → Système → Mémoire partagée → « Project CARS 2 » |
-| iRacing | 🧪 En test |
-| Automobilista 2 | 📋 Prévu |
+| RaceRoom | ✅ Supporté (sans menu des stands ni météo) |
+| ACC | ✅ Supporté |
+| rFactor 2 | ✅ Supporté (module installé tout seul) |
+| Assetto Corsa (2014) | ✅ Supporté, proposé par AtYpik (application dans le jeu pour le spotter et les écarts, voir [README-AC1.md](README-AC1.md)) |
+| iRacing | 🧪 Bêta |
 
 Tu veux un autre simulateur ? Dis-le sur [Discord](https://discord.gg/ZHg4qXd26g).
 
@@ -149,7 +155,7 @@ Pour les développeurs : on peut aussi lancer depuis le code avec `Lancer.bat` (
 Apex Radio est un logiciel libre sous licence **GNU GPL v3** (voir `LICENSE`).
 Composants : Piper TTS (GPL-3.0), faster-whisper et Whisper (MIT), pyLMUSharedMemory (MIT), pygame-ce (LGPL-2.1),
 et les autres listés dans `THIRD_PARTY_LICENSES.txt`.
-Voix (au choix dans le tableau de bord) : « Jessica » et « Pierre » (MaryTTS **upmc**, CC BY-SA 4.0), « Siwis » (SIWIS, CC BY 4.0) ;
+Voix (au choix dans le tableau de bord) : « Estelle » et « Paul » (**Pocket TTS** de Kyutai, CC BY 4.0), « Siwis » (SIWIS, CC BY 4.0) ;
 en anglais « LJ » (**LJ Speech**, domaine public), « Kristin » et « John » (LibriVox, domaine public), « Northern » (OpenSLR 83, CC BY-SA 4.0).
 Sans lien avec Studio 397, Motorsport Games ou l'ACO.
 

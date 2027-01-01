@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="My account · Apex Radio">Mon compte · Apex Radio</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/compte.js"></script>
+</head>
+<body>
+<header class="haut">
+  <a class="marque" href="/"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></a>
+  <nav>
+    <a href="/classement" data-en="Leaderboard">Classement</a>
+    <a href="/defi" data-en="Challenge">Défi</a>
+    <a href="/setups">Setups</a>
+    <a href="/compte" id="nav-compte" class="compte" data-en="My account">Mon compte</a>
+    <button id="langue" class="petit creux" type="button">EN</button>
+  </nav>
+</header>
+
+<main class="page">
+  <h1 data-en="My account">Mon compte</h1>
+
+  <div id="deconnecte" class="carte" hidden>
+    <p data-en="Log in with your Discord account: no password to create. The site only keeps your Discord ID and your name.">Connecte-toi avec ton compte Discord : pas de mot de passe à créer. Le site ne garde que ton identifiant Discord et ton pseudo.</p>
+    <a class="bouton discord" href="/connexion?retour=/compte" data-en="Log in with Discord">Se connecter avec Discord</a>
+    <p id="pas-de-discord" class="message erreur" hidden data-en="Discord login isn't set up on this site yet.">La connexion avec Discord n'est pas encore réglée sur ce site.</p>
+  </div>
+
+  <div id="connecte" hidden>
+    <h2 data-en="Your name on the site">Ton pseudo sur le site</h2>
+    <form id="form-pseudo" class="carte profil">
+      <label class="large"><input id="pseudo" name="pseudo" minlength="2" maxlength="32" required></label>
+      <button type="submit" data-en="Save">Enregistrer</button>
+      <p id="msg-pseudo" class="message" role="status"></p>
+    </form>
+
+    <h2 data-en="Link Apex">Relier Apex</h2>
+    <div class="carte">
+      <ol class="etapes">
+        <li data-en="In Apex: ⚙️ Settings → Apex Radio website → « Link my account ».">Dans Apex : ⚙️ Réglages → Site Apex Radio → « Relier mon compte ».</li>
+        <li data-en="Apex opens this site: click « Link ».">Apex ouvre ce site : clique sur « Relier ».</li>
+        <li data-en="Back in Apex, tick « Send my personal bests to the leaderboard » if you want to appear there.">De retour dans Apex, coche « Envoyer mes records perso au classement » si tu veux y apparaître.</li>
+      </ol>
+      <p id="apex-etat" class="message"></p>
+      <button id="delier" class="petit creux" type="button" hidden data-en="Unlink all my Apex">Délier tous mes Apex</button>
+    </div>
+
+    <h2 id="trophees" data-en="My trophies">Mes trophées</h2>
+    <p id="tro-vide" class="vide" hidden data-en="No trophy sent yet. In Apex: ⚙️ Settings → Apex Radio website → tick « Send my trophies ».">Aucun trophée envoyé pour l'instant. Dans Apex : ⚙️ Réglages → Site Apex Radio → coche « Envoyer mes trophées ».</p>
+    <div id="tro-bloc" hidden>
+      <div class="tuiles">
+        <div class="carte tuile"><span class="etiquette" data-en="Trophies">Trophées</span><b id="tro-total"></b><small id="tro-quand"></small></div>
+        <div class="carte tuile"><span class="etiquette" data-en="Discord role">Rôle Discord</span><b id="tro-role"></b><small id="tro-prochain"></small></div>
+        <div class="carte tuile"><span class="etiquette" data-en="Extra roles">Rôles à part</span><b id="tro-apart"></b><small data-en="Winner: 1 win · Marathon runner: 100 h">Vainqueur : 1 victoire · Marathonien : 100 h</small></div>
+      </div>
+      <div id="tro-grille" class="trophees"></div>
+    </div>
+
+    <h2 id="roles" data-en="Discord roles">Rôles Discord</h2>
+    <div class="carte">
+      <p data-en="On the Apex Radio Discord server, your roles follow your trophies: Rookie (3 trophies), Pilote (12), Pilote confirmé (25), Pro (40), Légende (57).">Sur le serveur Discord Apex Radio, tes rôles suivent tes trophées : Rookie (3 trophées), Pilote (12), Pilote confirmé (25), Pro (40), Légende (57).</p>
+      <ol class="etapes">
+        <li data-en="In Apex: ⚙️ Settings → Apex Radio website → tick « Send my trophies ».">Dans Apex : ⚙️ Réglages → Site Apex Radio → coche « Envoyer mes trophées ».</li>
+        <li data-en="On Discord: click the server name, then « Linked Roles », and pick your role. Discord opens this site to link Apex Radio: say yes.">Sur Discord : clique sur le nom du serveur, puis « Rôles liés » (Linked Roles), et choisis ton rôle. Discord ouvre ce site pour relier Apex Radio : dis oui.</li>
+      </ol>
+      <p id="roles-etat" class="message"></p>
+      <div class="rangee">
+        <a id="roles-relier" class="bouton discord" href="/roles-discord" data-en="Link my Discord roles now">Relier mes rôles Discord maintenant</a>
+        <button id="roles-delier" class="petit creux" type="button" hidden data-en="Unlink my Discord roles">Délier mes rôles Discord</button>
+      </div>
+    </div>
+
+    <div id="admin-roles" hidden>
+      <h2 data-en="Moderators: Discord role criteria">Modération : critères des rôles Discord</h2>
+      <div class="carte">
+        <p data-en="Once (and after changing the criteria): sends Discord the 5 numbers linked roles can ask for (level, trophies, hours, wins, stints). Needs the DISCORD_BOT_TOKEN secret in Cloudflare.">Une fois (et après un changement des critères) : envoie à Discord les 5 chiffres que les rôles liés peuvent demander (palier, trophées, heures, victoires, relais). Il faut le secret DISCORD_BOT_TOKEN dans Cloudflare.</p>
+        <div class="rangee">
+          <button id="admin-envoyer" type="button" data-en="Send the criteria to Discord">Envoyer les critères à Discord</button>
+          <button id="admin-voir" class="creux" type="button" data-en="See the criteria">Voir les critères</button>
+        </div>
+        <pre id="admin-msg" class="message"></pre>
+      </div>
+    </div>
+
+    <h2 data-en="My lap times">Mes chronos</h2>
+    <p id="tours-vide" class="vide" hidden data-en="No lap shared yet.">Aucun tour partagé pour l'instant.</p>
+    <div id="tours-bloc" class="tableau" hidden>
+      <table>
+        <thead><tr><th data-en="Game">Jeu</th><th data-en="Track">Circuit</th><th class="masquer-mobile" data-en="Car">Voiture</th><th data-en="Lap">Tour</th><th></th></tr></thead>
+        <tbody id="tours"></tbody>
+      </table>
+    </div>
+
+    <h2 data-en="My setups">Mes setups</h2>
+    <p id="setups-vide" class="vide" hidden data-en="No setup shared yet.">Aucun setup partagé pour l'instant.</p>
+    <div id="setups" class="liste"></div>
+
+    <h2 data-en="Leave">Partir</h2>
+    <div class="carte zone-danger">
+      <p data-en="Log out of this browser, or delete everything the site keeps about you: account, lap times, setups, trophies, links with Apex and with Discord roles. Deleting is immediate and final.">Te déconnecter de ce navigateur, ou effacer tout ce que le site garde sur toi : compte, chronos, setups, trophées, liaisons avec Apex et avec les rôles Discord. L'effacement est immédiat et définitif.</p>
+      <div class="rangee">
+        <button id="sortir" class="creux" type="button" data-en="Log out">Se déconnecter</button>
+        <button id="effacer" class="danger" type="button" data-en="Delete all my data">Effacer toutes mes données</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <span data-en="Apex Radio is free and open source (GPL v3).">Apex Radio est gratuit et open source (GPL v3).</span>
+  <a href="https://github.com/ApexRadio/apex-radio" data-en="Code on GitHub">Code sur GitHub</a> ·
+  <a href="https://discord.gg/ZHg4qXd26g">Discord</a> ·
+  <a href="/donnees" data-en="Personal data">Données personnelles</a>
+</footer>
+</body>
+</html>

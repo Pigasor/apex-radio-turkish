@@ -86,6 +86,31 @@
    "en": "who's behind"
   },
   {
+   "id": "pilote_dangereux",
+   "groupe": "Course",
+   "fr": "note ce pilote dangereux",
+   "en": "mark this driver as dangerous"
+  },
+  {
+   "id": "pilote_propre",
+   "groupe": "Course",
+   "fr": "note ce pilote propre",
+   "en": "mark this driver as clean"
+  },
+  {
+   "id": "pilote_oublie",
+   "groupe": "Course",
+   "fr": "oublie ce pilote",
+   "en": "forget this driver",
+   "ordre": true
+  },
+  {
+   "id": "pilote_infos",
+   "groupe": "Course",
+   "fr": "qu'est-ce que je sais de ce pilote",
+   "en": "what do I know about this driver"
+  },
+  {
    "id": "leader",
    "groupe": "Course",
    "fr": "qui est le leader",
@@ -236,6 +261,30 @@
    "en": "how many stops have I made"
   },
   {
+   "id": "arret_devant",
+   "groupe": "Stand",
+   "fr": "quand s'arrête la voiture devant",
+   "en": "when will the car ahead pit"
+  },
+  {
+   "id": "arret_derriere",
+   "groupe": "Stand",
+   "fr": "quand s'arrête la voiture derrière",
+   "en": "when will the car behind pit"
+  },
+  {
+   "id": "strategie_rivaux",
+   "groupe": "Stand",
+   "fr": "la stratégie des rivaux",
+   "en": "the rivals' strategy"
+  },
+  {
+   "id": "ou_je_ressors",
+   "groupe": "Stand",
+   "fr": "où je ressors si je rentre maintenant",
+   "en": "where do I rejoin if I pit now"
+  },
+  {
    "id": "prepare_arret",
    "groupe": "Stand",
    "fr": "prépare-moi l'arrêt",
@@ -382,6 +431,12 @@
    "groupe": "Radio",
    "fr": "salut",
    "en": "hello"
+  },
+  {
+   "id": "moment",
+   "groupe": "Radio",
+   "fr": "garde ce moment",
+   "en": "clip that"
   }
  ]
 }

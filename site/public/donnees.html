@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Personal data · Apex Radio">Données personnelles · Apex Radio</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<header class="haut">
+  <a class="marque" href="/"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></a>
+  <nav>
+    <a href="/classement" data-en="Leaderboard">Classement</a>
+    <a href="/defi" data-en="Challenge">Défi</a>
+    <a href="/setups">Setups</a>
+    <a href="/compte" id="nav-compte" class="compte" data-en="My account">Mon compte</a>
+    <button id="langue" class="petit creux" type="button">EN</button>
+  </nav>
+</header>
+
+<main class="page">
+  <h1 data-en="Personal data">Données personnelles</h1>
+  <p class="intro" data-en="The site keeps as little as possible, and you can delete everything yourself at any time.">Le site garde le moins de choses possible, et tu peux tout effacer toi-même, quand tu veux.</p>
+
+  <h2 data-en="What the site keeps">Ce que le site garde</h2>
+  <div class="carte">
+    <ul class="etapes">
+      <li data-en="Your Discord ID and your name on the site, when you log in.">Ton identifiant Discord et ton pseudo sur le site, quand tu te connectes.</li>
+      <li data-en="Your best laps on a dry track, only if you tick « Send my personal bests to the leaderboard » in Apex: game, track, car, class, lap and sector times, date, Apex version.">Tes meilleurs tours sur le sec, seulement si tu coches « Envoyer mes records perso au classement » dans Apex : jeu, circuit, voiture, catégorie, temps du tour et des secteurs, date, version d'Apex.</li>
+      <li data-en="Weekly challenge, with the same box: your best dry lap of the week on the challenge track and class (car, lap and sector times, date), and the podiums of past challenges. If you win, Discord shows the « Champion of the week » role on your account until the next winner.">Défi de la semaine, avec la même case : ton meilleur tour sur le sec de la semaine sur le circuit et la catégorie du défi (voiture, temps du tour et des secteurs, date), et les podiums des défis passés. Si tu gagnes, Discord affiche le rôle « Champion de la semaine » sur ton compte jusqu'au gagnant suivant.</li>
+      <li data-en="The thank-you wall: the name a supporter chose, added by a moderator with their agreement, or automatically after a Ko-fi donation the donor left public (only the name shown on Ko-fi; not linked to an account).">Le mur des soutiens : le nom choisi par la personne qui soutient Apex, ajouté par un modérateur avec son accord, ou tout seul après un don Ko-fi laissé public par le donateur (seulement le nom affiché sur Ko-fi ; pas relié à un compte).</li>
+      <li data-en="The setups you choose to share.">Les setups que tu choisis de partager.</li>
+      <li data-en="Your Apex trophies, only if you tick « Send my trophies » in Apex: the level of each trophy, your total, your hours with Apex, wins, team stints and the date of your first session.">Tes trophées Apex, seulement si tu coches « Envoyer mes trophées » dans Apex : le niveau de chaque trophée, ton total, tes heures avec Apex, tes victoires, tes relais en équipe et la date de ta première séance.</li>
+      <li data-en="If you link your Discord roles: the keys Discord gives to update your linked roles (encrypted), and the last numbers sent to Discord (level, trophies, hours, wins, stints).">Si tu relies tes rôles Discord : les clés données par Discord pour mettre à jour tes rôles liés (chiffrées), et les derniers chiffres envoyés à Discord (palier, trophées, heures, victoires, relais).</li>
+      <li data-en="A login cookie, and a key for each Apex linked to your account (only a fingerprint of it is stored).">Un cookie de connexion, et une clé pour chaque Apex relié à ton compte (le site n'en garde qu'une empreinte).</li>
+      <li data-en="Technical logs (pages requested, errors), kept for a few days by Cloudflare so that the site works.">Des journaux techniques (pages demandées, erreurs), gardés quelques jours par Cloudflare pour que le site marche.</li>
+    </ul>
+  </div>
+
+  <h2 data-en="What it doesn't keep">Ce qu'il ne garde pas</h2>
+  <div class="carte">
+    <ul class="etapes">
+      <li data-en="No email, no password: the login goes through Discord, and the key Discord gives is forgotten right away (except for linked roles, if you link them).">Pas d'e-mail, pas de mot de passe : la connexion passe par Discord, et la clé donnée par Discord est oubliée tout de suite (sauf pour les rôles liés, si tu les relies).</li>
+      <li data-en="Nothing else from your PC: Apex only sends what is listed above.">Rien d'autre de ton PC : Apex n'envoie que ce qui est écrit au-dessus.</li>
+      <li data-en="No advertising, no audience tracking.">Pas de publicité, pas de mesure d'audience.</li>
+    </ul>
+  </div>
+
+  <h2 data-en="Who sees what">Qui voit quoi</h2>
+  <div class="carte">
+    <p data-en="The leaderboard and shared setups are public, with your name; your number of trophies is shown next to your name on the leaderboard. Discord sees the numbers listed above if you link your roles. The rest is only visible to you, in « My account ».">Le classement et les setups partagés sont publics, avec ton pseudo ; ton nombre de trophées est affiché à côté de ton pseudo dans le classement. Discord voit les chiffres écrits au-dessus si tu relies tes rôles. Le reste n'est visible que par toi, dans « Mon compte ».</p>
+  </div>
+
+  <h2 data-en="Delete everything">Tout effacer</h2>
+  <div class="carte">
+    <p data-en="In « My account », « Delete all my data » removes your account, your lap times, your setups, your trophies and your links with Apex and Discord roles, right away. You can also remove a single lap time or setup, unlink your Discord roles, or untick « Send my trophies » in Apex (they are then removed from the site).">Dans « Mon compte », « Effacer toutes mes données » supprime ton compte, tes chronos, tes setups, tes trophées et tes liaisons avec Apex et les rôles Discord, tout de suite. Tu peux aussi enlever un seul chrono ou un seul setup, délier tes rôles Discord, ou décocher « Envoyer mes trophées » dans Apex (ils sont alors retirés du site).</p>
+    <a class="bouton creux" href="/compte" data-en="My account">Mon compte</a>
+  </div>
+
+  <h2 data-en="Hosting and contact">Hébergement et contact</h2>
+  <div class="carte">
+    <p data-en="The site is hosted by Cloudflare. For any question: the Apex Radio Discord.">Le site est hébergé par Cloudflare. Pour toute question : le Discord Apex Radio.</p>
+    <a class="bouton discord" href="https://discord.gg/ZHg4qXd26g" data-en="Apex Radio Discord">Discord Apex Radio</a>
+  </div>
+</main>
+
+<footer>
+  <span data-en="Apex Radio is free and open source (GPL v3).">Apex Radio est gratuit et open source (GPL v3).</span>
+  <a href="https://github.com/ApexRadio/apex-radio" data-en="Code on GitHub">Code sur GitHub</a> ·
+  <a href="https://discord.gg/ZHg4qXd26g">Discord</a> ·
+  <a href="/donnees" data-en="Personal data">Données personnelles</a>
+</footer>
+</body>
+</html>

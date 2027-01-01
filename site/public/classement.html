@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Leaderboard · Apex Radio">Classement · Apex Radio</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/classement.js"></script>
+<script type="module" src="/chiffres.js"></script>
+</head>
+<body>
+<header class="haut">
+  <a class="marque" href="/"><img src="/logo.svg" alt=""><span>APEX<i>//</i>RADIO</span></a>
+  <nav>
+    <a href="/classement" data-en="Leaderboard">Classement</a>
+    <a href="/defi" data-en="Challenge">Défi</a>
+    <a href="/setups">Setups</a>
+    <a href="/compte" id="nav-compte" class="compte" data-en="My account">Mon compte</a>
+    <button id="langue" class="petit creux" type="button">EN</button>
+  </nav>
+</header>
+
+<main class="page">
+  <section class="bandeau b-classement">
+    <div class="bandeau-photo" role="img" aria-label="Volant et chrono d'un simulateur sous la pluie" data-en-title="Sim wheel and lap timer in the rain"></div><div class="bandeau-trait"></div>
+    <div class="bandeau-texte">
+      <h1><span data-en="Leaderboard">Le classement</span><em data-en="Every tenth counts.">Chaque dixième compte.</em></h1>
+      <div class="bandeau-chiffres" hidden>
+        <div><b data-ch="records">–</b><span data-en="Personal bests">Records</span></div>
+        <div><b data-ch="circuits">–</b><span data-en="Tracks">Circuits</span></div>
+        <div><b data-ch="pilotes">–</b><span data-en="Drivers">Pilotes</span></div>
+      </div>
+    </div>
+  </section>
+  <p class="intro" data-en="The best lap of each Apex driver, by track and class, or with one car in particular. To appear here: in Apex, ⚙️ Settings → Apex Radio website, link your account and tick « Send my personal bests to the leaderboard ».">Le meilleur tour de chaque pilote Apex, par circuit et par catégorie, ou avec une voiture en particulier. Pour y apparaître : dans Apex, ⚙️ Réglages → Site Apex Radio, relie ton compte et coche « Envoyer mes records perso au classement ».</p>
+  <div class="filtres">
+    <label><span data-en="Game">Jeu</span><select id="jeu"></select></label>
+    <label><span data-en="Track">Circuit</span><select id="circuit"></select></label>
+    <label><span data-en="Car">Voiture</span><select id="voiture"></select></label>
+  </div>
+  <div id="groupes" class="pastilles" role="group" aria-label="Catégorie"></div>
+  <p id="vide" class="vide" hidden></p>
+  <div id="bloc" class="tableau" hidden>
+    <table>
+      <thead><tr>
+        <th>#</th><th data-en="Driver">Pilote</th><th class="masquer-mobile" data-en="Car">Voiture</th>
+        <th data-en="Lap">Tour</th><th data-en="Gap">Écart</th><th class="masquer-mobile">Date</th><th id="col-admin" hidden></th>
+      </tr></thead>
+      <tbody id="lignes"></tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  <span data-en="Apex Radio is free and open source (GPL v3).">Apex Radio est gratuit et open source (GPL v3).</span>
+  <a href="https://github.com/ApexRadio/apex-radio" data-en="Code on GitHub">Code sur GitHub</a> ·
+  <a href="https://discord.gg/ZHg4qXd26g">Discord</a> ·
+  <a href="/donnees" data-en="Personal data">Données personnelles</a>
+</footer>
+</body>
+</html>

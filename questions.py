@@ -15,7 +15,7 @@ import unicodedata
 from strategy import Plan
 from telemetry import Snapshot
 from i18n import L, dec
-from phrases import pick
+from phrases import pick, persona
 
 
 def _norm(t: str) -> str:
@@ -42,6 +42,9 @@ def _tyre_names(idx: list[int]) -> str:
 
 # --------------------------------------------------------------------- sujets
 def fuel(s: Snapshot, p: Plan) -> str:
+    now = _pit_now_answer(s, p)
+    if now:
+        return now
     q = _f(s.fuel, 0)
     out = pick(
         "a_fuel",
@@ -207,7 +210,46 @@ def laps(s: Snapshot, p: Plan) -> str:
     return " ".join(parts)
 
 
+PIT_NOW = r"\bsi (je|on) (vais|va|rentre|rentrais|allais|passe|passais|m arrete|s arrete|fais|faisais)\b.*\b(stand|stands|box|pit|maintenant)\b|\bif i (pit|box|stop) now\b"
+
+
+def _pit_now_answer(s: Snapshot, p: Plan) -> str | None:
+    """« Si je vais au stand maintenant, est-ce que je peux finir ? » (12/12) : quantité pour un arrêt tout de suite.
+    Le menu des stands est réajusté tout seul à l'entrée de la voie des stands."""
+    if not re.search(PIT_NOW, LAST_TEXT) or s.session != "course" or not p.ready:
+        return None
+    fpl, laps = p.fuel_per_lap, p.laps_to_finish
+    if not fpl or laps is None:
+        return None
+    import math
+
+    full = s.fuel_capacity / fpl if s.fuel_capacity else math.inf
+    after = 0 if laps + 0.5 <= full else math.ceil((laps + 0.5 - full) / max(full - 0.5, 1.0))
+    need = (laps / (1 + after) + 0.5) * fpl
+    add = max(0.0, min(need, s.fuel_capacity or need) - s.fuel)
+    if add <= 0:
+        return L(
+            "Tu as déjà assez d'essence pour finir, pas besoin de t'arrêter.", "You already have enough fuel to finish, no need to stop."
+        )
+    end = (
+        L(" et tu finis sans autre arrêt.", " and you finish with no other stop.")
+        if after == 0
+        else L(
+            f" et il faudra encore {after} arrêt{'s' if after > 1 else ''}.",
+            f" and you'll need {after} more stop{'s' if after > 1 else ''}.",
+        )
+    )
+    return (
+        L(f"Si tu rentres maintenant, on met {add:.0f} litres", f"If you pit now, we put in {add:.0f} litres")
+        + end
+        + L(" Je règle le menu à l'entrée des stands.", " I'll set the menu at the pit entry.")
+    )
+
+
 def pit(s: Snapshot, p: Plan) -> str:
+    now = _pit_now_answer(s, p)
+    if now:
+        return now
     if s.session != "course":
         return L("On n'est pas en course, pas de stratégie d'arrêt pour l'instant.", "We're not racing, no pit strategy for now.")
     if not p.ready:
@@ -259,13 +301,64 @@ def pit(s: Snapshot, p: Plan) -> str:
 COLD_TYRE = 55.0  # °C : en dessous, les pneus sont vraiment froids
 
 
+TYRE_TEMP_Q = r"temperature|\btemp\b|chaud|froid|degre|\bhot\b|\bcold\b|\bwarm"
+TYRE_WEAR_Q = r"usure|use\b|uses\b|gomme|reste.*(pneu|gomme)|wear|worn|rubber"
+
+
+def _four(vals: list, unit: str, en_unit: str) -> str:
+    """« avant gauche 78, avant droit 74, arrière gauche 72 et arrière droit 70 degrés »"""
+    names = L("avant gauche|avant droit|arrière gauche|arrière droit", "front left|front right|rear left|rear right").split("|")
+    parts = [f"{names[i]} {_f(v, 0)}" for i, v in enumerate(vals)]
+    return L(f"{', '.join(parts[:3])} et {parts[3]} {unit}", f"{', '.join(parts[:3])} and {parts[3]} {en_unit}")
+
+
+def tyre_temps(s: Snapshot) -> str | None:
+    temps = [x for x in (s.tyre_temp or []) if x and x > -50]
+    if len(temps) != 4:
+        return None
+    out = _four(temps, "degrés", "degrees")
+    out = out[0].upper() + out[1:] + "."
+    opt = getattr(s, "tyre_opt", None)
+    avg = sum(temps) / 4
+    if avg < COLD_TYRE:
+        out += L(" Encore froids.", " Still cold.")
+    elif opt and max(temps) > opt + 15:
+        out += L(f" Trop chaud, l'idéal est vers {_f(opt, 0)}.", f" Too hot, ideal is around {_f(opt, 0)}.")
+    return out
+
+
+def tyre_wear(s: Snapshot, p: Plan) -> str | None:
+    if getattr(s, "game", "lmu") == "acevo":
+        return L("Ce jeu ne me donne pas l'usure des pneus.", "This game doesn't give me tyre wear.")
+    wear = [w * 100 for w in s.tyre_wear]
+    if not any(wear):
+        return None
+    out = _four(wear, "%", "%")
+    out = L("Il reste ", "Rubber left: ") + out + "."
+    if p.tyre_laps_left is not None:
+        out += L(f" Encore environ {_f(p.tyre_laps_left, 0)} tours.", f" About {_f(p.tyre_laps_left, 0)} more laps.")
+    return out
+
+
 def tyres(s: Snapshot, p: Plan) -> str:
+    # 20/12 (un pilote) : « température des pneus » -> les 4 températures, « usure » -> les 4 usures
+    t = LAST_TEXT
+    ask_temp, ask_wear = bool(re.search(TYRE_TEMP_Q, t)), bool(re.search(TYRE_WEAR_Q, t))
+    flats = [i for i, f in enumerate(getattr(s, "flat", []) or []) if f]
+    if ask_temp != ask_wear:
+        ans = tyre_temps(s) if ask_temp else tyre_wear(s, p)
+        if ans:
+            if flats:
+                ans = L(f"Crevaison {_tyre_names(flats)} ! ", f"Puncture {_tyre_names(flats)}! ") + ans
+            return ans
     out = []
     flats = [i for i, f in enumerate(getattr(s, "flat", []) or []) if f]
     if flats:
         out.append(L(f"Crevaison {_tyre_names(flats)} ! Rentre au stand doucement.", f"Puncture {_tyre_names(flats)}! Bring it in slowly."))
     wear = [w * 100 for w in s.tyre_wear]  # LMU : 100 % = pneu neuf
-    if getattr(s, "game", "lmu") == "acevo":
+    if getattr(s, "game", "lmu") == "iracing":
+        out.append(L("iRacing ne donne l'état des pneus qu'au stand.", "iRacing only gives tyre condition in the pits."))
+    if getattr(s, "game", "lmu") == "acevo" or (getattr(s, "game", "lmu") == "ac1" and not getattr(s, "wear_ok", False)):
         wear = []  # AC EVO ne donne pas l'usure : ne pas dire « comme neufs »
         out.append(L("Ce jeu ne me donne pas l'usure des pneus.", "This game doesn't give me tyre wear."))
     if any(wear):
@@ -422,6 +515,59 @@ def _nm(car) -> str:
     return (f"P{place} {who}" if place else who) if who else ""
 
 
+def _best_gaps(s: Snapshot, front: bool, back: bool) -> str:
+    """Essais et qualif : l'écart au meilleur tour de la voiture devant / derrière au classement."""
+    mine = s.best_lap
+
+    def best_of(car):
+        if not car:
+            return None
+        r = next((x for x in s.rivals if x.get("cpos") == car.get("cpos")), None)
+        return (r or car).get("best")
+
+    parts = []
+    for side, car in (("ahead", s.ahead), ("behind", s.behind)):
+        if (side == "ahead" and back and not front) or (side == "behind" and front and not back):
+            continue
+        his = best_of(car)
+        if not car or not his:
+            continue
+        n = _nm(car) or (L("la voiture devant", "the car ahead") if side == "ahead" else L("la voiture derrière", "the car behind"))
+        if not mine:
+            parts.append(L(f"{n} a fait {_laptime(his)}", f"{n} did {_laptime(his)}"))
+            continue
+        d = his - mine
+        if abs(d) < 0.05:
+            parts.append(L(f"{n} a le même temps que toi", f"{n} has the same time as you"))
+        elif d < 0:
+            parts.append(L(f"{n} est {_sec(-d)} plus rapide", f"{n} is {_sec(-d)} quicker"))
+        else:
+            parts.append(L(f"{n} est {_sec(d)} plus lent", f"{n} is {_sec(d)} slower"))
+    if not parts:
+        return L(
+            "Hors course, chacun roule de son côté : je compare les meilleurs tours dès que j'en ai.",
+            "Outside the race everyone runs on their own: I'll compare best laps as soon as I have them.",
+        )
+    return L("Au meilleur tour : ", "On best lap: ") + ", ".join(parts) + "."
+
+
+_REPEAT_FILL = set(
+    "repete repeter repetes repetez redis redire redit re peux tu pourrais me le la les l ca ce que qu tu as dit encore "
+    "s il te plait stp svp vous oui ok please repeat say that again can you could the it what you said".split()
+)
+
+
+def _asks_repeat(text: str) -> bool:
+    """Une phrase de l'ingé qui demande de répéter (« Pas compris, répète ? ») : rien à répéter dedans."""
+    return bool(re.search(r"pas compris|pas sur d avoir compris|didn t get that|not sure i got that", _norm(text)))
+
+
+def _repeat_topic(t: str) -> bool:
+    """« répète la température des pneus » : il reste un vrai sujet une fois les mots de « répète » retirés."""
+    rest = [w for w in re.findall(r"[a-z]+", t or "") if w not in _REPEAT_FILL]
+    return len(rest) >= 1 and len(" ".join(rest)) >= 4
+
+
 def gaps(s: Snapshot, p: Plan) -> str:
     # écart dans ta catégorie d'abord (celui de LMU est souvent vide), sinon l'écart général
     ga = s.gap_class_ahead if s.gap_class_ahead is not None else s.gap_ahead
@@ -430,6 +576,10 @@ def gaps(s: Snapshot, p: Plan) -> str:
     front = bool(re.search(r"devant|ahead|in front|attaque|premier|leader|tete|rattrap", t))
     back = bool(re.search(r"derriere|behind|revient|catching|suit", t))
     leader = s.ahead is None and (s.class_position or s.position) == 1
+    if s.session in ("essais", "qualif", "warmup"):
+        # 30/12 (Kinou, essais en ligne) : « Chapman est à 1108,3 secondes devant » : hors course, chacun roule de son
+        # côté, l'écart sur la piste ne veut rien dire. On compare les meilleurs tours.
+        return _best_gaps(s, front, back)
     # « il revient / il remonte / je reprends du temps ? » : on répond avec l'évolution de l'écart
     if re.search(
         r"rattrap|remont|revien|rapproch|mont(e|ent|ant)? fort|fond(s)? sur|reprend|recoll|s eloign|echapp|lache|creuse|catching|closing|pulling",
@@ -499,7 +649,56 @@ def gaps(s: Snapshot, p: Plan) -> str:
     return L("Écart : ", "Gaps: ") + ", ".join(parts) + "."
 
 
+def _damage_report(s: Snapshot) -> str:
+    """Dégâts lus dans LMU (aéro, suspensions), en pourcentage. Vide si rien ou si le jeu ne répond pas.
+    12/12 : un pilote a demandé « mon triangle est cassé à combien de % ? » juste après « aéro endommagé à 10 % »,
+    et Apex répondait « la voiture va bien »."""
+    body = ""
+    try:  # 20/12 (pilote) : où la voiture est touchée et son état en %, pour tous les jeux
+        from overlays import damage_pct, damage_where, damage_zones
+
+        z = damage_zones(s)
+        if any(z):
+            body = L(
+                f"carrosserie touchée : {damage_where(z)}, voiture à {damage_pct(z)} %",
+                f"bodywork hit: {damage_where(z)}, car at {damage_pct(z)} %",
+            )
+    except Exception:
+        body = ""
+    if getattr(s, "game", "lmu") != "lmu":
+        return body
+    try:
+        import pitmenu
+
+        _st, j = pitmenu._req("GET", "/rest/garage/UIScreen/RepairAndRefuel")
+        w = (j or {}).get("wearables") or {}
+    except Exception:
+        return body
+    parts = [body] if body else []
+    aero = (w.get("body") or {}).get("aero")
+    if isinstance(aero, (int, float)) and aero >= 0.01:
+        parts.append(L(f"aéro abîmé à {min(aero, 1) * 100:.0f} %", f"aero damaged {min(aero, 1) * 100:.0f} %"))
+    from alerts import WHEEL_NAME
+
+    for i, v in enumerate((w.get("suspension") or [])[:4]):
+        if isinstance(v, (int, float)) and v >= 0.01:
+            parts.append(L(f"suspension {WHEEL_NAME(i)} à {min(v, 1) * 100:.0f} %", f"{WHEEL_NAME(i)} suspension {min(v, 1) * 100:.0f} %"))
+    return ", ".join(parts)
+
+
 def repairs(s: Snapshot, p: Plan) -> str:
+    rep = _damage_report(s)
+    if rep and not s.no_repair and not s.repair:
+        return L(
+            f"Dégâts : {rep}. Pas assez pour réparer, mais ça peut te coûter un peu de temps au tour. "
+            "Dis « on répare » si tu veux réparer au prochain arrêt.",
+            f"Damage: {rep}. Not enough to repair, but it may cost you a bit of lap time. Say \"repair it\" if you want a fix at the next stop.",
+        )
+    if rep and s.repair:
+        return L(
+            f"Dégâts : {rep}. Je prévois les réparations au prochain arrêt. Dis « pas de réparation » si tu n'en veux pas.",
+            f"Damage: {rep}. I'm planning repairs at the next stop. Say \"no repairs\" if you don't want them.",
+        )
     if s.no_repair:
         return L(
             "Tu m'as demandé de ne pas réparer : au prochain arrêt, on ne touche pas à la voiture.",
@@ -568,8 +767,9 @@ def _forecast_text(fc: list, now: float, total: float | None, label: str) -> str
     )
 
 
-def forecast_answer(t: str, s: Snapshot) -> str:
-    """« Il va pleuvoir ? », « la météo pour la course ? », « c'est pour les qualifs ou la course ? »."""
+def forecast_answer(t: str, s: Snapshot, live: bool = True) -> str:
+    """« Il va pleuvoir ? », « la météo pour la course ? », « c'est pour les qualifs ou la course ? ».
+    live=False (au garage) : pas les prévisions de la séance en cours, qui peuvent dater de la séance d'avant."""
     try:
         from alerts import Weather
     except Exception:
@@ -577,7 +777,7 @@ def forecast_answer(t: str, s: Snapshot) -> str:
     parts = []
     want_q = re.search(r"qualif|calif|kalif|qualy|qualifying", t)
     want_r = re.search(r"\bcourse\b|\brace\b", t)
-    cur = Weather.LAST.forecast if Weather.LAST else []
+    cur = Weather.LAST.forecast if (live and Weather.LAST) else []
     if cur and not (want_q or want_r):
         total = (s.elapsed + s.time_left) if s.time_left else None
         now = s.elapsed / total if total else 0.0
@@ -614,7 +814,28 @@ def weather(s: Snapshot, p: Plan) -> str:
     return out
 
 
+def weather_garage(s: Snapshot, p: Plan) -> str | None:
+    """Au garage (23/12, tuto : « quelle météo » répondait « monte dans la voiture ») : le jeu donne déjà la météo de
+    la séance et LMU les prévisions, avant même de rouler. None si le jeu ne donne encore rien (menus)."""
+    if not getattr(s, "connected", False) or not (s.air_temp or s.track_temp):
+        return None
+    out = L(
+        f"{p.weather or 'Sec'}. Air {_f(s.air_temp, 0)} degrés, piste {_f(s.track_temp, 0)}.",
+        f"{p.weather or 'Dry'}. Air {_f(s.air_temp, 0)} degrees, track {_f(s.track_temp, 0)}.",
+    )
+    if getattr(s, "game", "lmu") == "lmu":
+        fc = forecast_answer(LAST_TEXT, s, live=False)  # au garage, toujours les prévisions (c'est le moment de choisir)
+        if fc:
+            out += " " + fc
+    return out
+
+
 def laptimes(s: Snapshot, p: Plan) -> str:
+    if not s.best_lap or not s.last_lap:
+        if s.last_lap or s.best_lap:  # 27/12 : « meilleur en pas encore de temps »
+            t = s.last_lap or s.best_lap
+            return L(f"Dernier tour en {_laptime(t)}.", f"Last lap {_laptime(t)}.")
+        return L("Pas encore de tour chronométré.", "No timed lap yet.")
     return L(
         f"Dernier tour en {_laptime(s.last_lap)}, meilleur en {_laptime(s.best_lap)}.",
         f"Last lap {_laptime(s.last_lap)}, best {_laptime(s.best_lap)}.",
@@ -677,6 +898,44 @@ def repair_time(s: Snapshot, p: Plan) -> str:
     return msg
 
 
+def stop_cost(s: Snapshot, p: Plan) -> str:
+    """« Combien de temps va me coûter l'arrêt ? » (27/12, joueur : Apex répondait le tour d'arrêt).
+    Le temps perdu, appris sur les arrêts vus ici, et le temps à l'arrêt estimé par LMU avec le menu actuel."""
+    lost = None
+    try:
+        import tactics
+
+        me = next((c for c in s.cars if c.get("me")), None)
+        lost = tactics.PITS.estimate(s, (me or {}).get("cls"))
+    except Exception:
+        lost = None
+    stop = 0.0
+    if getattr(s, "game", "lmu") == "lmu":
+        try:
+            import pitmenu
+
+            _st, j = pitmenu._req("GET", "/rest/garage/UIScreen/RepairAndRefuel")
+            stop = float((j.get("pitStopLength") or {}).get("timeInSeconds") or 0)
+        except Exception:
+            stop = 0.0
+    if lost and stop > 0:
+        return L(
+            f"Un arrêt te coûte environ {round(lost)} secondes en tout, dont {round(stop)} à l'arrêt avec le menu actuel.",
+            f"A stop costs you about {round(lost)} seconds in total, {round(stop)} of them stationary with the current menu.",
+        )
+    if lost:
+        return L(f"Un arrêt te coûte environ {round(lost)} secondes en tout.", f"A stop costs you about {round(lost)} seconds in total.")
+    if stop > 0:
+        return L(
+            f"Le jeu estime l'arrêt à {round(stop)} secondes avec le menu actuel, plus le passage dans la voie des stands.",
+            f"The game estimates the stop at {round(stop)} seconds with the current menu, plus the pit lane.",
+        )
+    return L(
+        "Je ne connais pas encore le temps perdu au stand ici : je l'apprends sur les premiers arrêts.",
+        "I don't know the pit loss here yet: I learn it from the first stops.",
+    )
+
+
 TOPICS = [
     # (mots-clés, fonction)
     (r"essence|des sens|d sens|carbu|fuel|conso|litre|reservoir|jus|gasoil|\bgas\b|petrol|consumption|\btank", fuel),
@@ -687,7 +946,7 @@ TOPICS = [
         tyres,
     ),
     (
-        r"ecart|devant|derriere|\bgap|attaque|rattrap|revient|remont|rapproch|monte fort|montant fort|ahead|behind|in front|catching|closing",
+        r"ecart|devant|derriere|\bgap|\b(mes |les )?(concurrents|adversaires|rivaux)\b|attaque|rattrap|revient|remont|rapproch|monte fort|montant fort|ahead|behind|in front|catching|closing",
         gaps,
     ),
     (
@@ -699,12 +958,15 @@ TOPICS = [
         position,
     ),
     (
-        r"meteo|pluie|pleut|pleuvoir|mouill|humid|sec\b|temperature (de la piste|piste|de l air|exterieur)|nuage|quel temps|temps qu il fait|temps il fait|sous la pluie|a la pluie|qualif|calif|weather|\brain|\bwet\b|\bdry\b|cloud",
+        r"meteo|pluie|pleut|pleuvoir|mouill|humid|sec\b|temperature (de (la )?pistes?|pistes?|de l air|exterieur)|\btemp(erature)? (de (la )?)?pistes?\b|nuage|quel temps|temps qu il fait|temps il fait|sous la pluie|a la pluie|qualif|calif|weather|\brain|\bwet\b|\bdry\b|cloud",
         weather,
     ),
-    (r"chrono|dernier tour|meilleur tour|temps au tour|mon tour|rythme|tourne en|je tourne|lap time|last lap|best lap|\bpace\b", laptimes),
     (
-        r"combien de tour|tours restant|reste.*tour|temps restant|reste.*minute|reste combien de temps|combien de temps.*reste|\bfin\b|arrivee|damier|how many laps|laps (left|to go|remaining)|time (left|remaining)|finish",
+        r"chrono|dernier tour|meilleur tour|temps au tour|mon tour|rythme|regularite|regulier|constance|tourne en|je tourne|lap time|last lap|best lap|\bpace\b",
+        laptimes,
+    ),
+    (
+        r"combien de tour|combien de toi\b|tours restant|reste.*tour|temps restant|reste.*minute|reste combien de temps|combien de temps.*reste|combien de temps (de|d) (la )?course|temps de course|duree de (la )?course|\bfin\b|arrivee|damier|how many laps|laps (left|to go|remaining)|time (left|remaining)|finish",
         laps,
     ),
     (
@@ -716,6 +978,7 @@ TOPICS = [
 
 LAPTIMES = None  # branché par app.py
 BEHAVIOR = None
+SETUP_AFTER = None  # branché par app.py : conseil setup de la séance terminée (au garage, après tes tours)
 REFLAP = None
 PIT_ACTION = None  # fonction appelée pour régler le menu des stands
 REPAIR_SET = None  # fonction(True/False) : réparer ou pas au prochain arrêt ; renvoie True si le menu est re-réglé
@@ -737,8 +1000,61 @@ def pit_command(s: Snapshot, p: Plan) -> str:
 
 QUESTION_TEXT = ""
 # le pilote décrit ce qu'il ressent : on le croit, même si les mesures ne le montrent pas (encore)
-FEEL_OVER = r"glisse.{0,20}arriere|arriere.{0,15}(glisse|decroche|part|chasse|instable|lache)|chass|decroch|instable|nerveuse|survir|sur virage|tete a queue|loose|oversteer|snap|rear (is )?(sliding|stepping|unstable)"
-FEEL_UNDER = r"sous vir|sousvir|tourne pas|pousse|elargi|understeer|won t turn|doesn t turn|plows"
+FEEL_OVER = r"perd\w* (l |de l )?arriere|glisse.{0,20}arriere|arriere.{0,15}(glisse|decroche|part|chasse|instable|lache)|chass|decroch|instable|nerveuse|survir|sur virage|tete a queue|loose|oversteer|snap|rear (is )?(sliding|stepping|unstable)"
+FEEL_UNDER = r"perd\w* (l |de l )?avant|sous vir|sousvir|tourne pas|pousse|elargi|train avant|l avant (glisse|part|decroche|ne tient)|understeer|won t turn|doesn t turn|plows"
+
+FEEL_ASK = r"\b(tu vois|vois tu|est ce que tu|tu as vu|as tu vu|tu remarques|tu constates|tu detectes|d apres toi|selon toi|do you see|can you see|have you seen)\b"
+
+
+SETUP_ASK = (
+    r"(chang|conseil|modifi|amelior|touch|ajust|propos|regler|faire|ferais).{0,30}\b(setup|reglages?|satope)\b"
+    r"|\b(setup|reglages?|satope)\b.{0,30}(chang|conseil|modifi|amelior|touch|ajust|propos)"
+    r"|setup advice|(change|improve|adjust).{0,20}setup"
+)
+
+
+SETUP_CREATE = None  # branché par app.py : comme le bouton Créer de l'atelier setup (conseils proposés), renvoie la phrase
+# 28/12 (un joueur : « enregistre mon setup », Apex donnait ses conseils et semblait l'avoir fait). « garde ce setup »
+# n'en fait pas partie : c'est « on garde ce réglage » (pas de changement)
+SETUP_SAVE = (
+    r"\b(enregistr|sauvegard|sauve|cree|creer|fabrique|applique|ecri)\w*\b( moi| me| nous)?( le| la| les| mon| ma| mes| ce| ces| un| une| ton| les nouveaux| le nouveau)?"
+    r"( nouveaux?| nouvelles?)? (setup|reglages?|satope|set up)\b"
+    r"|\b(save|create|apply|write|make)( me)?( the| my| a| this| that| new)* (setup|set up)\b"
+)
+
+
+def setup_save(s) -> str:
+    """« Enregistre le setup » : au garage, l'atelier écrit son fichier APEX avec les conseils proposés."""
+    if getattr(s, "game", "lmu") != "lmu":
+        return L(
+            "L'atelier setup ne marche que sur Le Mans Ultimate pour l'instant.",
+            "The setup workshop only works on Le Mans Ultimate for now.",
+        )
+    if getattr(s, "on_track", False) and not (getattr(s, "in_pits", False) and getattr(s, "speed", 0) < 1):
+        return L(
+            "Je le fais au garage : redemande-le-moi une fois rentré, je n'écris pas de setup pendant que tu roules.",
+            "I'll do it in the garage: ask me again once you're in, I don't write a setup while you're driving.",
+        )
+    r = SETUP_CREATE() if SETUP_CREATE else None
+    return r or L("Je n'ai rien à changer au setup pour l'instant.", "Nothing to change in the setup for now.")
+
+
+def setup_after() -> str | None:
+    """Au garage : ce que je changerais au setup d'après la séance qui vient de finir (None : pas de tours analysés)."""
+    if SETUP_AFTER:
+        r = SETUP_AFTER()
+        if r:
+            return r
+    b = BEHAVIOR
+    laps = getattr(b, "laps_seen", 0) if b else 0
+    if not laps:
+        return None
+    if laps < 3:
+        return L(
+            "Je n'ai pas encore assez de tours pour te conseiller un réglage : fais-en au moins trois, puis redemande-moi.",
+            "I don't have enough laps yet to suggest a setup change: do at least three, then ask me again.",
+        )
+    return b.summary()
 
 
 def behavior(s: Snapshot, p: Plan) -> str:
@@ -746,8 +1062,13 @@ def behavior(s: Snapshot, p: Plan) -> str:
         return L("Analyse du comportement indisponible.", "Handling analysis unavailable.")
     t = QUESTION_TEXT or ""
     kind = "survirage" if re.search(FEEL_OVER, t) else "sous-virage" if re.search(FEEL_UNDER, t) else None
+    # 15/12 : « est-ce que tu vois du sous-virage ou du survirage ? » est une question, pas un ressenti du pilote
+    if kind and (re.search(FEEL_OVER, t) and re.search(FEEL_UNDER, t) or re.search(FEEL_ASK, t)):
+        kind = None
     if kind:
-        return BEHAVIOR.driver_report(kind)
+        import behavior as _b
+
+        return BEHAVIOR.driver_report(kind, _b.feel_phase(t))
     return BEHAVIOR.summary()
 
 
@@ -760,6 +1081,8 @@ def coaching(s: Snapshot, p: Plan) -> str:
     parts = []
     if REFLAP and REFLAP.ref and REFLAP.last_cmp:
         parts.append(REFLAP.report())
+    if REFLAP:
+        parts.append(REFLAP.session_text())  # sur toute la séance : le virage qui coûte le plus
     if BEHAVIOR:
         parts.append(BEHAVIOR.summary())
     return " ".join(x for x in parts if x) or L(
@@ -774,7 +1097,7 @@ def reference(s: Snapshot, p: Plan) -> str:
 
 def sectors(s: Snapshot, p: Plan) -> str:
     if REFLAP and REFLAP.ref and REFLAP.last_cmp:  # « où je perds du temps » : d'abord face à ton meilleur tour
-        return REFLAP.report()
+        return " ".join(x for x in (REFLAP.report(), REFLAP.session_text()) if x)
     if not LAPTIMES or not LAPTIMES.last:
         return L("Il me faut un tour complet et valide pour comparer les secteurs.", "I need a full valid lap to compare sectors.")
     t = LAPTIMES.summary()
@@ -811,7 +1134,16 @@ def penalty(s: Snapshot, p: Plan) -> str:
     )
 
 
+def car_fine(s: Snapshot, p: Plan) -> str:
+    """« La voiture est stable » (22/12, réponse à « un souci avec la voiture ? ») : on garde le réglage."""
+    return L("Parfait, alors on garde ce réglage. Dis-moi si ça change.", "Great, then we keep this setup. Tell me if it changes.")
+
+
 TOPICS[:0] = [
+    (
+        r"^(la |ma |notre )?(voiture|caisse|bagnole|elle) (est|reste|va) (bien |tres |super |plutot |assez )?(stable|bien|equilibree|saine|parfaite?|nickel)\b|^(pas de|aucun) (souci|probleme)|^tout va bien|^(the )?car (is|feels) (stable|good|fine|great|balanced)|^no (problem|issue)s?\b",
+        car_fine,
+    ),
     (
         r"(manque|manquer|manquera|manquerait|faut il|faudra|faudrait|besoin|il me faut).{0,40}(finir|jusqu a la fin|aller au bout|l arrivee|la fin de la course)",
         to_finish,
@@ -822,7 +1154,7 @@ TOPICS[:0] = [
         pit_command,
     ),
     (
-        r"comporte|sous vir|sousvir|survir|equilibr|reglage|setup|conseil|satope|sur virage|plus vite|ameliorer|progresser|glisse|bloqu|patin|tient pas|braqu|tourne pas|ralenti|pousse|lourde|decroche|chasse|instable|nerveuse|freinage|\bje freine\b|freine (trop|tot|tard)|balance|understeer|oversteer|handling|advice|sliding|locking|wheelspin|loose|snap|braking|won t turn",
+        r"perd\w* (l |de l )?(avant|arriere)|comporte|sous vir|sousvir|survir|equilibr|reglage|setup|conseil|satope|sur virage|plus vite|ameliorer|progresser|glisse|bloqu|patin|tient pas|braqu|tourne pas|ralenti|pousse|lourde|decroche|chasse|instable|nerveuse|freinage|\bje freine\b|freine (trop|tot|tard)|balance|understeer|oversteer|handling|advice|sliding|locking|wheelspin|loose|snap|braking|won t turn",
         behavior,
     ),
     (r"record|meilleur temps (ici|du circuit)|tour ideal|personal best|ideal lap", record),
@@ -968,12 +1300,40 @@ def _who_line(car, gap, ahead: bool) -> str:
     return txt + "."
 
 
+def _irating_txt(car) -> str:
+    """iRacing (28/12, joueur iRacing, comme CrewChief) : l'iRating du pilote devant ou derrière."""
+    ir = (car or {}).get("irating") or 0
+    return L(f" Il a {ir} d'iRating.", f" iRating {ir}.") if ir > 0 else ""
+
+
 def who_ahead(s: Snapshot, p: Plan) -> str:
-    return _who_line(s.ahead, s.gap_class_ahead, True)
+    from pilotes import PILOTES
+
+    return _who_line(s.ahead, s.gap_class_ahead, True) + _irating_txt(s.ahead) + PILOTES.suffixe(s.ahead)  # « tu l'as noté dangereux »
 
 
 def who_behind(s: Snapshot, p: Plan) -> str:
-    return _who_line(s.behind, s.gap_class_behind, False)
+    from pilotes import PILOTES
+
+    return _who_line(s.behind, s.gap_class_behind, False) + _irating_txt(s.behind) + PILOTES.suffixe(s.behind)
+
+
+def iratings(s: Snapshot, p: Plan) -> str:
+    """« Quel iRating ? » : le tien, et ceux de devant et derrière (iRacing seulement)."""
+    if getattr(s, "game", "") != "iracing":
+        return L("L'iRating n'existe que sur iRacing.", "iRating only exists on iRacing.")
+    parts = []
+    mine = getattr(s, "irating", 0) or 0
+    if mine:
+        parts.append(L(f"Tu as {mine} d'iRating.", f"Your iRating is {mine}."))
+    for car, ahead in ((s.ahead, True), (s.behind, False)):
+        ir = (car or {}).get("irating") or 0
+        name = _last_name(car) if car else ""
+        if ir and name:
+            parts.append(
+                L(f"Devant, {name} : {ir}.", f"Ahead, {name}: {ir}.") if ahead else L(f"Derrière, {name} : {ir}.", f"Behind, {name}: {ir}.")
+            )
+    return " ".join(parts) or L("Je n'ai pas l'iRating des pilotes pour l'instant.", "I don't have the drivers' iRating yet.")
 
 
 def stops_count(s: Snapshot, p: Plan) -> str:
@@ -981,6 +1341,250 @@ def stops_count(s: Snapshot, p: Plan) -> str:
     if not n:
         return L("Tu n'as pas encore fait d'arrêt.", "You haven't pitted yet.")
     return L(f"Tu as fait {n} arrêt{'s' if n > 1 else ''}.", f"You've made {n} stop{'s' if n > 1 else ''}.")
+
+
+def _rival_lines(front: bool, short: str, d: int, n: int) -> str:
+    """Ses arrêts par rapport aux tiens (une phrase par cas : rien de français glissé dans une autre langue)."""
+    if front:
+        if n == 0:
+            return L(f"Devant, {short} ne s'est pas encore arrêté.", f"Ahead, {short} hasn't pitted yet.")
+        if d == 0:
+            return L(f"Devant, {short} s'est arrêté autant de fois que toi.", f"Ahead, {short} has pitted as many times as you.")
+        if d == 1:
+            return L(f"Devant, {short} s'est arrêté une fois de plus que toi.", f"Ahead, {short} has pitted once more than you.")
+        if d > 1:
+            return L(f"Devant, {short} s'est arrêté {d} fois de plus que toi.", f"Ahead, {short} has pitted {d} more times than you.")
+        if d == -1:
+            return L(f"Devant, {short} s'est arrêté une fois de moins que toi.", f"Ahead, {short} has pitted once less than you.")
+        k = -d
+        return L(f"Devant, {short} s'est arrêté {k} fois de moins que toi.", f"Ahead, {short} has pitted {k} fewer times than you.")
+    if n == 0:
+        return L(f"Derrière, {short} ne s'est pas encore arrêté.", f"Behind, {short} hasn't pitted yet.")
+    if d == 0:
+        return L(f"Derrière, {short} s'est arrêté autant de fois que toi.", f"Behind, {short} has pitted as many times as you.")
+    if d == 1:
+        return L(f"Derrière, {short} s'est arrêté une fois de plus que toi.", f"Behind, {short} has pitted once more than you.")
+    if d > 1:
+        return L(f"Derrière, {short} s'est arrêté {d} fois de plus que toi.", f"Behind, {short} has pitted {d} more times than you.")
+    if d == -1:
+        return L(f"Derrière, {short} s'est arrêté une fois de moins que toi.", f"Behind, {short} has pitted once less than you.")
+    k = -d
+    return L(f"Derrière, {short} s'est arrêté {k} fois de moins que toi.", f"Behind, {short} has pitted {k} fewer times than you.")
+
+
+def rival_stops(s: Snapshot, p: Plan) -> str:
+    """« Quand s'arrête la voiture devant ? », « les rivaux se sont arrêtés ? », « j'avance mon arrêt ? » (idée de Frank) :
+    les arrêts des voitures juste devant et juste derrière dans ta catégorie (ou de la position demandée), quand elles
+    devraient rentrer, et ce que ça change pour ton arrêt. Seulement quand on le demande : rien de plus à la radio."""
+    from tactics import STOPS
+
+    if s.session != "course":
+        return L("Je suis la stratégie des rivaux seulement en course.", "I only follow the rivals' strategy in the race.")
+    if not any(c.get("stops") is not None for c in s.cars or [] if not c.get("me")):
+        return L("Dans ce jeu, je ne vois pas les arrêts des autres voitures.", "In this game I can't see the other cars' pit stops.")
+    me = s.pit_stops or 0
+    mine = p.laps_until_box if p.ready and p.stops_needed else None
+    others = [c for c in s.cars if not c.get("me")]
+
+    def find(rel=None, name=None, cid=None):
+        """La voiture dans la liste du jeu : par son id, sinon devant / derrière dans ta catégorie, sinon par le nom."""
+        for ok in (
+            lambda c: cid is not None and c.get("id") == cid,
+            lambda c: rel is not None and c.get("rel") == rel,
+            lambda c: name and c.get("name") == name,
+        ):
+            c = next((c for c in others if ok(c)), None)
+            if c:
+                return c
+        return None
+
+    targets = []
+    want = _wanted_place(QUESTION_TEXT)
+    if want is not None:
+        car = next((r for r in s.rivals if r.get("place") == want), None) or next((r for r in s.rivals if r.get("cpos") == want), None)
+        if car:
+            front = (car.get("gap") or 0) > 0
+            near = car.get("name") in ((s.ahead or {}).get("name"), (s.behind or {}).get("name"))
+            gap = (s.gap_class_ahead if front else s.gap_class_behind) if near else None
+            targets.append((front, find(cid=car.get("id"), name=car.get("name")), gap))
+    if not targets:
+        front_t = (True, find(rel="ahead", name=(s.ahead or {}).get("name")) if s.ahead else None, s.gap_class_ahead)
+        back_t = (False, find(rel="behind", name=(s.behind or {}).get("name")) if s.behind else None, s.gap_class_behind)
+        q = QUESTION_TEXT
+        only_front = re.search(r"devant|ahead|in front", q) and not re.search(r"derriere|behind", q)
+        only_back = re.search(r"derriere|behind", q) and not re.search(r"devant|ahead|in front", q)
+        targets = [front_t] if only_front else [back_t] if only_back else [front_t, back_t]
+    out, advice, known = [], None, False
+    for front, c, gap in targets:
+        if not c or not c.get("name") or c.get("stops") is None:
+            continue
+        n = int(c.get("stops") or 0)
+        out.append(_rival_lines(front, _last_name(c), n - me, n))
+        if c.get("pits"):
+            out.append(L("Il est aux stands en ce moment.", "He's in the pits right now."))
+            continue
+        nxt = STOPS.next_in(STOPS.car_key(c), c.get("laps") or 0)
+        if nxt is None:
+            continue
+        known = True
+        if p.laps_to_finish is not None and nxt > p.laps_to_finish + 1:
+            out.append(L("Il ne devrait plus s'arrêter.", "He shouldn't stop again."))
+            continue
+        if nxt <= 0:
+            out.append(L("Il devrait rentrer d'un moment à l'autre.", "He should pit any moment now."))
+        elif nxt == 1:
+            out.append(L("Il devrait rentrer au prochain tour.", "He should pit next lap."))
+        else:
+            out.append(L(f"Il devrait rentrer dans {nxt} tours.", f"He should pit in {nxt} laps."))
+        # ce que ça change pour ton arrêt : seulement si on sait quand vous vous arrêtez tous les deux, et qu'il est proche
+        if advice is None and mine is not None and mine <= 6:
+            if front and gap is not None and gap < 3 and nxt > mine:
+                advice = L(
+                    "Rentre comme prévu : avec des pneus neufs, tu peux le passer à l'undercut.",
+                    "Pit as planned: on new tyres you can undercut him.",
+                )
+            elif front and nxt < mine:
+                advice = L(
+                    "Il rentre avant toi : reste dehors et pousse pendant qu'il ressort avec des pneus froids.",
+                    "He pits before you: stay out and push while he's on cold tyres.",
+                )
+            elif not front and gap is not None and gap < 3 and nxt < mine:
+                advice = L(
+                    "Attention à l'undercut : avance ton arrêt d'un tour pour le couvrir.",
+                    "Watch the undercut: bring your stop forward a lap to cover it.",
+                )
+    if not out:
+        return L("Je n'ai pas encore assez d'infos sur les arrêts des autres.", "I don't have enough on the others' stops yet.")
+    if p.ready and p.stops_needed == 0:
+        advice = advice or L("Toi, tu vas au bout sans t'arrêter.", "You go to the end without stopping.")
+    elif advice is None and known and mine is not None:
+        advice = L("Ton arrêt prévu tient.", "Your planned stop holds.")
+    return " ".join(out + ([advice] if advice else []))
+
+
+TOPICS[:0] = [
+    (
+        r"(quand|a quel tour|dans combien de tours)\b(?!.*\b(je|j|on|me|moi|mon|ma|nous|nos)\b).{0,60}(arret|rentr|box|stand)"
+        r"|\b(rivaux|adversaires|concurrents)\b.{0,40}(arret|rentr|stand|box|strateg)|strateg\w* (des |de mes )?(rivaux|adversaires|concurrents|autres)"
+        r"|(les autres|ceux devant|ceux derriere).{0,30}(arrete|rentre|stand|box)|\b(avancer?|reculer?|retarder?|decaler?)\b.{0,15}\b(mon |l |cet )?(arret|stand|box)\b"
+        r"|\bundercut\b|\bovercut\b|when (will|does|is) (he|she|the car (ahead|in front|behind)|p ?\d+|my rivals?).{0,20}(pit|stop|box)"
+        r"|\brivals?\b.{0,20}(pit|stop|strateg)|(bring|move) (my )?(stop|pit) (forward|earlier|later)|should i (pit|box|stop) (earlier|later)",
+        rival_stops,
+    ),
+]
+
+
+REJOIN_RX = (
+    r"\b(ou|derriere qui|devant qui|en quelle position|a quelle place|quelle place|quelle position)\b.{0,30}\bressor\w*"
+    r"|\bressor\w*\b.{0,25}\b(ou|derriere|devant|quelle (place|position)|trafic|air libre)\b"
+    r"|\bsi (je|j|on) (rentre|rentrais|m arrete|m arretais|s arrete|box\w*)\b.{0,40}\b(ou|place|places|position|derriere|devant|trafic)\b"
+    r"|position (a|en) la sortie des stands|apres (mon|l|un) arret.{0,20}\b(place|position|ou je)\b"
+    r"|where (will|would|do|did|am) i (rejoin|come out|exit|be)|\brejoin\w*|position after (my|the|a) (stop|pit)"
+    r"|if i (pit|box|stop) (now|this lap).{0,30}(where|position|traffic|behind|ahead)"
+)
+HYPOTHETICAL_RX = r"\bsi (je|j|on)\b|\bif i\b|\bwhat if\b"
+CLIP_RX = (
+    r"\b(garde|gardes|enregistre|sauve|sauvegarde|clippe|clip)\b( moi)? (ce moment|ca|le moment|ce passage|ce clip|cette sequence|ca en clip)\b"
+    r"|^(un )?clip( ca| ce moment)?$|\bfais (un|le) clip\b|\b(save|clip|keep|mark) (that|this|the moment|this moment)\b"
+)
+
+
+def clip_now(s: Snapshot, p: Plan) -> str:
+    """« Garde ce moment » : noté dans le journal des événements ; avec les clips OBS, OBS garde les dernières secondes."""
+    import evenements
+    import obsclips
+
+    evenements.noter("moment", pos=getattr(s, "class_position", None) or None)
+    if obsclips.CLIPS.on:
+        return L("C'est gardé.", "Saved.")
+    return L(
+        "C'est noté dans le journal. Pour garder la vidéo, active les clips OBS dans les réglages.",
+        "Noted in the log. To keep the video, turn on OBS clips in the settings.",
+    )
+
+
+def _wrap(x: float) -> float:
+    """Écart sur la piste, en fraction de tour, ramené entre -0,5 et 0,5 (devant / derrière, peu importe les tours)."""
+    return (x + 0.5) % 1.0 - 0.5
+
+
+def rejoin(s: Snapshot, p: Plan) -> str:
+    """« Où je ressors si je rentre maintenant ? » (Simulator Controller, PITWALL ONE) : avec le temps perdu au stand
+    (tactics.PITS, appris sur les arrêts vus), ta place à la sortie, qui sera devant et derrière, et s'il y a du trafic.
+    Seulement quand on le demande."""
+    from alerts import _driver
+    from tactics import PITS
+
+    if s.session != "course":
+        return L("Je calcule où tu ressors seulement en course.", "I only work out where you'd rejoin in the race.")
+    if s.in_pits:
+        return L("Tu es déjà aux stands.", "You're already in the pits.")
+    me = next((c for c in s.cars or [] if c.get("me")), None)
+    if me is None or me.get("laps") is None:
+        return L(
+            "Dans ce jeu, je ne vois pas assez bien les autres voitures pour savoir où tu ressors.",
+            "In this game I can't see the other cars well enough to tell where you'd rejoin.",
+        )
+    loss = PITS.estimate(s, me.get("cls"))
+    if loss is None and not any(c.get("last") for c in s.cars):
+        return L(  # ACC, iRacing : pas de temps au tour des autres voitures, donc pas de temps perdu au stand à apprendre
+            "Dans ce jeu, je ne vois pas assez bien les autres voitures pour savoir où tu ressors.",
+            "In this game I can't see the other cars well enough to tell where you'd rejoin.",
+        )
+    if loss is None:
+        return L(
+            "Je ne sais pas encore combien de temps on perd au stand ici. Je le saurai au premier arrêt, le tien ou celui d'un autre.",
+            "I don't know yet how much time a stop costs here. I'll know after the first stop, yours or someone else's.",
+        )
+    lap = p.avg_lap or s.last_lap or s.best_lap
+    if not lap:
+        return L("Donne-moi un tour complet, je n'ai pas encore ton rythme.", "Give me a full lap, I don't have your pace yet.")
+    mine = float(me["laps"])
+    after = mine - loss / lap  # ta place sur la piste, une fois l'arrêt payé
+    others = [c for c in s.cars if not c.get("me") and c.get("laps") is not None and not c.get("dnf")]
+    same = [c for c in others if c.get("cls") == me.get("cls")]
+    passed = [c for c in same if after < float(c["laps"]) < mine]
+    out = [
+        L(
+            f"Si tu rentres maintenant, l'arrêt te coûte environ {round(loss)} secondes.",
+            f"If you pit now, the stop costs you about {round(loss)} seconds.",
+        )
+    ]
+    if s.class_position:
+        out.append(L(f"Tu ressors P{s.class_position + len(passed)}.", f"You rejoin P{s.class_position + len(passed)}."))
+    ahead = min((c for c in same if float(c["laps"]) > after), key=lambda c: float(c["laps"]), default=None)
+    behind = max((c for c in same if float(c["laps"]) <= after), key=lambda c: float(c["laps"]), default=None)
+    if ahead and (float(ahead["laps"]) - after) * lap < 60:
+        g = (float(ahead["laps"]) - after) * lap
+        out.append(
+            L(
+                f"Devant toi à la sortie : {_driver(ahead.get('name'))}, à {_sec(g)}.",
+                f"Ahead when you rejoin: {_driver(ahead.get('name'))}, {_sec(g)} up the road.",
+            )
+        )
+    if behind and (after - float(behind["laps"])) * lap < 60:
+        g = (after - float(behind["laps"])) * lap
+        out.append(
+            L(f"Derrière toi : {_driver(behind.get('name'))}, à {_sec(g)}.", f"Behind you: {_driver(behind.get('name'))}, {_sec(g)} back.")
+        )
+    near = [c for c in others if not c.get("pits") and abs(_wrap(float(c["laps"]) - after)) * lap < 2.0]
+    if not near:
+        out.append(L("Tu ressors en air libre.", "You rejoin in clean air."))
+    elif len(near) == 1:
+        out.append(
+            L("Tu ressors dans le trafic, avec une voiture à moins de 2 secondes.", "You rejoin in traffic, with one car within 2 seconds.")
+        )
+    else:
+        out.append(
+            L(
+                f"Tu ressors dans le trafic, avec {len(near)} voitures à moins de 2 secondes.",
+                f"You rejoin in traffic, with {len(near)} cars within 2 seconds.",
+            )
+        )
+    return " ".join(out)
+
+
+TOPICS[:0] = [(REJOIN_RX, rejoin)]
 
 
 def flags(s: Snapshot, p: Plan) -> str:
@@ -1075,6 +1679,11 @@ TOPICS[:0] = [
         vmax,
     ),
     (
+        r"(combien de temps|combien|temps|secondes).{0,30}(coute|couter|perd|perdre|prend|prendre).{0,15}(l |un |cet |mon |le )?(arret|stand|pit)|"
+        r"(arret|stand|pit).{0,20}(coute|couter) combien|temps perdu (au|aux|par l) ?(stand|arret)|how much (time )?(does )?(a |the )?(pit )?stop cost|pit loss",
+        stop_cost,
+    ),
+    (
         r"(combien de temps|temps|long|secondes|duree).{0,25}(repar(?!ti)|reparation)|(repar(?!ti)|reparation).{0,30}(combien|temps|long|secondes|duree)|how long.{0,20}repair|repair time",
         repair_time,
     ),
@@ -1099,6 +1708,7 @@ TOPICS[:0] = [
         r"\bleader\b|qui (mene|est premier|est en tete|gagne)|en tete de|premier de (la |ma )?(categorie|classe)|ecart (avec|sur|au) (le )?(premier|leader)|(du|au|sur le|avec le) (premier|p1)\b|who s leading|class leader",
         leader,
     ),
+    (r"\bi ?rating|\baille rating|\bai rating", iratings),
     (r"(c est )?qui (est |c est )?devant|who s (ahead|in front)|who is (ahead|in front)", who_ahead),
     (r"(c est )?qui (est |c est )?derriere|who s behind|who is behind", who_behind),
     (r"combien d arrets|nombre d arrets|(arrets|arret) (j ai|deja) fait|how many (stops|pit stops)", stops_count),
@@ -1120,7 +1730,8 @@ COMMANDS = [
         "quiet",
     ),
     (
-        r"reparle|repale|reparler|parle a nouveau|tu peux parler|fin du silence|toutes les infos|remets? (la radio|les annonces)|talk again|you can talk|all info|unmute|resume radio",
+        # 23/12 : « reparle » compris « Répare-le » par la reconnaissance (et l'ingé réglait une réparation au stand !)
+        r"reparle|repale|reparler|^\s*repare?s? les?\s*$|parle a nouveau|tu peux parler|fin du silence|toutes les infos|remets? (la radio|les annonces)|talk again|you can talk|all info|unmute|resume radio",
         "talk",
     ),
     (
@@ -1147,8 +1758,11 @@ def command(text: str) -> str | None:
             return L("C'est noté, je te redonne toutes les infos.", "Copy, back to full info.")
         if cmd == "repeat" and re.search(r"\b(quel|quelle|quand|combien|a quel|dans combien|pourquoi)\b", t) and len(t.split()) > 4:
             continue  # « tu peux me répéter à quel tour je m'arrête ? » : c'est la question qui compte
+        if cmd == "repeat" and _repeat_topic(t):
+            continue  # 30/12 (Kinou) : « répète la température des pneus » : il redemande les pneus, pas la dernière phrase
         if cmd == "repeat" and ENG is not None:
-            last = next((m["text"] for m in ENG.radio if not m.get("me")), None)
+            # 30/12 (Kinou) : « répète » juste après « Pas compris, répète ? » répétait… « Pas compris » : on le saute
+            last = next((m["text"] for m in ENG.radio if not m.get("me") and not _asks_repeat(m.get("text", ""))), None)
             return L(f"Je répète : {last}", f"I repeat: {last}") if last else L("Je n'ai encore rien dit.", "I haven't said anything yet.")
     return None
 
@@ -1180,22 +1794,42 @@ def _here(s: Snapshot) -> str:
 def _hello(s: Snapshot) -> str:
     import voice
 
-    return L(f"Salut ! Je suis là, {'prête' if voice.engineer_female() else 'prêt'} quand tu veux.", "Hi! I'm here, ready when you are.")
+    return persona(
+        "a_hello",
+        [],
+        chaleureux=[
+            ("Salut ! Ça fait plaisir de t'entendre, on roule quand tu veux.", "Hi! Great to hear you, we roll whenever you're ready.")
+        ],
+        taquin=[("Salut ! Tu m'as manqué. Enfin, presque.", "Hi! I missed you. Well, almost.")],
+    ) or L(f"Salut ! Je suis là, {'prête' if voice.engineer_female() else 'prêt'} quand tu veux.", "Hi! I'm here, ready when you are.")
 
 
 def _thanks(s: Snapshot) -> str:
-    return pick(
+    return persona(
         "a_thanks",
         [
             ("Avec plaisir.", "You're welcome."),
             ("De rien, c'est mon boulot.", "No problem, that's my job."),
             ("Pas de quoi, on fait équipe.", "Anytime, we're a team."),
         ],
+        chaleureux=[
+            ("Avec grand plaisir !", "My pleasure!"),
+            ("Merci à toi, c'est toi qui pilotes.", "Thank you, you're the one driving."),
+        ],
+        taquin=[
+            ("De rien, je mets ça sur ta note.", "No problem, I'll put it on your tab."),
+            ("Pas de quoi, on me paie en chronos.", "Don't mention it, I'm paid in lap times."),
+        ],
     )
 
 
 def _ack(s: Snapshot) -> str:
-    return pick("a_ack", [("Reçu.", "Copy."), ("Bien reçu.", "Copy that."), ("C'est noté.", "Noted.")])
+    return persona(
+        "a_ack",
+        [("Reçu.", "Copy."), ("Bien reçu.", "Copy that."), ("C'est noté.", "Noted.")],
+        chaleureux=[("Bien reçu, merci !", "Copy that, thanks!"), ("C'est noté, merci.", "Noted, thanks.")],
+        taquin=[("Reçu, cinq sur cinq.", "Loud and clear."), ("C'est noté, en gros et en rouge.", "Noted, in big red letters.")],
+    )
 
 
 def _who(s: Snapshot) -> str:
@@ -1208,12 +1842,9 @@ def _who(s: Snapshot) -> str:
 
 
 def _help(s: Snapshot) -> str:
-    return L(
-        "Demande-moi l'essence, l'énergie, les pneus, le stand, les écarts, ta position, la météo, tes chronos, "
-        "tes secteurs ou le comportement de la voiture. Je peux aussi régler le menu des stands.",
-        "Ask me about fuel, energy, tyres, pit stop, gaps, position, weather, lap times, sectors "
-        "or car handling. I can also set up the pit menu.",
-    )
+    import aide
+
+    return aide.spoken()
 
 
 def _time(s: Snapshot) -> str:
@@ -1229,7 +1860,14 @@ def _how_are_you(s: Snapshot) -> str | None:
         return None
     import voice
 
-    return L(
+    return persona(
+        "a_how",
+        [],
+        chaleureux=[
+            ("Ça va très bien, merci ! Et de ton côté, on est bons pour la course ?", "All good, thanks! And you, all set for the race?")
+        ],
+        taquin=[("Ça va, à part que tu ne me laisses jamais le volant.", "Fine, except you never let me drive.")],
+    ) or L(
         f"Ça va très bien, merci ! {'Prête' if voice.engineer_female() else 'Prêt'} pour la course.",
         "All good, thanks! Ready for the race.",
     )
@@ -1238,7 +1876,7 @@ def _how_are_you(s: Snapshot) -> str | None:
 def _car(s: Snapshot) -> str:
     from alerts import car_sentence
 
-    return car_sentence(s.car_class, s.car)
+    return car_sentence(s.car_class, s.car, game=getattr(s, "game", ""))
 
 
 def _day(s: Snapshot) -> str:
@@ -1267,7 +1905,7 @@ def _joke(s: Snapshot) -> str:
 
 CHAT = [
     (
-        r"\bm entends?\b|\bm entendez\b|\bm as t en\b|\bm attends\b|\bmentend|tu m en tends|tu me recois|me recois tu|tu recois|radio check|test radio|\ballo\b|"
+        r"\bm entends?\b|\bm entendez\b|\bm as t en\b|\bm attends\b|\bmentend|tu m en tends|tu me recois|me recois tu|tu recois|radio check|test radio|^\W*(r2|radio|rad?io) ?(tech|tek|chec|check|chek)k?\W*$|\ballo\b|"
         r"can you hear|do you hear|hear me|do you copy|you copy",
         _radio_check,
     ),
@@ -1276,14 +1914,14 @@ CHAT = [
         _here,
     ),
     (r"^(bonjour|salut|hello|coucou|hey|bonsoir|hi)\b", _hello),
-    (r"\bmerci\b|thank", _thanks),
+    (r"\bmerci\b|thank|^(bien joue|bravo|beau travail|bien vu|good job|nice|well done)\b", _thanks),
     (
         r"^(ok|okay|d accord|dac|recu|bien recu|compris|ca marche|ca roule|c est note|entendu|parfait|super|top|nickel|copy|roger|understood|got it)( (merci|ca marche|recu|compris))?$",
         _ack,
     ),
     (r"qui es tu|t es qui|tu es qui|comment tu t appelles|ton nom|ton prenom|who are you|your name", _who),
     (r"que (peux|sais) tu|qu est ce que tu (peux|sais)|sais faire|tu peux faire quoi|tu fais quoi|\baide\b|\bhelp\b|what can you", _help),
-    (r"quelle heure|l heure qu il|what time", _time),
+    (r"quelle heure|l heure qu il|donne moi l heure|t as l heure|tu as l heure|^l heure$|what time|the time", _time),
     (r"\bca va\b|comment vas tu|how are you", _how_are_you),
     (r"blague|joke|funny", _joke),
     (
@@ -1378,7 +2016,7 @@ def race_fuel_command(t: str, s: Snapshot) -> str | None:
 
 CANCEL_SET = None  # fonction(quoi: "tout" | "pneus" | "essence") : on oublie les ordres du pilote ; renvoie True si le menu est re-réglé
 CANCEL = (
-    r"^(bon |non |euh |ok )?(annule|annuler|annulez|annulation|laisse tomber|laisse beton|oublie|on oublie|oublie ca|"
+    r"^(bon |non |euh |ok )?(annule|annuler|annulez|annulation|a nul|laisse tomber|laisse beton|oublie|on oublie|oublie ca|"
     r"on annule|je (veux )?annule\w*|tu peux annuler|cancel|cancel that|cancel it|forget it|never mind|nevermind|scrap that)\b"
 )
 
@@ -1422,26 +2060,186 @@ def fuel_command(t: str) -> str | None:
     return out + (L(" Je corrige le menu des stands.", " Updating the pit menu.") if menu else "")
 
 
+RATIO_INFO = None  # fonction() -> texte : le « fuel ratio » conseillé (Hypercars, GT3)
+RATIO_SET = None  # fonction(ratio, appliquer) -> bool : « mets le ratio à 0,96 » pour le prochain arrêt
+TRAFFIC_INFO = None  # fonction() -> texte : voitures plus lentes devant
 AMOUNT_SET = None  # fonction(litres_total|None, energie 0..1|None) : quantité voulue au prochain arrêt
+AMOUNT_GET = None  # fonction() -> (n° d'arrêt, litres|None, énergie|None) | None : ordre du pilote en cours
 COMPOUND_SET = None  # fonction("Wet" | "dry") : type de pneus voulu au prochain arrêt
+
+# ------------------------------------------------------------ stratégie à la voix (13/12)
+_STOPS_NUM = {"zero": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "one": 1, "two": 2, "three": 3, "four": 4}
+STRAT_AUTO = r"strategie (auto|automatique)|choisis (toi|la strategie)|c est toi qui choisis|you (choose|decide)|auto strategy"
+STRAT_SAVE = (
+    r"\bon economise\b|mode economie|economie d essence|un arret de moins|lift and coast|on vise moins d arrets"
+    r"|\bsave fuel\b|fuel sav(e|ing) mode|one (stop less|less stop)"
+)
+STRAT_PUSH = (
+    r"pas d economie|plus d economie|on pousse\b|on attaque\b|a fond tout le temps|un arret de plus|arrete d economiser"
+    r"|no fuel sav|stop saving|\bpush\b|flat out|one more stop|extra stop"
+)
+STRAT_N = r"\b(on fait|on part sur|on vise|on reste sur|fais|faisons|go for|we do|let s do|make)\s+(\d|zero|une?|deux|trois|quatre|cinq|one|two|three|four)\s+(arrets?|stops?)\b"
+
+
+def strategy_command(t: str, s, p) -> str | None:
+    """« on économise », « on pousse », « on fait 2 arrêts », « stratégie automatique » : réglé sur l'ingénieur.
+    Avant, Apex choisissait seul de viser un arrêt de moins ; le pilote peut maintenant le décider à la radio."""
+    eng = ENG
+    if eng is None:
+        return None
+    mode = None
+    if re.search(STRAT_AUTO, t):
+        eng.save_mode = None
+        return L("C'est noté, je choisis la stratégie moi-même.", "Copy, I'll choose the strategy myself.")
+    m = None if re.search(STRAT_SAVE + "|" + STRAT_PUSH, t) else re.search(STRAT_N, t)
+    stops = p.stops_needed if p is not None and getattr(p, "ready", False) else None
+    if m:
+        n = int(m.group(2)) if m.group(2).isdigit() else _STOPS_NUM.get(m.group(2), None)
+        if n is None or stops is None:
+            return L("Je n'ai pas encore assez de tours pour la stratégie.", "Not enough laps yet for the strategy.")
+        if n == stops:
+            return L(f"C'est déjà le plan : {n} arrêt{'s' if n > 1 else ''}.", f"That's already the plan: {n} stop{'s' if n != 1 else ''}.")
+        mode = n < stops
+        if n < stops - 1 or (n > stops + (1 if getattr(p, "fewer_stops", False) else 0)):
+            return L(
+                f"{n} arrêt{'s' if n > 1 else ''}, ce n'est pas possible : le plan est à {stops}.",
+                f"{n} stop{'s' if n != 1 else ''} isn't possible: the plan is {stops}.",
+            )
+    elif re.search(STRAT_SAVE, t):
+        mode = True
+    elif re.search(STRAT_PUSH, t):
+        mode = False
+    else:
+        return None
+    if stops is None:
+        eng.save_mode = mode
+        return L("C'est noté, j'en tiens compte dès que j'ai la conso.", "Copy, I'll use it as soon as I have the fuel usage.")
+    import strategy as _st
+
+    if mode:
+        if getattr(p, "fewer_stops", False):
+            eng.save_mode = True
+            return L(
+                f"On vise déjà {stops} arrêt{'s' if stops > 1 else ''} : économise {_st.save_txt(p.save_per_lap or 0.1)} litre par tour.",
+                f"We're already going for {stops} stop{'s' if stops != 1 else ''}: save {_st.save_txt(p.save_per_lap or 0.1)} litres a lap.",
+            )
+        if p.save_per_lap:
+            eng.save_mode = True
+            k = stops - 1
+            return L(
+                f"C'est noté, on vise {k} arrêt{'s' if k > 1 else ''} : économise {_st.save_txt(p.save_per_lap)} litre par tour, "
+                "je fais le plein à chaque arrêt.",
+                f"Copy, we go for {k} stop{'s' if k != 1 else ''}: save {_st.save_txt(p.save_per_lap)} litres a lap, "
+                "I'll fill the tank at each stop.",
+            )
+        return L(
+            f"Pas possible d'enlever un arrêt, il faudrait économiser beaucoup trop. On reste sur {stops} arrêt{'s' if stops > 1 else ''}.",
+            f"Can't drop a stop, it would take far too much saving. We stay on {stops} stop{'s' if stops != 1 else ''}.",
+        )
+    eng.save_mode = False
+    n = stops + (1 if getattr(p, "fewer_stops", False) else 0)
+    return L(
+        f"C'est noté, pas d'économie, tu pousses : {n} arrêt{'s' if n > 1 else ''}.",
+        f"Copy, no fuel saving, push: {n} stop{'s' if n != 1 else ''}.",
+    )
+
+
 _NUM = r"(\d+(?:[.,]\d+)?)"
 
 
-def amount_command(t: str, s: Snapshot | None = None) -> str | None:
+# 28/12 (joueur, vocal) : en course, on pense au total dans le réservoir, pas à ce qu'il faut ajouter
+_TOTAL_RX = (
+    rf"\bjusqu (a|au) {_NUM} ?(litres?|l)\b|"
+    rf"\b{_NUM} ?(litres?|l) (dans le reservoir|dans la voiture|au total|en tout|de total|total)\b|"
+    rf"\b(reservoir|tank) (a|au|sur|de|to|at) {_NUM}\b|"
+    rf"\bfill (it |her )?(up )?to {_NUM}\b|\b{_NUM} ?(litres?|liters?|l) (in the tank|in total|total)\b"
+)
+_LESS_RX = (
+    rf"\b(retire|retirer|retirez|enleve|enlever|enlevez|ote|oter|remove|take off|take away) {_NUM} ?(litres?|l|liters?)\b|"
+    rf"\b{_NUM} ?(litres?|l|liters?) (de moins|en moins|less)\b|\b(met|mets|mettez|put) {_NUM} ?(litres?|l|liters?) de moins\b"
+)
+
+
+def _num_in(m) -> float:
+    return float(next(g for g in m.groups() if g and re.match(r"^\d", g)).replace(",", "."))
+
+
+def _fuel_target(t: str, s, p) -> tuple[float | None, str | None]:
+    """Total voulu dans le réservoir (« 60 litres dans le réservoir », « retire 10 litres »), ou un message."""
+    m = re.search(_TOTAL_RX, t)
+    if m:
+        return _num_in(m), None
+    m = re.search(_LESS_RX, t)
+    if not m:
+        return None, None
+    less = _num_in(m)
+    cur = AMOUNT_GET() if AMOUNT_GET is not None else None
+    base = None
+    if cur and s is not None and cur[0] == getattr(s, "pit_stops", None) and cur[1]:
+        base = float(cur[1])  # le pilote a déjà donné une quantité pour cet arrêt : on part de là
+    elif p is not None and getattr(p, "fuel_total", None):
+        base = float(p.fuel_total)
+    if base is None:
+        return None, L(
+            "Je n'ai pas encore de plan d'essence pour le prochain arrêt. Dis-moi plutôt le total voulu, par exemple « 60 litres dans le réservoir ».",
+            "I don't have a fuel plan for the next stop yet. Tell me the total you want instead, like \"60 litres in the tank\".",
+        )
+    return max(0.0, base - less), None
+
+
+def amount_command(t: str, s: Snapshot | None = None, p=None) -> str | None:
     """« mets l'énergie à 100 % » / « fais le plein » / « mets 40 litres » : quantité voulue au prochain arrêt."""
     if re.search(r"^(il faut|faut il|est ce qu|on doit|je dois|tu crois|ca vaut|combien|quel)", t):
         return None
     energy = litres = None
+    target, msg = (None, None) if re.search(r"\b(energie|energy|ve|ev|nrg)\b", t) else _fuel_target(t, s, p)
+    if msg:
+        return msg
+    if target is not None:
+        if AMOUNT_SET is None:
+            return L("Je ne peux pas changer le menu des stands pour l'instant.", "I can't change the pit menu right now.")
+        cap = float(getattr(s, "fuel_capacity", 0) or 0) if s is not None else 0.0
+        if cap and target > cap:
+            target = cap
+        menu = AMOUNT_SET(target, None)
+        out = L(
+            f"C'est noté, {target:.0f} litres dans le réservoir à la sortie du prochain arrêt.",
+            f"Copy, {target:.0f} litres in the tank leaving the next stop.",
+        )
+        return out + (L(" Je corrige le menu des stands.", " Updating the pit menu.") if menu else "")
     # (le « % » disparaît dans le texte nettoyé : « énergie à 100 % » devient « energie a 100 »)
-    m = re.search(rf"\b(energie|energy|ve|batterie)\b(?: virtuelle| virtual)?(?: a| at| to| sur| de)? {_NUM}\b", t) or re.search(
-        rf"\b{_NUM} ?(pour ?cent|percent)? (d |de )?(energie|energy)\b", t
+    m = (
+        re.search(rf"\b(energie|energy|ve|ev|nrg|batterie)\b(?: virtuelle| virtual)?(?: a| at| to| sur| de)? {_NUM}\b", t)
+        or re.search(
+            # « mets l'EV à 100 % » entendu « mais levé à 100 % », « mais mon nevet à 100 % » (13/12, Whisper)
+            rf"\b(mets|met|mais|mettre)( moi)? (l |le |la |mon |ma )?(leve|nevet|neve|eve|l ev|l eve)\b(?: a| sur)? {_NUM}\b",
+            t,
+        )
+        or re.search(rf"\b{_NUM}\s*(pour ?cent|percent)?\s*(d |de |en |of )?(energie|energy|ve|ev|nrg)\b", t)
     )
+    plus = re.search(r"\b(ajoute|ajouter|rajoute|rajouter|remets|remet|remettre|add|en plus|de plus|supplementaire)\b", t)
+    cur_e = getattr(s, "energy", None) if s is not None else None
     if m:
         v = float(next(g for g in m.groups() if g and re.match(r"^\d", g)).replace(",", "."))
         energy = max(0.0, min(1.0, v / 100))
-    elif re.search(
-        r"\b(fais|faites|faire|mets|met|mettez|on fait) (le|un) plein\b|\bplein complet\b|\b(full tank|fill (it|her) up|fill up)\b|"
-        r"\b(energie|energy) (au max|a fond|pleine|full)\b",
+        if plus and cur_e is not None:
+            energy = max(0.0, min(1.0, cur_e + v / 100))  # « rajoute 5 % d'énergie » : 5 % de plus que maintenant
+        elif cur_e is not None and energy < cur_e - 0.005:
+            # 27/12 (joueur) : « règle le stand avec 5 % d'énergie » avec 50 % dans la voiture : « énergie à 5 % »
+            # puis « stand réglé : pas d'énergie ». Le menu de LMU donne le niveau à l'arrivée, pas ce qu'on ajoute
+            return L(
+                f"Tu as déjà {cur_e * 100:.0f} % d'énergie, le stand n'en remet donc pas pour arriver à {v:.0f} %. Pour en ajouter, dis « rajoute {v:.0f} % d'énergie ».",
+                f"You already have {cur_e * 100:.0f} % energy, so the pit won't add any to reach {v:.0f} %. To add some, say \"add {v:.0f} % energy\".",
+            )
+    elif not re.search(
+        r"\b(pas|sans|jamais|aucun|plus) (besoin )?(de |d |du |le |un )?(faire |mettre )?(le |un )?plein\b", t
+    ) and re.search(
+        # « mets-moi le plein », « tu peux me mettre le plein », « le plein en EV », « plein d'énergie »… (13/12, stream)
+        r"\b(fais|fait|faites|faire|mets|met|mettre|mettez|remets|remet|on fait|on met)( moi| nous| me| lui)? (le|un) plein\b|"
+        r"^(bon |ok |allez )?(le |un )?plein\b|\bplein complet\b|^(mets|met)( moi)? le plan\b|\ble plein (s il|stp|merci|en|d|de)\b|"
+        r"\bplein (d |de |en )(energie|energy|ev|ve|nrg|essence)\b|\b(full tank|fill (it|her) up|fill up|full energy)\b|"
+        r"\b(energie|energy|ev|ve|nrg) (au max|a fond|pleine|full|au maximum|a 100)\b|"
+        r"\b(c est|cest|mets|met|on met|fais|en) full\b|^full\b|\b100 (%|pour ?cent) ?\?? non\b",  # 27/12 : « 100 % ? Non, c'est full. »
         t,
     ):
         energy = 1.0
@@ -1454,10 +2252,23 @@ def amount_command(t: str, s: Snapshot | None = None) -> str | None:
         if not m:
             return None
         add = float(m.group(2).replace(",", "."))
-        litres = (float(getattr(s, "fuel", 0) or 0) + add) if s is not None else add
+        now = float(getattr(s, "fuel", 0) or 0) if s is not None else 0.0
+        litres = now + add
         cap = float(getattr(s, "fuel_capacity", 0) or 0)
-        if cap:
-            litres = min(cap, litres)
+        if cap and litres > cap:
+            litres = cap
+            room = max(0.0, cap - now)
+            if room < add - 0.5:
+                # 26/12 (iRacing) : « rajoute 10 litres » avec 32 litres sur 33 : « on remplit jusqu'à 33 » puis « 1 litres »
+                full = room < 1
+                if AMOUNT_SET is not None and not full:
+                    AMOUNT_SET(litres, None)
+                if full:
+                    return L("Le réservoir est déjà plein, je n'ajoute rien.", "The tank is already full, I'm not adding any.")
+                return L(
+                    f"Il ne reste de la place que pour {room:.0f} litres : on fait le plein au prochain arrêt.",
+                    f"There's only room for {room:.0f} litres: full tank at the next stop.",
+                )
     if AMOUNT_SET is None:
         return L("Je ne peux pas changer le menu des stands pour l'instant.", "I can't change the pit menu right now.")
     menu = AMOUNT_SET(litres, energy)
@@ -1538,7 +2349,10 @@ def parse_wheels(t: str):
     if re.search(
         r"\b(garde|gardez|garder|on garde|laisse|laisser)\b.*\b(pneus?|gommes?)\b|"
         r"\b(pas|aucun|sans) (de |d |les |le )?(changement de )?(pneus?|gommes?)\b|"
-        r"\bne (change|changez|changer|touche|touchez) (pas|rien)\b.*\bpneu|keep (the )?tyres|no (new )?tyres",
+        r"\bne (change|changez|changer|touche|touchez) (pas|rien)\b.*\bpneu|keep (the )?tyres|no (new )?tyres|"
+        # « annule le changement des pneus » = on ne change pas les pneus (et pas « reviens à ton plan »)
+        r"\b(annule\w*|annulez|annulation|a nul|enleve|enlever|retire|retirer|supprime\w*|oublie)\b.*\b(pneus?|gommes?)\b|"
+        r"\bcancel\w*\b.*\b(tyres?|tires?)\b|\bno (tyre|tire) change",
         t,
     ):
         return ()
@@ -1632,6 +2446,8 @@ def rival(t: str, s: Snapshot) -> str | None:
         r"distance|ecart|loin|combien|seconde|derriere|devant|rattrap|avance|retard", t
     ):
         return None  # « je suis P8 ? » = ma position ; « je suis à quelle distance de P8 ? » = la voiture P8
+    if re.search(r"\b(quand|a quel tour|dans combien de tours|when)\b", t) and re.search(r"arret|rentr|box|stand|pit|stop", t):
+        return None  # « quand P5 va s'arrêter ? » : la stratégie des rivaux (rival_stops)
     n = _wanted_place(t)
     if n is None:
         return None
@@ -1662,6 +2478,15 @@ def rival(t: str, s: Snapshot) -> str | None:
     g = car.get("gap")
     if car.get("in_pits"):
         parts.append(L(f"{who} est aux stands.", f"{who} is in the pits."))
+    elif g is not None and s.last_lap and abs(g) > s.last_lap:
+        # 13/12 : « P14 est 197,8 secondes devant toi » : plus d'un tour d'écart, on le dit en tours
+        k = int(abs(g) // s.last_lap)
+        parts.append(
+            L(
+                f"{who} a {k} tour{'s' if k > 1 else ''} {'d avance' if g > 0 else 'de retard'} sur toi.".replace("d avance", "d'avance"),
+                f"{who} is {k} lap{'s' if k > 1 else ''} {'ahead of' if g > 0 else 'behind'} you.",
+            )
+        )
     elif g is not None:
         parts.append(
             L(
@@ -1669,9 +2494,18 @@ def rival(t: str, s: Snapshot) -> str | None:
                 f"{who} is {_sec(abs(g))} {'ahead of' if g > 0 else 'behind'} you.",
             )
         )
+    elif not car.get("laps_diff"):
+        parts.append(
+            L(
+                f"Je n'ai pas encore l'écart avec {who.rstrip(',')}, il me faut un tour complet.",
+                f"I don't have the gap to {who.rstrip(',')} yet, I need a full lap.",
+            )
+        )
     else:
         parts.append(L(f"{who} n'est pas dans le même tour que toi.", f"{who} isn't on the same lap as you."))
     mine, his = s.last_lap, car.get("last_lap")
+    if mine and his and abs(his - mine) > 0.12 * mine:
+        mine = his = None  # tour avec arrêt au stand ou incident (13/12 : « 148 secondes plus vite ») : pas de comparaison
     if mine and his:
         d = his - mine
         if abs(d) < 0.1:
@@ -1726,11 +2560,35 @@ FIXES = [
     (r"\bprepare( moi)? le (plan|plein)( au stand)?\b", "prepare l arret au stand"),
     (r"^mes temps$", "mes temps au tour"),
     (r"^(est ce que )?(j ai |on a )?assez d essence( tu crois)?$", "est ce que j ai assez d essence pour finir"),
+    # « j'ai assez pour finir ? » sans dire « essence » (page Aide, 13/12)
+    (
+        r"^(est ce que )?(j ai |on a |j en ai )?assez pour (finir|aller au bout|tenir jusqu a la fin)( la course)?$",
+        "est ce que j ai assez d essence pour finir",
+    ),
     (r"\bpenalite d ete\b", "penalite"),
+    # questions enregistrées du 04 au 06/12 (en listes : l'outil de traduction prend les paires entre parenthèses
+    # pour des phrases français / anglais)
+    [r"\bech ?p ?(\d+)\b", "ecart avec p\\1"],
+    [r"\bpersonnes? de degats\b", "pourcentage de degats"],
+    [r"\btemps de qualifier\b", "temps de qualif"],
+    # 11/12 : « À combien est P5 ? » entendu « À combien, EP5 ? »
+    [r"\b(a )?combien (est |e )?e ?p ?(\d+)\b", "a combien est p\\3"],
+    # 13/12 (journaux de Laurent et d'un joueur) : « prépare mon pizzerie », « mets le plat »
+    [r"\b(pizzerie|pizzeria|pizzeri|hypite|reopite|pitte|pitstop)\b", "pit stop"],
+    [
+        r"^((bon |ok )?(mets|met)( moi)?) le (plat|plan)\b",
+        "\\1 le plein",
+    ],  # 15/12 (ACC) : « essence » entendu « Défense » (seul : en course, « défense » n'est pas une question)
+    [r"^(la |ma )?(defense|des sens|de sens)$", "essence"],
+    # 30/12 (Kinou) : « Températurepeneur », « Température pénale », « température peneuse »
+    [r"\btemperature ?(des |de mes )?(pe ?neu\w*|penale\w*|pneur\w*|peneur\w*)", "temperature des pneus"],
+    [r"\btamperature\b", "temperature"],
+    [r"\bje perds du (arriere|avant)\b", r"je perds l \1"],  # 29/12 (joueur : « Je perds du arrière. » pas compris)
 ]
 
 
 def fix_mishearing(t: str) -> str:
+    t = re.sub(r"\s+", " ", t).strip()  # « à combien, EP5 ? » -> « a combien  ep5 » : la virgule laissait deux espaces
     for pat, rep in FIXES:
         t = re.sub(pat, rep, t)
     return re.sub(r"\s+", " ", t).strip()
@@ -1741,6 +2599,7 @@ CANON = [
     ("comment sont mes pneus", "tyres"),
     ("etat des pneus", "tyres"),
     ("usure des pneus", "tyres"),
+    ("temperature des pneus", "tyres"),
     ("combien d essence", "fuel"),
     ("il me reste combien d essence", "fuel"),
     ("assez d essence pour finir", "to_finish"),
@@ -1827,6 +2686,28 @@ def _log_unclear(raw: str, t: str) -> None:
         pass
 
 
+def ratio_command(t: str, s=None, p=None) -> str | None:
+    """« mets le ratio à 0,96 » (et « … et 100 % de VE ») : ratio d'essence voulu au prochain arrêt."""
+    m = re.search(r"(?<!pa)ratio\D{0,30}?\b([01])(?: virgule | |[.,])(\d{1,2})\b", t)
+    if not m or re.search(r"^(quel|combien|est ce|c est quoi)|\b(est|etait|il est) (a|de)\b", t):
+        return None
+    v = int(m.group(1)) + int(m.group(2)) / (10 ** len(m.group(2)))
+    if not 0.05 <= v <= 1.2:
+        return None
+    if RATIO_SET is None:
+        return L("Je ne peux pas changer le menu des stands pour l'instant.", "I can't change the pit menu right now.")
+    rest = t[: m.start()] + " " + t[m.end() :]
+    menu = RATIO_SET(v, False)  # le menu est réglé une fois, avec l'énergie si elle est demandée aussi
+    other = amount_command(rest, s) if re.search(r"\b(ve|ev|nrg|energie|energy|plein|\d+)\b", rest) else None
+    if not other:
+        menu = RATIO_SET(v, True)
+    vs = f"{v:.2f}"
+    out = L(f"C'est noté, ratio d'essence à {vs.replace('.', ',')} au prochain arrêt.", f"Copy, fuel ratio {vs} at the next stop.")
+    if other:
+        return out + " " + other.replace(L("C'est noté, ", "Copy, "), L("Et ", "And "))
+    return out + (L(" Je corrige le menu des stands.", " Updating the pit menu.") if menu else "")
+
+
 def answer(text: str, s: Snapshot, p: Plan) -> str:
     global LAST_TEXT
     text = i18n.understand(text)  # autres langues : leurs tournures deviennent la question française
@@ -1868,9 +2749,33 @@ def answer(text: str, s: Snapshot, p: Plan) -> str:
     LAST_TEXT = t
     if re.search(r"\bpourquoi\b|why", t) and re.search(r"plein|essence|energi|carbu|ravitaill|strategi|arret|stand|pneu|50", t):
         return why_strategy(s, p)
+    if re.search(CLIP_RX, t):
+        return clip_now(s, p)  # « garde ce moment » : clip OBS des dernières secondes
+    if re.search(SETUP_SAVE, t):
+        return setup_save(s)
+    from pilotes import PILOTES
+
+    r = PILOTES.reponse(t, s, _wanted_place(t))  # « note ce pilote dangereux », « oublie ce pilote »…
+    if r:
+        return r
+    if s.on_track and re.search(REJOIN_RX, t) and re.search(HYPOTHETICAL_RX, t):
+        return rejoin(s, p)  # « si je rentre maintenant, je ressors où / dans le trafic ? » : avant le trafic et les ordres
+    if TRAFFIC_INFO and re.search(r"\b(trafic|traffic|bouchon)\b", t):
+        return TRAFFIC_INFO()  # « il y a beaucoup de trafic ? » (13/12, joueur)
+    # 25/12 (journal d'un joueur) : « pas de réparation » contient « ratio » (répa-RATIO-n) et finissait en conseil de
+    # ratio d'essence, sans retirer la réparation du menu (« moratio » reste compris : mauvaise écoute de « mon ratio »)
+    if re.search(r"(?<!pa)ratio", t) and not re.search(r"\b(pont|boite|vitesse|gear)", t):
+        r = ratio_command(t, s, p)
+        if r:
+            return r
+        if RATIO_INFO:
+            return RATIO_INFO()  # « quel est mon ratio ? », « calcule mon ratio d'essence » (13/12)
+    st = strategy_command(t, s, p)
+    if st:
+        return st
     # ordres pour le prochain arrêt : réparations et/ou essence (« répare mais sans ravitaillement »)
     f = fuel_command(t)
-    a = None if f else amount_command(t, s)
+    a = None if f else amount_command(t, s, p)
     r = repair_command(t)
     cp = compound_command(t)
     w = None if cp else tyre_command(t, s)
@@ -1893,6 +2798,16 @@ def answer(text: str, s: Snapshot, p: Plan) -> str:
         return k
     if not s.on_track and getattr(s, "team", None):
         r = team_answer(t, s.team)
+        if r:
+            return r
+    if not s.on_track and re.search(next(pat for pat, fn in TOPICS if fn is weather), t):
+        r = weather_garage(s, p)
+        if r:
+            return r
+    if not s.on_track and re.search(SETUP_ASK, t):
+        # 23/12 (tuto) : au garage, après la course, « qu'est-ce que tu changerais au setup » répondait « je n'ai pas
+        # encore de données, monte dans la voiture » : l'analyse des tours qu'on vient de faire est encore là
+        r = setup_after()
         if r:
             return r
     if not s.on_track:
@@ -1922,6 +2837,8 @@ def answer(text: str, s: Snapshot, p: Plan) -> str:
                 continue
             if fn is sectors and any(r[0] in (sectors_ahead, sectors_behind) for r in replies):
                 continue
+            if fn is sectors and any(r[0] is coaching for r in replies) and REFLAP and REFLAP.ref and REFLAP.last_cmp:
+                continue  # « où je perds du temps » : le coaching dit déjà la comparaison au meilleur tour (pas deux fois)
             if fn is laptimes and any(r[0] is record for r in replies):
                 continue
             if fn is gaps and any(r[0] in (who_ahead, who_behind, leader) for r in replies):
@@ -1930,6 +2847,12 @@ def answer(text: str, s: Snapshot, p: Plan) -> str:
                 continue
             if fn is pit and any(r[0] is stops_count for r in replies):
                 continue
+            if fn in (pit, gaps, stops_count, who_ahead, who_behind, rival_stops, position) and any(r[0] is rejoin for r in replies):
+                continue  # « où je ressors si je rentre ? » : la réponse dit déjà la place et les voitures autour
+            if fn is pit_command and any(r[0] is rejoin for r in replies) and re.search(HYPOTHETICAL_RX, t):
+                continue  # « si je rentre maintenant… » : une question, pas un ordre
+            if fn in (pit, gaps, stops_count, who_ahead, who_behind) and any(r[0] is rival_stops for r in replies):
+                continue  # « quand s'arrête la voiture devant ? » : la réponse des rivaux suffit
             if fn is laptimes and any(r[0] in (pace_rank, lap_valid) for r in replies):
                 continue
             if fn is position and any(r[0] in (leader, field_size) for r in replies):
@@ -1977,4 +2900,8 @@ def answer(text: str, s: Snapshot, p: Plan) -> str:
             return L(f"Pas sûr d'avoir compris. {fr} Répète-moi.", f"Not sure I got that. {en} Say again.")
         # phrase courte incomprise : une demande courte (le point complet prenait 10 s de radio pour rien)
         return L("Pas compris, répète ?", "Didn't get that, say again?")
-    return " ".join(said + [r[1] for r in replies[:3]])
+    texts = []
+    for r in replies[:3]:
+        if r[1] not in texts:  # deux sujets qui donnent la même réponse (« si je rentre maintenant » : essence et stand)
+            texts.append(r[1])
+    return " ".join(said + texts)

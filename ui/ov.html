@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Apex Radio overlay</title>
+<style>
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: transparent !important; overflow: hidden; user-select: none; cursor: default; }
+  body { font-family: "Cascadia Mono", Consolas, "Roboto Mono", monospace; color: #f0f0f0; font-size: 16px; }
+  .lb { display: flex; align-items: center; justify-content: center; background: rgba(8, 18, 30, .58); color: #a9bdcc; border-left: 2px solid #22d3ee;
+        font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  .row { display: flex; height: 24px; }
+  .row .lb { width: 90px; }
+  .vl { flex: 1; display: flex; align-items: center; justify-content: flex-end; padding: 0 10px; font-variant-numeric: tabular-nums; }
+  #delta .top { display: flex; height: 30px; }
+  #delta .top .lb { width: 74px; }
+  #dv { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; }
+  #bar { position: relative; height: 6px; background: #111; }
+  #bar i { position: absolute; top: 1px; height: 4px; }
+  #bar b { position: absolute; left: 50%; top: 0; width: 1px; height: 6px; background: #fff; }
+  #radio { display: flex; min-height: 32px; transition: opacity .4s; }
+  #tuto { background: rgba(8, 18, 30, .82); }
+  #tut { padding: 8px 12px 4px; font: 600 18px/1.35 system-ui, "Segoe UI", sans-serif; color: #fff; }
+  #tuo { padding: 0 12px 9px; font: 600 14px/1.3 system-ui, "Segoe UI", sans-serif; }
+  #radio .lb { width: 74px; flex: none; color: #000; }
+  #rt { flex: 1; padding: 6px 10px; line-height: 1.3; }
+  #ra { width: 40px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #8a8a8a; }
+  .moving { outline: 2px dashed #22d3ee; outline-offset: -2px; cursor: move; }
+  .hd { height: 22px; display: flex; align-items: center; padding: 0 8px; background: rgba(8, 18, 30, .58); color: #a9bdcc; border-left: 2px solid #22d3ee; font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+  #relatif .r { display: grid; grid-template-columns: 34px 6px 1fr 64px; height: 24px; align-items: center; font-size: 15px; }
+  #relatif .r > span { padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #relatif .p { color: #9a9a9a; text-align: right; }
+  #relatif .g { text-align: right; font-variant-numeric: tabular-nums; }
+  #relatif .me { background: rgba(34, 211, 238, .16); font-weight: 700; }
+  #relatif .cl { width: 6px; height: 18px; padding: 0 !important; }
+  #essence .big { display: flex; height: 30px; }
+  #essence .big .lb { width: 74px; }
+  #fv { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #fbar { height: 6px; background: #111; } #fbar i { display: block; height: 6px; }
+  #compteur { display: grid; grid-template-columns: 1fr 60px; gap: 5px 8px; padding: 8px 10px; min-width: 250px; background: transparent; color: #f4f8fb; text-shadow: 0 2px 5px #000, 0 0 2px #000; }
+  #rpmbar { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; height: 7px; padding: 0; background: transparent; }
+  #rpmbar i { background: rgba(150,170,185,.24); border-radius: 2px; box-shadow: 0 1px 3px #000; }
+  #cmain { display: flex; align-items: center; justify-content: center; gap: 18px; height: 76px; }
+  #cg { font-size: 62px; font-weight: 900; line-height: .95; min-width: 54px; text-align: center; color: #22d3ee; font-style: italic; letter-spacing: -.06em; }
+  #ck { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.06em; } #ck small { display:block; font-size: 10px; color: #9db4c4; letter-spacing: .18em; margin: 4px 0 0 2px; }
+  #ped { display: flex; gap: 6px; padding: 0; background: transparent; align-items: stretch; height: 76px; }
+  #ped .ped-track { position: relative; flex: 1; min-width: 11px; height: 100%; overflow: hidden; border: 1px solid rgba(220,235,245,.28); border-radius: 4px; background: rgba(8,18,30,.42); box-shadow: inset 0 1px 5px rgba(0,0,0,.5); }
+  #ped .ped-track i { position: absolute; display: block; left: 0; right: 0; bottom: 0; height: 0%; min-height: 0; border-radius: 2px 2px 0 0; box-shadow: 0 0 7px currentColor; transition: height 55ms linear; }
+  #ped .ped-track span { position: absolute; z-index: 1; inset: 3px 0 auto; text-align: center; font: 700 8px/1 sans-serif; letter-spacing: .04em; color: rgba(255,255,255,.82); text-shadow: 0 1px 3px #000; }
+  #crow { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  #crow > div { display: flex; height: 22px; align-items:center; background: rgba(8,18,30,.38); border-bottom: 1px solid rgba(34,211,238,.5); } #crow .lb { width: auto; padding: 0 3px; white-space: nowrap; background: transparent; border:0; color:#8fa9bb; font-size:10px; } #crow .vl { padding: 0 5px; justify-content:center; color:#fff; font-size:13px; font-weight:800; }
+  #compteur #ped { grid-column: 2; grid-row: 2; flex-direction:row; height:76px; align-items:stretch; }
+  #pneus { position: relative; display: grid; grid-template-columns: minmax(0,1fr) 34px minmax(0,1fr); gap: 8px 6px; padding: 12px 13px; background: transparent; }
+  #w0 { grid-column: 1; grid-row: 1; } #w1 { grid-column: 3; grid-row: 1; } #w2 { grid-column: 1; grid-row: 2; } #w3 { grid-column: 3; grid-row: 2; }
+  /* cadre des dégâts autour des 4 pneus, au centre du bloc (360 px de large : pneus à 127-157 et 203-233) */
+  #dmgcar { position: absolute; left: 119px; top: 14px; width: 122px; height: 144px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.7)); }
+  #dmgpct { grid-column: 2; grid-row: 1 / span 2; align-self: center; justify-self: center; font-size: 13px; font-weight: 800; color: #e2e8f0; text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
+  #pneus .t.hurt svg rect:last-child { stroke: #ef4444; stroke-width: 3; }
+  #pneus .t { height: 70px; }
+  #pneus .t { display: flex; align-items: center; gap: 15px; min-width: 0; }
+  #pneus .t.l { flex-direction: row-reverse; text-align: right; }  /* pneus côté centre, textes à l'extérieur */
+  #pneus svg { flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  #pneus .i { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+  #pneus .i b { font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #pneus .i .pw, #pneus .i .wear { display:block; font-size: 10px; line-height: 1.05; letter-spacing: 0; color: #c4d0d9; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  #pneus .i .wear { color: #e2e8f0; font-weight: 700; }
+  #pneus .i .brake-temp { font-size: 11px; line-height: 1; font-weight: 800; color: #fbbf24; font-variant-numeric: tabular-nums; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+  #pneus .wb { height: 3px; background: rgba(120,140,155,.25); border-radius: 2px; overflow: hidden; }
+  #inputs { display: grid; grid-template-columns: 1fr 40px; gap: 6px 8px; padding: 8px 10px; background: rgba(8, 18, 30, .58); border-left: 2px solid #22d3ee; }
+  #icv { width: 244px; height: 84px; display: block; }
+  #ibars { display: flex; gap: 5px; height: 84px; }
+  #ibars .ib { position: relative; flex: 1; border: 1px solid rgba(220,235,245,.28); border-radius: 3px; background: rgba(8,18,30,.42); overflow: hidden; }
+  #ibars .ib i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; }
+  #ibt { background: #4ade80; } #ibb { background: #fb7185; }
+  .dalto #ibt, .dalto #pt { background: #38bdf8 !important; } .dalto #ibb, .dalto #pb { background: #ff8c1a !important; } .dalto #pneus .t.hurt svg rect:last-child { stroke: #ff8c1a; }
+  #isteer { grid-column: 1 / -1; position: relative; height: 6px; border-radius: 3px; background: rgba(150,170,185,.24); }
+  #isteer::after { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: rgba(255,255,255,.5); }
+  #isi { position: absolute; top: 0; bottom: 0; width: 10px; margin-left: -5px; left: 50%; border-radius: 3px; background: #f4f8fb; box-shadow: 0 0 5px #22d3ee; }
+  #pneus .wb i { display: block; height: 100%; border-radius: 2px; }
+  #pneus .t.l .wb i { margin-left: auto; }
+  #classement .ch { height: 20px; display: flex; align-items: center; gap: 8px; padding: 0 8px; background: #282828; color: #bdbdbd; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+  #classement .ch i { width: 10px; height: 10px; display: inline-block; }
+  #classement .cr { display: grid; grid-template-columns: 30px 1fr 60px; height: 22px; align-items: center; font-size: 14px; }
+  #classement .cr > span { padding: 0 6px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #classement .cr .p { color: #9a9a9a; text-align: right; } #classement .cr .g { text-align: right; font-variant-numeric: tabular-nums; }
+  #classement .me { background: #1d3a44; font-weight: 700; }
+  #classement .dots { height: 10px; text-align: center; color: #555; font-size: 10px; line-height: 10px; }
+  #carte svg { display: block; }
+  #radar svg { display: block; }
+</style>
+</head>
+<body>
+<div id="zoomui" hidden style="position:fixed;right:4px;top:4px;display:flex;gap:4px;z-index:9">
+  <button type="button" onclick="zoom(-1)" aria-label="Plus petit" style="width:26px;height:26px;border:0;border-radius:6px;background:#22d3ee;color:#000;font:700 18px/1 sans-serif;cursor:pointer">−</button>
+  <button type="button" onclick="zoom(1)" aria-label="Plus grand" style="width:26px;height:26px;border:0;border-radius:6px;background:#22d3ee;color:#000;font:700 18px/1 sans-serif;cursor:pointer">+</button>
+</div>
+<div id="wrap">
+  <div id="delta" hidden>
+    <div class="top"><div class="lb" id="dl">DELTA</div><div id="dv">—</div></div>
+    <div id="bar"><b></b><i id="bi"></i></div>
+    <div class="row"><div class="lb" id="l1">ACTUEL</div><div class="vl" id="cur">—</div></div>
+    <div class="row"><div class="lb" id="l2">MEILLEUR</div><div class="vl" id="best" style="color:#c58bff">—</div></div>
+    <div class="row"><div class="lb" id="l3">DERNIER</div><div class="vl" id="last">—</div></div>
+    <div class="row"><div class="lb" id="l4">RESTE</div><div class="vl" id="left">—</div></div>
+    <div class="row"><div class="lb" id="l5">TOUR</div><div class="vl" id="lapn">—</div></div>
+  </div>
+  <div id="relatif" hidden>
+    <div class="hd" id="rh">RELATIF</div>
+    <div id="rows"></div>
+  </div>
+  <div id="essence" hidden>
+    <div class="big"><div class="lb" id="fl">ESSENCE</div><div id="fv">—</div></div>
+    <div id="fbar"><i id="fbi"></i></div>
+    <div class="row"><div class="lb" id="fl1">CONSO</div><div class="vl" id="fpl">—</div></div>
+    <div class="row"><div class="lb" id="fl2">TOURS</div><div class="vl" id="frg">—</div></div>
+    <div class="row"><div class="lb" id="fl3">ARRÊT</div><div class="vl" id="fbox">—</div></div>
+  </div>
+  <div id="compteur" hidden>
+    <div id="rpmbar"></div>
+    <div id="cmain"><div id="cg">N</div><div id="ck">0<small>KM/H</small></div></div>
+    <div id="ped"><div class="ped-track"><i id="pt" style="background:#4ade80"></i><span>GAZ</span></div><div class="ped-track"><i id="pb" style="background:#fb7185"></i><span>FREIN</span></div></div>
+    <div id="crow"><div><div class="lb">TC</div><div class="vl" id="ctc">—</div></div><div><div class="lb">ABS</div><div class="vl" id="cabs">—</div></div><div><div class="lb">CUT</div><div class="vl" id="ctccut">—</div></div><div><div class="lb">BB</div><div class="vl" id="cbb">—</div></div></div>
+  </div>
+  <div id="pneus" hidden>
+    <div class="t l" id="w0"><svg width="30" height="50" viewBox="0 0 30 50"><defs><clipPath id="tc0"><rect x="1" y="1" width="28" height="48" rx="9"/></clipPath></defs>
+      <g clip-path="url(#tc0)"><rect class="z" x="0" y="0" width="10" height="50"/><rect class="z" x="10" y="0" width="10" height="50"/><rect class="z" x="20" y="0" width="10" height="50"/>
+      <path d="M0 9h30M0 17h30M0 25h30M0 33h30M0 41h30" stroke="rgba(0,0,0,.28)" stroke-width="1.5"/></g>
+      <rect x="1" y="1" width="28" height="48" rx="9" fill="none" stroke="#0a0a0a" stroke-width="2"/></svg>
+      <div class="i"><b>—</b><span class="pw">PRESSION —</span><span class="wear">USURE —</span><span class="brake-temp">FREIN —</span><div class="wb"><i></i></div></div></div>
+    <div class="t r" id="w1"><svg width="30" height="50" viewBox="0 0 30 50"><defs><clipPath id="tc1"><rect x="1" y="1" width="28" height="48" rx="9"/></clipPath></defs>
+      <g clip-path="url(#tc1)"><rect class="z" x="0" y="0" width="10" height="50"/><rect class="z" x="10" y="0" width="10" height="50"/><rect class="z" x="20" y="0" width="10" height="50"/>
+      <path d="M0 9h30M0 17h30M0 25h30M0 33h30M0 41h30" stroke="rgba(0,0,0,.28)" stroke-width="1.5"/></g>
+      <rect x="1" y="1" width="28" height="48" rx="9" fill="none" stroke="#0a0a0a" stroke-width="2"/></svg>
+      <div class="i"><b>—</b><span class="pw">PRESSION —</span><span class="wear">USURE —</span><span class="brake-temp">FREIN —</span><div class="wb"><i></i></div></div></div>
+    <div class="t l" id="w2"><svg width="30" height="50" viewBox="0 0 30 50"><defs><clipPath id="tc2"><rect x="1" y="1" width="28" height="48" rx="9"/></clipPath></defs>
+      <g clip-path="url(#tc2)"><rect class="z" x="0" y="0" width="10" height="50"/><rect class="z" x="10" y="0" width="10" height="50"/><rect class="z" x="20" y="0" width="10" height="50"/>
+      <path d="M0 9h30M0 17h30M0 25h30M0 33h30M0 41h30" stroke="rgba(0,0,0,.28)" stroke-width="1.5"/></g>
+      <rect x="1" y="1" width="28" height="48" rx="9" fill="none" stroke="#0a0a0a" stroke-width="2"/></svg>
+      <div class="i"><b>—</b><span class="pw">PRESSION —</span><span class="wear">USURE —</span><span class="brake-temp">FREIN —</span><div class="wb"><i></i></div></div></div>
+    <div class="t r" id="w3"><svg width="30" height="50" viewBox="0 0 30 50"><defs><clipPath id="tc3"><rect x="1" y="1" width="28" height="48" rx="9"/></clipPath></defs>
+      <g clip-path="url(#tc3)"><rect class="z" x="0" y="0" width="10" height="50"/><rect class="z" x="10" y="0" width="10" height="50"/><rect class="z" x="20" y="0" width="10" height="50"/>
+      <path d="M0 9h30M0 17h30M0 25h30M0 33h30M0 41h30" stroke="rgba(0,0,0,.28)" stroke-width="1.5"/></g>
+      <rect x="1" y="1" width="28" height="48" rx="9" fill="none" stroke="#0a0a0a" stroke-width="2"/></svg>
+      <div class="i"><b>—</b><span class="pw">PRESSION —</span><span class="wear">USURE —</span><span class="brake-temp">FREIN —</span><div class="wb"><i></i></div></div></div>
+    <svg id="dmgcar" viewBox="0 0 122 144" aria-label="Dégâts">
+      <!-- la carrosserie (avant en haut) autour des 4 pneus, l'état en % au centre -->
+      <defs><mask id="dmgm"><rect width="122" height="144" fill="#fff"/><rect x="4" y="4" width="114" height="136" rx="5" fill="#000"/></mask></defs>
+      <g mask="url(#dmgm)">
+        <rect class="dz" x="0" y="0" width="38" height="46" rx="2"/>
+        <rect class="dz" x="41" y="0" width="40" height="46" rx="2"/>
+        <rect class="dz" x="84" y="0" width="38" height="46" rx="2"/>
+        <rect class="dz" x="0" y="49" width="38" height="46" rx="2"/>
+        <rect class="dz" x="84" y="49" width="38" height="46" rx="2"/>
+        <rect class="dz" x="0" y="98" width="38" height="46" rx="2"/>
+        <rect class="dz" x="41" y="98" width="40" height="46" rx="2"/>
+        <rect class="dz" x="84" y="98" width="38" height="46" rx="2"/>
+      </g>
+      <!-- suspensions (LMU) : un ressort par coin, gris = intact, orange = touché, rouge = abîmé -->
+      <path class="sp" d="M40.0,28.0 L42.0,30.2 L40.6,33.5 L47.4,31.5 L44.6,38.0 L51.4,36.0 L48.6,42.5 L55.4,40.5 L54.0,43.8 L56.0,46.0" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="sp" d="M82.0,28.0 L80.0,30.2 L76.6,29.2 L79.4,35.8 L72.6,33.7 L75.4,40.3 L68.6,38.2 L71.4,44.8 L68.0,43.8 L66.0,46.0" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="sp" d="M40.0,116.0 L42.0,113.8 L45.4,114.8 L42.6,108.2 L49.4,110.3 L46.6,103.7 L53.4,105.8 L50.6,99.2 L54.0,100.2 L56.0,98.0" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="sp" d="M82.0,116.0 L80.0,113.8 L81.4,110.5 L74.6,112.5 L77.4,106.0 L70.6,108.0 L73.4,101.5 L66.6,103.5 L68.0,100.2 L66.0,98.0" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div id="dmgpct">100%</div>
+  </div>
+  <div id="classement" hidden></div>
+  <div id="carte" hidden><svg id="msvg" width="300" height="300" viewBox="0 0 300 300"></svg></div>
+  <div id="radar" hidden><svg id="rsvg" width="260" height="260" viewBox="-130 -130 260 260"></svg></div>
+  <div id="inputs" hidden>
+    <canvas id="icv" width="244" height="84"></canvas>
+    <div id="ibars"><div class="ib"><i id="ibt"></i></div><div class="ib"><i id="ibb"></i></div></div>
+    <div id="isteer"><i id="isi"></i></div>
+  </div>
+  <div id="tuto" hidden>
+    <div class="hd" id="tuh">TUTO</div><div id="tut"></div><div id="tuo"></div>
+  </div>
+  <div id="radio" hidden>
+    <div class="lb" id="rl">APEX</div><div id="rt"></div><div id="ra"></div>
+  </div>
+</div>
+<script>
+const Q = new URLSearchParams(location.search), B = Q.get("b") || "delta";
+// VR (OpenKneeboard, onglet « Web Dashboard ») : taille fixe, 2× plus de pixels pour un texte net dans le casque.
+// OBS (source « Navigateur ») : taille fixe ×1 (ou &z=), fond transparent ; le bloc s'affiche même s'il n'est pas coché.
+const VR = Q.get("vr") ? Number(Q.get("z")) || 2 : Q.get("obs") ? Number(Q.get("z")) || 1 : 0;
+// mode daltonien (rouge-vert, 25/12) : le vert devient bleu ciel, le rouge orange, l'ambre jaune
+let DALTO = false;
+const DALTO_MAP = { "#33cc66": "#38bdf8", "#4ade80": "#38bdf8", "#ff5544": "#ff8c1a", "#ef4444": "#ff8c1a", "#fb7185": "#ff8c1a", "#f59e0b": "#f0e442" };
+const K = c => (DALTO && DALTO_MAP[c]) || c;
+const ACC = { bleu: "#22d3ee", violet: "#a78bfa", orange: "#f97316", vert: K("#4ade80"), rouge: K("#ef4444"), jaune: "#facc15" };
+document.getElementById(B).hidden = false;
+const $ = id => document.getElementById(id);
+const fmt = t => { if (t == null || t <= 0) return "—"; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, "0")}`; };
+let lastH = 0, scale = 1, moving = false, mapPts = null, mapVer = null, mapTrk = null, mapBox = null, mapAt = 0, mapLine = "", mapSecs = [[], [], []], mapYel = null;
+const INP = [];
+let REF = null, REFT = -1e9;  // tour de référence de l'overlay « inputs »
+let mapFrom = [], mapTo = [], mapCur = [], mapT0 = 0, mapAcc = "#22d3ee";
+function mapAnim() {   // carte : 60 images/s entre deux positions du jeu
+  const g = document.getElementById("mdots");
+  if (g && mapTo.length) {
+    const k = Math.min(1, (performance.now() - mapT0) / 200);
+    mapCur = mapTo.map((t, i) => {
+      const f = mapFrom[i] && mapFrom.length === mapTo.length ? mapFrom[i].xy : t.xy;
+      return { me: t.me, col: t.col, xy: [f[0] + (t.xy[0] - f[0]) * k, f[1] + (t.xy[1] - f[1]) * k] };
+    });
+    g.innerHTML = mapCur.slice().sort((a, b) => a.me - b.me).map(c => c.me
+      ? `<circle cx="${c.xy[0].toFixed(1)}" cy="${c.xy[1].toFixed(1)}" r="7" fill="#ffffff" stroke="${mapAcc}" stroke-width="3"/>`
+      : `<circle cx="${c.xy[0].toFixed(1)}" cy="${c.xy[1].toFixed(1)}" r="4.5" fill="${c.col}"/>`).join("");
+  }
+  requestAnimationFrame(mapAnim);
+}
+if (new URLSearchParams(location.search).get("b") === "carte") requestAnimationFrame(mapAnim);
+// « mode déplacer » : molette ou boutons − / + pour agrandir / réduire ce bloc
+const zoom = step => { if (moving && window.pywebview && window.pywebview.api) window.pywebview.api.zoom(step).then(tick); };
+addEventListener("wheel", e => { if (moving) { e.preventDefault(); zoom(e.deltaY < 0 ? 1 : -1); } }, { passive: false });
+document.documentElement.style.height = "auto"; document.body.style.height = "auto";
+function fit() {
+  const h = Math.ceil($("wrap").getBoundingClientRect().height);  // hauteur à l'écran (zoom compris)
+  if (h && Math.abs(h - lastH) > 1 && window.pywebview && window.pywebview.api) { lastH = h; window.pywebview.api.fit(h); }
+}
+async function tick() {
+  try {
+    const d = await (await fetch(VR ? `/api/ov?need=${B}` : "/api/ov", { cache: "no-store" })).json();
+    const sc = VR || (d.scales && d.scales[B]) || d.scale || 1;
+    if (sc !== scale) { scale = sc; document.body.style.zoom = scale; lastH = 0; }
+    document.body.classList.toggle("moving", !!d.moving);
+    if (!!d.dalto !== DALTO) { DALTO = !!d.dalto; document.body.classList.toggle("dalto", DALTO); mapLine = ""; mapYel = null; }
+    moving = !!d.moving && !VR; $("zoomui").hidden = !moving;
+    const en = d.lang !== "fr";
+    if (B === "delta") {
+      $("l1").textContent = en ? "CURRENT" : "ACTUEL"; $("l2").textContent = en ? "BEST" : "MEILLEUR"; $("l3").textContent = en ? "LAST" : "DERNIER";
+      const v = d.delta;
+      $("dl").textContent = d.delta_ref === "record" ? "REC" : (en ? "DELTA" : "DELTA");
+      $("dl").title = d.delta_ref === "record" ? (en ? "vs your record" : "par rapport à ton record") : (en ? "vs session best" : "par rapport au meilleur de la séance");
+      $("dv").textContent = v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "-" : "±"}${Math.abs(v).toFixed(3)}`;
+      const col = v == null ? "#f0f0f0" : v < 0 ? K("#33cc66") : v > 0 ? K("#ff5544") : "#f0f0f0";
+      $("dv").style.color = col;
+      const w = v == null ? 0 : Math.min(150, Math.abs(v) / 2 * 150);   // ±2 s = barre pleine
+      $("bi").style.cssText = `background:${col};width:${w}px;left:${v < 0 ? 151 : 150 - w}px`;
+      $("cur").textContent = fmt(d.cur); $("best").textContent = fmt(d.best); $("last").textContent = fmt(d.last);
+      $("l4").textContent = en ? "LEFT" : "RESTE";
+      const lf = d.left, hms = t => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(s2).padStart(2, "0")}`; };
+      $("l5").textContent = en ? "LAP" : "TOUR";
+      $("left").textContent = !lf ? "—" : lf.t != null ? hms(lf.t) : `${lf.of - lf.lap + 1} ${en ? "laps" : "tours"}`;
+      $("lapn").textContent = !lf || !lf.lap ? "—" : lf.of ? `${lf.lap} / ${lf.of}` : lf.est ? `${lf.lap} / ~${lf.est}` : `${lf.lap}`;
+    } else if (B === "relatif") {
+      $("rh").textContent = en ? "RELATIVE" : "RELATIF";
+      const clsCol = c => /hyper/i.test(c) ? K("#ef4444") : /p2|lmp/i.test(c) ? "#3b82f6" : /gt/i.test(c) ? K("#f59e0b") : "#9a9a9a";
+      const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+      $("rows").innerHTML = (d.rel || []).map(r => {
+        const nameCol = r.me ? "#ffffff" : r.lap > 0 ? "#ff8a80" : r.lap < 0 ? "#82b1ff" : "#f0f0f0";
+        const g = r.me ? "" : (r.gap > 0 ? "+" : "") + r.gap.toFixed(1);
+        return `<div class="r${r.me ? " me" : ""}"><span class="p">${r.p ?? ""}</span><span class="cl" style="background:${clsCol(r.cls)}"></span><span style="color:${nameCol}">${esc(r.name)}</span><span class="g">${g}</span></div>`;
+      }).join("");
+    } else if (B === "essence") {
+      $("fl").textContent = en ? "FUEL" : "ESSENCE"; $("fl1").textContent = en ? "PER LAP" : "CONSO";
+      $("fl2").textContent = en ? "LAPS" : "TOURS"; $("fl3").textContent = en ? "PIT" : "ARRÊT";
+      const f = d.fuel || {};
+      const ve = f.energy != null;
+      $("fv").textContent = ve ? `${f.energy} %` : (f.fuel != null ? `${f.fuel.toFixed(1)} L` : "—");
+      const pct = ve ? f.energy : f.pct;
+      const low = f.range != null && f.range < 2;
+      $("fbi").style.cssText = `width:${Math.max(0, Math.min(100, pct || 0))}%;background:${low ? K("#ff5544") : (ACC[d.accent] || "#22d3ee")}`;
+      $("fpl").textContent = ve && f.epl ? `${(f.epl * 100).toFixed(1)} %` : f.fpl != null ? `${f.fpl.toFixed(2)} L` : "—";
+      $("frg").textContent = f.range != null ? f.range.toFixed(1) : "—";
+      $("frg").style.color = low ? K("#ff5544") : "";
+      $("fbox").textContent = f.stops === 0 ? (en ? "none" : "aucun") : f.box != null ? (en ? `lap ${f.box}` : `tour ${f.box}`) : "—";
+      $("fbox").style.color = f.stops ? "#ffd60a" : "";
+    } else if (B === "compteur") {
+      const c = d.dash || {};
+      const bars = $("rpmbar");
+      if (!bars.children.length) bars.innerHTML = "<i></i>".repeat(12);
+      const frac = c.rpm && c.rpm_max ? c.rpm / c.rpm_max : 0;
+      const n = Math.max(0, Math.min(12, Math.round((frac - 0.6) / 0.38 * 12)));   // les témoins s'allument de 60 à 98 % du régime max
+      const flash = frac > 0.97 && (Date.now() / 120 | 0) % 2;
+      [...bars.children].forEach((b, i) => { b.style.background = i < n ? (flash ? "#3b82f6" : i < 6 ? K("#33cc66") : i < 10 ? "#ffd60a" : K("#ff5544")) : "#222"; });
+      $("cg").textContent = c.gear == null ? "—" : c.gear < 0 ? "R" : c.gear === 0 ? "N" : c.gear;
+      $("cg").style.color = c.limiter ? "#ffd60a" : c.gear < 0 ? K("#ff5544") : "#f0f0f0";
+      $("ck").innerHTML = `${c.kmh ?? 0}<small>km/h</small>`;
+      const pedalPct = v => Math.max(0, Math.min(100, Number(v) * 100 || 0));
+      $("pt").style.height = `${pedalPct(c.thr)}%`; $("pb").style.height = `${pedalPct(c.brk)}%`;
+      $("ctc").textContent = c.tc ?? "—"; $("cabs").textContent = c.abs ?? "—"; $("ctccut").textContent = c.tccut ?? "—"; $("cbb").textContent = c.bias != null ? c.bias.toFixed(1) : "—";
+    } else if (B === "pneus") {
+      const t = d.tyres || {}; const opt = t.opt || 85;
+      // dégradé continu : bleu (froid) → vert (idéal) → orange → rouge (trop chaud)
+      // daltonien (rouge-vert) : bleu foncé (froid) → blanc (idéal) → jaune → orange (trop chaud)
+      const stops = DALTO ? [[-25, [37, 70, 200]], [-8, [110, 160, 235]], [0, [235, 240, 245]], [10, [240, 228, 66]], [22, [255, 140, 26]]]
+        : [[-25, [59, 130, 246]], [-8, [34, 197, 230]], [0, [34, 197, 94]], [10, [245, 158, 11]], [22, [239, 68, 68]]];
+      const tcol = v => {
+        if (!v) return "#3a3a3a";
+        const x = v - opt;
+        if (x <= stops[0][0]) return `rgb(${stops[0][1]})`;
+        for (let k = 1; k < stops.length; k++) if (x <= stops[k][0]) {
+          const [a, ca] = stops[k - 1], [b, cb] = stops[k], f = (x - a) / (b - a);
+          return `rgb(${ca.map((c, j) => Math.round(c + (cb[j] - c) * f))})`;
+        }
+        return `rgb(${stops[stops.length - 1][1]})`;
+      };
+      for (let i = 0; i < 4; i++) {
+        const v = (t.temp || [])[i], w = (t.wear || [])[i], p = (t.press || [])[i], bt = (t.brake || [])[i], z = (t.zones || [])[i] || [v, v, v];
+        const el = $("w" + i);
+        el.querySelectorAll(".z").forEach((r, k) => r.setAttribute("fill", tcol(z[k])));
+        const b = el.querySelector("b"); b.textContent = v ? `${v}°` : "—"; b.style.color = v ? tcol(v) : "#f0f0f0";
+        el.querySelector(".pw").textContent = p != null ? `PRESSION ${p} kPa` : "PRESSION —";
+        el.querySelector(".wear").textContent = w != null ? `USURE ${Math.round(w)} %` : "";  // ACC / AC EVO : pas d'usure
+        el.querySelector(".wear").hidden = w == null;
+        const brake = el.querySelector(".brake-temp");
+        brake.textContent = bt != null && bt > -50 ? `FREIN ${Math.round(bt)} °C` : "FREIN —";
+        brake.style.color = bt == null ? "#9aa8b3" : bt >= 800 ? K("#fb7185") : bt >= 600 ? "#fb923c" : bt >= 250 ? "#fbbf24" : "#93c5fd";
+        el.querySelector(".wb").hidden = w == null;
+        const wi = el.querySelector(".wb i"); wi.style.width = `${Math.max(0, Math.min(100, w ?? 0))}%`;
+        wi.style.background = w == null ? "#333" : w > 60 ? K("#33cc66") : w > 30 ? K("#f59e0b") : K("#ef4444");
+        const fl = (t.flat || [])[i], off = (t.off || [])[i];
+        el.classList.toggle("hurt", !!(fl || off));
+        if (fl || off) { const we = el.querySelector(".wear"); we.hidden = false; we.textContent = off ? (en ? "WHEEL LOST" : "ROUE PERDUE") : (en ? "PUNCTURE" : "CREVAISON"); we.style.color = K("#ef4444"); }
+        else el.querySelector(".wear").style.color = "";
+      }
+      // 8 zones de carrosserie, dans le sens des aiguilles d'une montre depuis l'avant : 0 rien, 1 léger, 2 gros
+      // dégâts façon TinyPedal : avant gauche, avant, avant droit, gauche, droite, arrière gauche, arrière, arrière droit
+      // 0 rien, 1 léger, 2 gros, 3 pièce arrachée (aileron arrière dans LMU)
+      const dc = ["rgba(160,180,195,.55)", K("#f59e0b"), K("#ef4444"), "#d946ef"], dm = t.dmg || [];
+      document.querySelectorAll("#dmgcar .dz").forEach((z, k) => z.setAttribute("fill", dc[dm[k] || 0]));
+      document.querySelectorAll("#dmgcar .sp").forEach((z, k) => {
+        const v = (t.susp || [])[k];
+        z.style.display = t.susp && v != null ? "" : "none";
+        z.setAttribute("stroke", v >= 0.15 ? K("#ef4444") : v >= 0.01 ? K("#f59e0b") : "rgba(160,180,195,.55)");
+      });
+      $("dmgpct").textContent = `${Math.round(100 - dm.reduce((a, b) => a + Math.min(b, 2), 0) / 16 * 100)}%`;
+    } else if (B === "classement") {
+      const clsCol = c => /hyper/i.test(c) ? K("#ef4444") : /p2|lmp/i.test(c) ? "#3b82f6" : /gt/i.test(c) ? K("#f59e0b") : "#9a9a9a";
+      const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+      $("classement").innerHTML = (d.stand || []).map(g => `<div class="ch"><i style="background:${clsCol(g.cls)}"></i>${esc(g.cls || "—")} · ${g.n}</div>` +
+        g.rows.map(r => r.gapline ? `<div class="dots">···</div>` :
+          `<div class="cr${r.me ? " me" : ""}"><span class="p">${r.cp}</span><span${r.pits ? ' style="color:#9a9a9a"' : ""}>${esc(r.name)}${r.pits ? " (stand)" : ""}</span><span class="g">${r.gap == null ? "" : (r.gap > 0 ? "-" : "+") + Math.abs(r.gap).toFixed(1)}</span></div>`).join("")).join("");
+    } else if (B === "carte") {
+      if (d.mapt && d.mapt !== mapTrk) {  // nouveau circuit : on oublie le tracé de l'ancien
+        mapTrk = d.mapt; mapPts = null; mapBox = null; mapLine = ""; mapAt = 0;
+      }
+      const vNew = d.mapv != null && d.mapv !== mapVer;
+      if ((!mapPts || vNew) && Date.now() - mapAt > (mapPts ? 3000 : 1500)) {
+        mapAt = Date.now();
+        const t = mapTrk, v = d.mapv;
+        fetch("/api/map").then(r => r.json()).then(j => {
+          const pts = (j.points || []).filter(Boolean);
+          if (t !== mapTrk || (j.track && t && j.track !== t)) return;
+          mapVer = v;
+          if (pts.length > 10) { mapPts = pts; mapBox = null; mapLine = ""; }
+        }).catch(() => {});
+      }
+      const clsCol = c => /hyper/i.test(c) ? K("#ef4444") : /p2|lmp/i.test(c) ? "#3b82f6" : /gt/i.test(c) ? K("#f59e0b") : "#9a9a9a";
+      if (mapPts) {
+        if (!mapBox) {
+          let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+          for (const p of mapPts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+          const k = 270 / Math.max(x1 - x0, z1 - z0, 1);
+          mapBox = { x0, z1, k, ox: (300 - (x1 - x0) * k) / 2, oy: (300 - (z1 - z0) * k) / 2 };
+        }
+        const P = (x, z) => [((x - mapBox.x0) * mapBox.k + mapBox.ox).toFixed(1), ((mapBox.z1 - z) * mapBox.k + mapBox.oy).toFixed(1)];
+        const line = mapPts.map(p => P(p[0], p[1]).join(",")).join(" ");
+        if (line !== mapLine) {
+          mapLine = line;
+          // les 3 secteurs (le 3e entier de chaque point) : une ligne par secteur, et un trait à chaque changement
+          mapSecs = [0, 1, 2].map(sec => {
+            const segs = []; let seg = [];
+            mapPts.forEach((p, i) => {
+              const nx = mapPts[(i + 1) % mapPts.length];
+              if (p[2] === sec) { seg.push(P(p[0], p[1]).join(",")); if (nx[2] !== sec) seg.push(P(nx[0], nx[1]).join(",")); }
+              else if (seg.length) { segs.push(seg); seg = []; }
+            });
+            if (seg.length) segs.push(seg);
+            return segs.filter(sg => sg.length > 1).map(sg => sg.join(" "));
+          });
+          let ticks = "";
+          mapPts.forEach((p, i) => {
+            const nx = mapPts[(i + 1) % mapPts.length];
+            if (p[2] != null && nx[2] != null && nx[2] !== p[2]) { const [a, b] = P(nx[0], nx[1]); ticks += `<circle cx="${a}" cy="${b}" r="4" fill="#d0d0d0" stroke="#000"/>`; }
+          });
+          mapYel = null;
+          $("msvg").innerHTML = `<polygon points="${line}" fill="none" stroke="#3a3a3a" stroke-width="9" stroke-linejoin="round"/><polygon points="${line}" fill="none" stroke="#777" stroke-width="2" stroke-linejoin="round"/><g id="myel"></g>${ticks}<g id="mdots"></g>`;
+        }
+        // secteur sous drapeau jaune : en jaune (tout le circuit en FCY / safety car)
+        const yel = (d.ysec || []).join(",");
+        if (yel !== mapYel && $("myel")) {
+          mapYel = yel;
+          $("myel").innerHTML = (d.ysec || []).map(n => (mapSecs[n - 1] || []).map(pl => `<polyline points="${pl}" fill="none" stroke="#FFD60A" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>`).join("")).join("");
+        }
+        // voitures : le jeu ne donne leur position que 5 fois/s ; on les fait glisser entre deux positions
+        mapFrom = mapCur; mapTo = (d.cars || []).filter(c => !c.pits).map(c => ({ me: c.me, col: clsCol(c.cls), xy: P(c.x, c.z).map(Number) }));
+        mapAcc = ACC[d.accent] || "#22d3ee"; mapT0 = performance.now();
+      } else {
+        $("msvg").innerHTML = `<text x="150" y="150" fill="#8a8a8a" font-size="14" text-anchor="middle">${en ? "Map: drive one lap" : "Carte : fais un tour"}</text>`;
+      }
+    } else if (B === "inputs") {
+      // courbes des 5 dernières secondes : gaz (vert), frein (rose), volant (blanc, centre = tout droit)
+      const n = d.inp || { thr: 0, brk: 0, steer: 0 };
+      // tour de référence (celui de la page Comparer : le plus rapide des pilotes importés, sinon ton record),
+      // relu toutes les 5 s ; ses courbes sont prises au même endroit du circuit que toi
+      if (Q.get("ref") !== "0" && performance.now() - REFT > 5000) {
+        REFT = performance.now();
+        fetch("/api/ovref").then(r => r.json()).then(j => { REF = j && j.b ? j : null; }).catch(() => {});
+      }
+      const at = (arr, f) => arr && f != null ? arr[Math.min(arr.length - 1, Math.max(0, Math.floor(f * arr.length)))] : null;
+      const rv = REF && n.f != null ? [at(REF.t, n.f), at(REF.b, n.f), at(REF.s, n.f)] : [null, null, null];
+      INP.push([n.thr || 0, n.brk || 0, n.steer || 0, rv[0] == null ? null : rv[0] / 100, rv[1] == null ? null : rv[1] / 100, rv[2] == null ? null : rv[2] / 100]);
+      if (INP.length > 150) INP.shift();
+      const cv = $("icv"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
+      g.clearRect(0, 0, W, H);
+      g.strokeStyle = "rgba(150,170,185,.18)"; g.lineWidth = 1;
+      [0.25, 0.5, 0.75].forEach(k => { g.beginPath(); g.moveTo(0, H * k); g.lineTo(W, H * k); g.stroke(); });
+      const line = (idx, col, f, w) => {
+        g.strokeStyle = col; g.lineWidth = w; g.lineJoin = "round"; g.beginPath();
+        INP.forEach((p, i) => { const x = W - (INP.length - 1 - i) * (W / 149), y = f(p[idx]); i ? g.lineTo(x, y) : g.moveTo(x, y); });
+        g.stroke();
+      };
+      // référence : pointillés, mêmes couleurs, plus pâles (dessinés dessous)
+      const dash = (idx, col, f, w) => {
+        g.setLineDash([4, 3]); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); let on = false;
+        INP.forEach((p, i) => { if (p[idx] == null) { on = false; return; } const x = W - (INP.length - 1 - i) * (W / 149), y = f(p[idx]); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; });
+        g.stroke(); g.setLineDash([]);
+      };
+      if (REF) {
+        dash(5, "rgba(244,248,251,.35)", v => H / 2 - v * (H / 2 - 2), 1.2);
+        dash(3, DALTO ? "rgba(56,189,248,.7)" : "rgba(74,222,128,.7)", v => H - 2 - v * (H - 4), 1.8);
+        dash(4, DALTO ? "rgba(255,140,26,.75)" : "rgba(251,113,133,.75)", v => H - 2 - v * (H - 4), 1.8);
+        g.font = "bold 10px system-ui, sans-serif"; g.fillStyle = "rgba(230,240,248,.75)"; g.textAlign = "left";
+        const tm = REF.lap ? " " + fmt(REF.lap) : "";
+        g.fillText(`- - ${REF.who || (en ? "your best" : "ton record")}${tm}`, 4, 11);
+      }
+      line(2, "rgba(244,248,251,.55)", v => H / 2 - v * (H / 2 - 2), 1.5);
+      line(0, K("#4ade80"), v => H - 2 - v * (H - 4), 2.5);
+      line(1, K("#fb7185"), v => H - 2 - v * (H - 4), 2.5);
+      $("ibt").style.height = `${Math.round((n.thr || 0) * 100)}%`; $("ibb").style.height = `${Math.round((n.brk || 0) * 100)}%`;
+      $("isi").style.left = `${50 + Math.max(-1, Math.min(1, n.steer || 0)) * 50}%`;
+    } else if (B === "radar") {
+      const R = d.radar || { cars: [], live: false, rng: 30 }, rc = d.rcfg || {};
+      const acc = ACC[d.accent] || "#22d3ee", PINK = "#ff3da5", rng = R.rng || 30, k = 118 / rng;  // pixels par mètre
+      const clsCol = c => /hyper/i.test(c) ? K("#ef4444") : /p2|lmp/i.test(c) ? "#3b82f6" : /gt/i.test(c) ? K("#f59e0b") : "#9a9a9a";
+      const L = 4.8 * k, W = 2.0 * k, rx = 0.6 * k;
+      const car = (x, y, a, fill, extra) => `<g transform="translate(${(x * k).toFixed(1)} ${(-y * k).toFixed(1)}) rotate(${a})"><rect x="${(-W / 2).toFixed(1)}" y="${(-L / 2).toFixed(1)}" width="${W.toFixed(1)}" height="${L.toFixed(1)}" rx="${rx.toFixed(1)}" fill="${fill}" stroke="#000" stroke-opacity=".6"/>${extra || ""}</g>`;
+      let h = `<circle r="126" fill="#0d1117" stroke="${acc}" stroke-opacity=".35"/>`;
+      for (let m = 10; m <= rng; m += 10) h += `<circle r="${(m * k).toFixed(1)}" fill="none" stroke="${acc}" stroke-opacity="${m === rng ? .3 : .15}"/>`;
+      h += `<line x1="0" y1="-126" x2="0" y2="126" stroke="${acc}" stroke-opacity=".1"/><line x1="-126" y1="0" x2="126" y2="0" stroke="${acc}" stroke-opacity=".1"/>`;
+      // à hauteur de ta voiture : barre rose sur le côté (pâle = proche, vive = collée)
+      for (const [side, sx] of [["left", -1], ["right", 1]]) {
+        const lv = R[side] || 0;
+        const bw = Math.max(4, 0.8 * k), bx = sx * 4.6 * k - (sx < 0 ? bw : 0);  // juste au-delà de la zone « à côté » (4 m)
+        if (lv) h += `<rect x="${bx.toFixed(1)}" y="${(-0.75 * L).toFixed(1)}" width="${bw.toFixed(1)}" height="${(1.5 * L).toFixed(1)}" rx="${(bw / 2).toFixed(1)}" fill="${PINK}" opacity="${lv > 1 ? 1 : .45}"/>`;
+      }
+      for (const c of R.cars || []) {
+        const dist = Math.hypot(c.x, c.y), op = Math.max(0, Math.min(1, (rng + 3 - dist) / (rng * 0.2 + 3)));  // fondu au bord
+        if (op <= 0) continue;
+        const fill = c.lvl > 1 ? PINK : rc.colors === "danger" ? (c.lvl ? "#c77aa0" : "#6b7280") : clsCol(c.cls);
+        const lab = rc.label !== "none" && c.cp ? `<text y="${(0.45 * k).toFixed(1)}" font-size="${Math.max(9, 1.4 * k).toFixed(0)}" font-weight="700" fill="#000" text-anchor="middle" transform="rotate(${-c.a})">${c.cp}</text>` : "";
+        const arrow = c.fast ? `<path d="M${(-0.9 * k).toFixed(1)} ${(-L / 2 - 0.9 * k).toFixed(1)} L0 ${(-L / 2 - 2 * k).toFixed(1)} L${(0.9 * k).toFixed(1)} ${(-L / 2 - 0.9 * k).toFixed(1)}" fill="none" stroke="${PINK}" stroke-width="2.5" stroke-linecap="round"/>` : "";
+        h += `<g opacity="${op.toFixed(2)}">${car(c.x, c.y, c.a, fill, lab + arrow)}</g>`;
+      }
+      h += car(0, 0, 0, acc);
+      if (!R.live) h += `<text y="${(L / 2 + 22).toFixed(0)}" fill="#8a8a8a" font-size="12" text-anchor="middle">${en ? "Radar: on track" : "Radar : en piste"}</text>`;
+      $("rsvg").innerHTML = h;
+    } else if (B === "tuto") {
+      const u = d.tuto || (d.moving ? { step: 1, total: 32, text: en ? "Tutorial: move me with the mouse." : "Tuto : déplace-moi à la souris.", hint: "" } : null);
+      const acc = ACC[d.accent] || "#22d3ee";
+      $("tuh").style.borderLeftColor = acc;
+      $("tuh").textContent = u ? (en ? `TUTORIAL · STEP ${u.step} / ${u.total}` : `TUTO · ÉTAPE ${u.step} / ${u.total}`) : "";
+      $("tut").textContent = u ? u.text : "";
+      $("tuo").textContent = u ? (u.hint || "") : "";
+      $("tuo").style.color = acc;
+    } else {
+      const r = d.radio || (d.moving ? { text: en ? "Apex Radio: move me with the mouse." : "Apex Radio : déplace-moi à la souris.", age: null } : null);
+      $("rl").style.background = r && r.urgent ? "#e0341e" : (ACC[d.accent] || "#22d3ee");
+      $("rl").style.color = r && r.urgent ? "#fff" : "#000";
+      $("rt").textContent = r ? r.text : "";
+      $("ra").textContent = r && r.age != null ? `${r.age}s` : "";
+      // 27/12 (joueur, OBS) : le bloc disparaît quand la radio se tait, et revient à la phrase suivante
+      $("radio").style.opacity = r ? "1" : "0";
+    }
+    fit();
+  } catch (e) { /* Apex redémarre : on réessaie */ }
+}
+// fréquence de mise à jour : juste ce qu'il faut pour chaque bloc (moins de travail pour le PC pendant la course)
+const EVERY = { inputs: 33, radar: 50, compteur: 50, delta: 100, carte: 200, relatif: 250, radio: 400, tuto: 500, essence: 1000, pneus: 1000, classement: 1000 };
+setInterval(tick, EVERY[B] || 500);
+tick();
+</script>
+</body>
+</html>

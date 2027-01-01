@@ -2,7 +2,7 @@
 Voix de l'ingénieur (étape 2).
 
 - Voix principale : Piper (gratuit, local). Plusieurs voix au choix (menu « Voix » du tableau de bord),
-  par défaut « Jessica » en français et « LJ » en anglais. Chaque fichier de voix (~60 à 115 Mo)
+  par défaut « Estelle » (Pocket TTS, Kyutai) en français et « LJ » en anglais. Chaque fichier de voix (~60 à 115 Mo)
   est téléchargé une seule fois, la première fois qu'on la choisit.
 - Effet radio : filtre passe-bande + légère saturation + petit "clic" de micro.
 - Secours : si Piper n'est pas disponible, la voix intégrée de Windows prend le relais.
@@ -19,7 +19,6 @@ import re
 import subprocess
 import sys
 import threading
-import urllib.request
 import wave
 from pathlib import Path
 
@@ -32,10 +31,50 @@ import i18n
 
 # Voix proposées : seulement des licences libres sans restriction commerciale (vérifié sur les MODEL_CARD de Piper).
 # id -> (langue, nom du modèle, dossier sur Hugging Face, n° de voix, nom affiché, femme ?, taille en Mo)
+KOKORO = "kokoro"  # « dossier » des voix Kokoro (pas sur le dépôt des voix Piper)
+KOKORO_MODEL = "kokoro-v1.0"
+KOKORO_URL = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+KOKORO_RATE = 24000
+# 1re lettre du nom de la voix Kokoro -> langue espeak-ng (a : américain, b : britannique, i : italien)
+KOKORO_LANG = {"a": "en-us", "b": "en-gb-x-rp", "i": "it"}
+# Voix Pocket TTS (Kyutai, modèle français 6 couches, CC BY 4.0), converties pour Apex Radio sans PyTorch (pocket.py,
+# tools/pocket_export.py). Fichiers joints à une version de test du dépôt (jamais « latest »), pas d'autre hébergeur.
+POCKET = "pocket"
+POCKET_MODEL = "pocket-fr"
+POCKET_URL = "https://github.com/ApexRadio/apex-radio/releases/download/voix-pocket-1/"
+POCKET_FILES = ("flow_main_int8.onnx", "flow_net_int8.onnx", "mimi_decoder.onnx", "text_embed.npy", "tokenizer.json")
+POCKET_RATE = 24000
 VOICES = {
-    "jessica": ("fr", "fr_FR-upmc-medium", "fr/fr_FR/upmc/medium/", 0, "Jessica", True, 77),  # CC BY-SA 4.0 (MaryTTS upmc)
-    "pierre": ("fr", "fr_FR-upmc-medium", "fr/fr_FR/upmc/medium/", 1, "Pierre", False, 77),  # même fichier que Jessica
+    # 21/12 : Estelle et Paul remplacent Jessica et Pierre (enregistrements upmc à la licence douteuse, retirés du choix)
+    "estelle": ("fr", POCKET_MODEL, POCKET, "estelle", "Estelle", True, 170),  # Pocket TTS ; voix : enregistrement CC0
+    "paul": ("fr", POCKET_MODEL, POCKET, "paul", "Paul", False, 170),  # Pocket TTS ; voix : VCTK p259, CC BY 4.0
     "siwis": ("fr", "fr_FR-siwis-medium", "fr/fr_FR/siwis/medium/", 0, "Siwis", True, 63),  # CC BY 4.0 (SIWIS, Univ. Édimbourg)
+    # 24/12 : pack de voix (idée de Laurent : « récupérer le maximum de voix »). Les autres voix libres du catalogue
+    # Pocket TTS, avec le même modèle français qu'Estelle et Paul : seul l'état de la voix (~3 Mo) est à télécharger.
+    # Voix anglaises qui parlent français (léger accent). États de voix Kyutai (kyutai/pocket-tts-without-voice-cloning,
+    # révision a7056f50) faits à partir de kyutai/tts-voices : VCTK (CC BY 4.0, Univ. Édimbourg), voice-zero et
+    # voice-donations (CC0), alba-mackenna (CC BY 4.0). Écartées : Cosette (Expresso) et Jean (EARS), usage non commercial.
+    **{
+        k: ("fr", POCKET_MODEL, POCKET, k.removesuffix("_fr"), name, fem, 3)
+        for k, name, fem in (
+            ("alba", "Alba", True),  # alba-mackenna/casual.wav, CC BY 4.0
+            ("anna", "Anna", True),  # VCTK p228
+            ("azelma", "Azelma", True),  # VCTK p303
+            ("eponine", "Éponine", True),  # VCTK p262
+            ("eve", "Eve", True),  # VCTK p361
+            ("fantine", "Fantine", True),  # VCTK p244
+            ("jane", "Jane", True),  # VCTK p339
+            ("mary", "Mary", True),  # VCTK p333
+            ("vera", "Vera", True),  # VCTK p229
+            ("caro_davy", "Caro", True),  # voice-zero, CC0
+            ("george", "George", False),  # VCTK p315
+            ("charles", "Charles", False),  # VCTK p254
+            ("michael_fr", "Michael", False),  # VCTK p360 (id « michael » déjà pris par la voix anglaise Kokoro)
+            ("bill_boerst", "Bill", False),  # voice-zero, CC0
+            ("peter_yearsley", "Peter", False),  # voice-zero, CC0
+            # Marius, Javert et Stuart retirées le 25/12 : « horribles » d'après Laurent
+        )
+    },
     "lj": ("en", "en_US-ljspeech-high", "en/en_US/ljspeech/high/", 0, "LJ", True, 114),  # domaine public (LJ Speech)
     "kristin": ("en", "en_US-kristin-medium", "en/en_US/kristin/medium/", 0, "Kristin", True, 64),  # domaine public (LibriVox)
     "john": ("en", "en_US-john-medium", "en/en_US/john/medium/", 0, "John", False, 64),  # domaine public (LibriVox)
@@ -56,10 +95,16 @@ VOICES = {
     "sharvard": ("es", "es_ES-sharvard-medium", "es/es_ES/sharvard/medium/", 1, "Sharvard", True, 77),
     "davefx": ("es", "es_ES-davefx-medium", "es/es_ES/davefx/medium/", 0, "Davefx", False, 63),
     "paola": ("it", "it_IT-paola-medium", "it/it_IT/paola/medium/", 0, "Paola", True, 63),
+    # 28/12 : voix d'homme en italien (un joueur n'avait que Paola) ; Kokoro-82M, Apache 2.0
+    "nicola": ("it", KOKORO_MODEL, KOKORO, "im_nicola", "Nicola (Kokoro)", False, 350),
     "faber": ("pt", "pt_BR-faber-medium", "pt/pt_BR/faber/medium/", 0, "Faber", False, 63),
     "cadu": ("pt", "pt_BR-cadu-medium", "pt/pt_BR/cadu/medium/", 0, "Cadu", False, 63),
     "nathalie": ("nl", "nl_BE-nathalie-medium", "nl/nl_BE/nathalie/medium/", 0, "Nathalie", True, 63),
     "pim": ("nl", "nl_NL-pim-medium", "nl/nl_NL/pim/medium/", 0, "Pim", False, 63),
+    # anglais, moteur Kokoro (13/12 : « la voix fait robotique ») : modèle Kokoro-82M, licence Apache 2.0, local comme
+    # Piper. Le « speaker » est le nom de la voix Kokoro ; un seul modèle (~350 Mo) pour toutes les voix Kokoro.
+    "michael": ("en", KOKORO_MODEL, KOKORO, "am_michael", "Michael (Kokoro)", False, 350),
+    "emma": ("en", KOKORO_MODEL, KOKORO, "bf_emma", "Emma (Kokoro)", True, 350),
     # turc : Ceren et Kaan parlent avec les voix neuronales de Microsoft (en ligne, voir ONLINE) ;
     # sans internet, c'est la voix Piper indiquée ici (DFKI, CC BY-NC-SA 4.0 : usage non commercial) qui prend le relais
     "ceren": ("tr", "tr_TR-dfki-medium", "tr/tr_TR/dfki/medium/", 0, "Ceren", True, 63),
@@ -84,7 +129,7 @@ PREWARM_TR = (
     "Cezayı çekmek için son tur, bu turun sonunda pite gir!",
     "Araçtan bir parça koptu.",
 )
-DEFAULT = {"fr": "jessica", "en": "lj", "de": "kerstin", "es": "sharvard", "it": "paola", "pt": "faber", "nl": "nathalie", "tr": "kaan"}
+DEFAULT = {"fr": "estelle", "en": "lj", "de": "kerstin", "es": "sharvard", "it": "paola", "pt": "faber", "nl": "nathalie", "tr": "kaan"}
 # prononciation des symboles, et virgule décimale (3,6) ou point (3.6), par langue de voix
 SPOKEN = {
     "fr": (" pour cent", " degrés", True),
@@ -94,7 +139,7 @@ SPOKEN = {
     "it": (" per cento", " gradi", True),
     "pt": (" por cento", " graus", True),
     "nl": (" procent", " graden", True),
-    "tr": (" yüzde", " derece", True),  # turc : « yüzde 50 » (avant le nombre), voir spoken()
+    "tr": (" yüzde", " derece", True),
 }
 CHOICE = dict(DEFAULT)  # langue -> id de voix choisie (rempli depuis config.json au démarrage)
 
@@ -123,28 +168,118 @@ def engineer_female() -> bool:
     return VOICES[current_id()][5]
 
 
+PACK = {k for k, v in VOICES.items() if v[2] == POCKET and k not in ("estelle", "paul")}  # le pack de voix du 24/12
+# 24/12 (idée d'un membre, relayée par Laurent) : un portrait par ingé dans le choix de la voix, une image par voix :
+# ui/portraits/<id de la voix>.webp (personnages inventés, images générées par IA pour Apex Radio).
+PORTRAITS = Path(__file__).resolve().parent / "ui" / "portraits"
+
+
+def portrait(k: str) -> Path | None:
+    """Le portrait de la voix k, s'il y en a un (sinon le tableau de bord montre l'initiale)."""
+    f = PORTRAITS / f"{k}.webp"
+    return f if re.fullmatch(r"[a-z_]+", k) and f.is_file() else None
+
+
+def _size_mb(k: str) -> int:
+    """Ce qu'il reste à télécharger : pour une voix Pocket, seulement son état (~3 Mo) si le modèle est déjà là."""
+    v = VOICES[k]
+    if v[2] == POCKET:
+        model_here = all(f.exists() for f in Voice._files(k) if f.parent.name != "voix")
+        return 3 if model_here else 170
+    return v[6]
+
+
 def catalog(lang: str | None = None) -> list[dict]:
-    """Voix proposées pour une langue, pour le menu du tableau de bord."""
+    """Voix proposées pour une langue, pour le menu du tableau de bord (pack : rangées à part dans le menu)."""
     lang = voice_lang(lang)
     return [
         {
             "id": k,
             "name": v[4],
             "female": v[5],
-            "mb": v[6],
+            "mb": _size_mb(k),
             "online": k in ONLINE,
             "label": v[4] + (" · çevrimdışı" if k.endswith("_cd") else ""),
-            "ready": k in ONLINE or (MODELS / f"{v[1]}.onnx").exists() or (BUNDLED / f"{v[1]}.onnx").exists(),
+            "ready": k in ONLINE or all(f.exists() for f in Voice._files(k)),
+            "pack": k in PACK,
+            "portrait": portrait(k) is not None,
         }
         for k, v in VOICES.items()
         if v[0] == lang
     ]
 
 
+OLD_FR = {"jessica": ("estelle", "Jessica"), "pierre": ("paul", "Pierre")}  # 21/12 : voix retirées -> remplaçantes
+
+
+def migrate_choice(choice: dict) -> tuple[str, str] | None:
+    """Jessica -> Estelle, Pierre -> Paul (voix retirées). Renvoie (ancien nom, nouveau nom) pour l'annoncer, ou None."""
+    old = choice.get("fr")
+    if old in OLD_FR:
+        choice["fr"] = OLD_FR[old][0]
+        return OLD_FR[old][1], VOICES[OLD_FR[old][0]][4]
+    return None
+
+
 BASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 SPEAKER = 0
 SPEED = 0.92  # < 1 = plus rapide
-RADIO_EFFECT = True
+# 24/12 (intonation, idée de Laurent du 17/12 : débit selon l'urgence) : le spotter et les messages urgents (box,
+# drapeaux, contact) un peu plus vite que les infos. 1.0 = même débit pour tout.
+FAST = 1.08
+EXCLAIM = True  # voix Pocket : les « ! » sont gardés (le ton change : « Victoire ! », « À gauche ! »)
+# effet radio (filtre, saturation, clic de micro) ; réglable : ⚙️ Réglages > Effet radio. Coupé par défaut depuis le 23/12
+# (Laurent : « les voix sont beaucoup mieux sans l'effet radio ; si les gens veulent le mettre, ils le cocheront »)
+RADIO_EFFECT = False
+
+
+def trim_wav(wav: bytes, lead: float = 0.03, tail: float = 0.12) -> bytes:
+    """28/12 (joueurs LMU : « le spotter annonce tard ») : les voix commencent par ~0,25 s de silence, entendu comme du
+    retard. On le retire des phrases prêtes à l'avance (spotter, drapeaux), en gardant un souffle avant et après."""
+    try:
+        import numpy as np
+
+        with wave.open(io.BytesIO(wav)) as w:
+            rate, ch, sw = w.getframerate(), w.getnchannels(), w.getsampwidth()
+            x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16)
+        if sw != 2 or ch != 1 or not len(x):
+            return wav
+        a = np.abs(x.astype(np.int32))
+        loud = np.nonzero(a > 0.05 * a.max())[0]
+        if not len(loud):
+            return wav
+        i, j = max(0, loud[0] - int(lead * rate)), min(len(x), loud[-1] + int(tail * rate))
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(rate)
+            w.writeframes(x[i:j].tobytes())
+        return buf.getvalue()
+    except Exception:
+        return wav
+
+
+# 28/12 : drapeaux préparés à l'avance (phrases figées de strategy._flags), comme le spotter
+WARM_URGENT = (
+    "Drapeau jaune ! Ralentis.",
+    "Drapeau jaune sur tout le circuit, on ralentit !",
+    "Drapeau jaune ! Pas de dépassement, on lève le pied.",
+    "Drapeau bleu, voiture plus rapide derrière. Laisse-la passer.",
+    "Bleu ! Une voiture plus rapide arrive, garde ta ligne et laisse passer.",
+    "Full course yellow! Slow down.",
+    "Full course yellow, slow it down!",
+    "Full course yellow! No overtaking, ease off.",
+    "Blue flag, faster car behind. Let it through.",
+    "Blue flag! Faster car coming, hold your line and let it by.",
+)
+
+
+def debit(text: str, spot: bool = False, urgent: bool = False) -> float:
+    """Débit d'une phrase : le spotter et les alertes courtes (« Box, box ! », « Limiteur ! ») un peu plus vite ;
+    les infos et les réponses à tes questions (urgentes elles aussi, mais plus longues) au débit normal."""
+    words = [w for w in text.split() if any(c.isalnum() for c in w)]  # « ! » seul n'est pas un mot
+    return FAST if spot or (urgent and len(words) <= 5) else 1.0
 
 
 _TR_UNITS = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
@@ -291,8 +426,9 @@ _TR_SPELL = [
 ]
 
 
-def spoken(text: str, keep_excl: bool = False) -> str:
-    """Adapte le texte pour qu'il soit bien prononcé. keep_excl : garder « ! » (voix en ligne : meilleure intonation)."""
+def spoken(text: str, exclaim: bool = False) -> str:
+    """Adapte le texte pour qu'il soit bien prononcé. exclaim : garde les « ! » (voix Pocket : le ton monte, « Victoire ! »
+    sonne comme une victoire ; Piper et Kokoro les lisent moins bien, elles gardent le point)."""
     pct, deg, comma = SPOKEN.get(voice_lang(), SPOKEN["en"])
     if comma:
         text = re.sub(r"(\d)\.(\d)", r"\1,\2", text)  # 3.6 -> 3,6
@@ -305,7 +441,9 @@ def spoken(text: str, keep_excl: bool = False) -> str:
             text = rx.sub(rep, text)
     text = text.replace("%", pct).replace("°", deg)
     text = re.sub(r"\bP(\d+)\b", r"P \1", text)
-    if not keep_excl:
+    if exclaim:
+        text = re.sub(r"\s+([!?.,;:])", r"\1", text)  # « À gauche ! » -> « À gauche! » (l'espace devient un mot vide)
+    else:
         text = text.replace("!", ".")
     if voice_lang() == "fr":
         # « spotter » et même « spotteur » sont lus à l'anglaise par la voix (« spoté », « spotiou »).
@@ -317,7 +455,9 @@ def spoken(text: str, keep_excl: bool = False) -> str:
 def _download(url: str, dest: Path, progress=None) -> None:
     tmp = dest.with_suffix(dest.suffix + ".part")
     print(f"  Téléchargement de la voix : {dest.name} …")
-    with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+    import net
+
+    with net.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
         total = int(r.headers.get("Content-Length") or 0)
         done = 0
         while chunk := r.read(1 << 16):
@@ -336,6 +476,8 @@ _FEM = {"place", "seconde", "minute", "pénalité", "voiture", "fois", "position
 _WORDS = ("tour", "seconde", "minute", "litre", "arrêt", "place", "pénalité", "degré", "dixième", "voiture", "position")
 _PL_RE = re.compile(r"(?<![\d,.])(\d+(?:[.,]\d+)?)\s(" + "|".join(_WORDS) + r")s?\b")
 _SPELL = [
+    # 23/12 (tuto) : « des bips » était lu « bipse » ; au pluriel, le s ne se prononce pas
+    (re.compile(r"\b(b)ips\b", re.I), r"\1ip"),
     (re.compile(r"\bsetups\b", re.I), "sétups"),
     (re.compile(r"\bsetup\b", re.I), "sétup"),
     # lettres seules : écrites comme on les dit (un « é » seul était lu « e accent aigu », « E » seul disparaissait)
@@ -374,6 +516,41 @@ def speakable_fr(text: str) -> str:
     return t
 
 
+VOL_MIN, VOL_QUIET, VOL_MAX = 0.1, 0.6, 1.6  # réglage du volume (barre des Réglages)
+
+
+def quiet_gain(volume: float) -> float:
+    """Sous 0,6 le son baisse en proportion (0,1 = environ 6 fois moins fort) ; au-dessus, inchangé."""
+    return max(VOL_MIN, min(1.0, volume / VOL_QUIET))
+
+
+def _quieter(pcm16: bytes, volume: float) -> bytes:
+    """Sans effet radio : même réglage de volume pour les oreilles sensibles (au-dessus de 0,6, rien ne change)."""
+    g = quiet_gain(volume)
+    if g >= 1.0:
+        return pcm16
+    import numpy as np
+
+    x = np.frombuffer(pcm16, dtype=np.int16).astype(np.float32) * g
+    return x.astype(np.int16).tobytes()
+
+
+def _louder(pcm16: bytes, volume: float) -> bytes:
+    """Sans effet radio, pour Estelle et Paul (Pocket) : leur voix sort bien plus bas que celles de Piper (23/12,
+    Laurent : « beaucoup mieux sans le mode radio, mais on ne l'entend pas beaucoup »). On la ramène à un niveau fort
+    et régulier (légère compression, sans couleur radio), puis le réglage de volume s'applique."""
+    import numpy as np
+
+    x = np.frombuffer(pcm16, dtype=np.int16).astype(np.float32) / 32768.0
+    peak = float(np.max(np.abs(x))) if len(x) else 0.0
+    if peak < 1e-4:
+        return pcm16
+    comp = min(max(volume, VOL_QUIET), VOL_MAX)  # 0,6 à 1,6
+    k = 1.2 + 0.8 * comp  # compression douce : 1,7 à 2,5
+    y = np.tanh(k * x / peak) / np.tanh(k) * min(0.97, 0.62 + 0.22 * comp) * quiet_gain(volume)
+    return (y * 32767).astype(np.int16).tobytes()
+
+
 def _radio(pcm16: bytes, rate: int, volume: float = 1.3) -> bytes:
     """Effet radio : bande 300–3400 Hz, saturation douce, petit clic de micro."""
     import numpy as np
@@ -383,13 +560,117 @@ def _radio(pcm16: bytes, rate: int, volume: float = 1.3) -> bytes:
     f = np.fft.rfftfreq(len(x), 1 / rate)
     gain = np.clip((f - 200) / 150, 0, 1) * np.clip((3800 - f) / 600, 0, 1)
     x = np.fft.irfft(spec * gain, n=len(x))
-    # volume : plus de "compression" radio + niveau plus haut (1.0 = ancien niveau, 1.6 = max)
-    x = np.tanh(2.2 * volume * x / (np.max(np.abs(x)) or 1.0)) * min(0.99, 0.6 + 0.25 * volume)
+    # volume : plus de "compression" radio + niveau plus haut (1.0 = ancien niveau, 1.6 = max). Sous 0,6
+    # (oreilles sensibles, 18/12) : même son de radio, juste plus bas, clics de micro compris
+    comp = max(volume, VOL_QUIET)
+    x = np.tanh(2.2 * comp * x / (np.max(np.abs(x)) or 1.0)) * min(0.99, 0.6 + 0.25 * comp) * quiet_gain(volume)
     i = np.arange(int(rate * 0.012))
-    click = 0.5 * np.sin(i * 0.9) * np.exp(-i / 40)
+    click = 0.5 * quiet_gain(volume) * np.sin(i * 0.9) * np.exp(-i / 40)
     gap = np.zeros(int(rate * 0.04))
     y = np.concatenate([click, gap, x, gap, click])
     return (np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes()
+
+
+def light_options(threads: int = 2):
+    """Réglages du calcul de la voix : peu de cœurs, et pas d'attente active entre deux calculs, pour que le jeu
+    garde ses images par seconde (retour d'un pilote, 20/12 : grosse chute d'images/s à chaque phrase)."""
+    import onnxruntime as ort
+
+    so = ort.SessionOptions()
+    so.intra_op_num_threads = threads
+    so.inter_op_num_threads = 1
+    so.add_session_config_entry("session.intra_op.allow_spinning", "0")
+    so.add_session_config_entry("session.inter_op.allow_spinning", "0")
+    return so
+
+
+# 28/12 (plusieurs joueurs, dont un Ryzen 7 5700X avec Paul : chutes d'images/s quand l'ingé parle). Les voix Pocket
+# (Estelle, Paul, le pack) se calculent pendant que l'ingé parle. Mesuré : le même travail au total sur 1 ou 2 cœurs
+# (≈ 0,4 s de calcul par seconde de voix), mais sur 1 seul cœur il est étalé au lieu de prendre deux cœurs d'un coup,
+# et reste plus de 2 fois plus rapide que la parole, même sur un petit processeur. Le fil de la voix passe aussi en
+# priorité la plus basse de Windows (Voice._worker) : le jeu passe avant.
+POCKET_THREADS = 1
+
+
+def lower_this_thread() -> bool:
+    """Le fil qui calcule la voix passe en priorité « la plus basse » (Windows seulement, ce fil seulement)."""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        k = ctypes.windll.kernel32
+        return bool(k.SetThreadPriority(k.GetCurrentThread(), -2))  # THREAD_PRIORITY_LOWEST
+    except Exception:
+        return False
+
+
+def light_session(model):
+    import onnxruntime as ort
+
+    return ort.InferenceSession(str(model), light_options(), providers=["CPUExecutionProvider"])
+
+
+class KokoroEngine:
+    """Kokoro-82M (Apache 2.0) en ONNX, sans nouvelle dépendance : onnxruntime et numpy (déjà là pour Piper), et
+    l'espeak-ng de Piper pour les phonèmes (comme kokoro-onnx). Anglais et italien (la voix française de Kokoro est la
+    même personne que Siwis, en à peine mieux)."""
+
+    def __init__(self, model: Path, voices: Path) -> None:
+        import json as _json
+
+        import numpy as np
+
+        self.sess = light_session(model)
+        self.inputs = {i.name: i.type for i in self.sess.get_inputs()}
+        self.voices = np.load(str(voices))
+        self.vocab = _json.loads((Path(__file__).parent / "kokoro_vocab.json").read_text(encoding="utf-8"))
+        from piper.phonemize_espeak import EspeakPhonemizer
+
+        self.phon = EspeakPhonemizer()
+        try:
+            from piper.phonemize_espeak import ESPEAK_LOCK as lock
+        except ImportError:
+            lock = threading.Lock()
+        self.lock = lock
+
+    def phonemes(self, text: str, lang: str) -> list[str]:
+        """Une chaîne de phonèmes par phrase (comme kokoro-onnx : espeak-ng, accents, ponctuation gardée)."""
+        import unicodedata
+
+        with self.lock:
+            sents = self.phon.phonemize(lang, text)
+        out = []
+        for s in sents:
+            p = unicodedata.normalize("NFC", "".join(s)).replace("ʲ", "")
+            p = "".join(c for c in p if c in self.vocab).strip()
+            if p:
+                out.append(p)
+        return out
+
+    def synth(self, text: str, voice: str, speed: float = 1.05) -> bytes:
+        import numpy as np
+
+        lang = KOKORO_LANG.get(voice[:1], "en-us")
+        style_all = self.voices[voice]
+        tok_name = "input_ids" if "input_ids" in self.inputs else "tokens"
+        audio = []
+        for ph in self.phonemes(text, lang):
+            toks = [self.vocab[c] for c in ph if c in self.vocab][:510]
+            if not toks:
+                continue
+            style = style_all[min(len(toks), len(style_all)) - 1]
+            sp = np.array([speed], dtype=np.int32 if "int" in self.inputs.get("speed", "") else np.float32)
+            out = self.sess.run(
+                None, {tok_name: np.array([[0, *toks, 0]], dtype=np.int64), "style": np.asarray(style, np.float32), "speed": sp}
+            )
+            audio.append(np.asarray(out[0], np.float32).reshape(-1))
+            audio.append(np.zeros(int(KOKORO_RATE * 0.12), np.float32))
+        if not audio:
+            return b""
+        a = np.concatenate(audio)
+        a = a / max(1e-6, float(np.max(np.abs(a)))) * 0.9
+        return (a * 32767).astype(np.int16).tobytes()
 
 
 def output_devices() -> list[dict]:
@@ -406,6 +687,84 @@ def output_devices() -> list[dict]:
         return out
     except Exception:
         return []
+
+
+def beep_pcm(side: str, sr: int = 44100, vol: float = 0.35):
+    """Bips du spotter en stéréo (colonnes : gauche, droite)."""
+    import numpy as np
+
+    def tone(f, d):
+        t = np.arange(int(sr * d)) / sr
+        env = np.minimum(1, np.minimum(t, t[::-1]) / 0.006)  # attaque / fin douces : pas de clic
+        return (vol * np.sin(2 * np.pi * f * t) * env).astype("float32")
+
+    gap = np.zeros(int(sr * 0.05), dtype="float32")
+    if side == "brake":  # bip au point de freinage (essais) : un seul bip aigu dans les deux oreilles
+        mono = tone(1500, 0.07)
+        return np.stack([mono, mono], axis=1)
+    if side == "clear":
+        mono = np.concatenate([tone(660, 0.09), np.zeros(int(sr * 0.02), dtype="float32"), tone(520, 0.12)]) * 0.6
+        return np.stack([mono, mono], axis=1)
+    base = side.rstrip("2")  # iRacing : « left2 » / « right2 » = deux voitures du même côté → 3 bips de ce côté
+    n = 3 if base == "both" or side.endswith("2") else 2
+    mono = np.concatenate([x for _ in range(n) for x in (tone(1000 if base != "both" else 1250, 0.07), gap)])
+    zero = np.zeros_like(mono)
+    left = mono if base in {"left", "both"} else zero
+    right = mono if base in {"right", "both"} else zero
+    return np.stack([left, right], axis=1)
+
+
+# 23/12 : Apex se fermait d'un coup, sans message, quand le pilote appuyait sur le bouton radio pendant que l'ingé
+# parlait : le bip du micro (sd.play) fermait le flux de la voix au moment où la voix l'arrêtait elle-même (sd.stop),
+# deux fils sur le même flux PortAudio. Maintenant chaque son a son propre flux, et deux fils n'ouvrent, ne démarrent,
+# n'arrêtent ou ne ferment jamais un flux en même temps.
+PA_LOCK = threading.RLock()
+
+
+def play_stream(x, rate: int, dev=None, stop=None, latency="high") -> bool:
+    """Joue x (float32, mono ou stéréo) sur la sortie dev (None = sortie par défaut), dans un flux à lui.
+    stop() renvoie True : on coupe tout de suite. Renvoie False si le son a été coupé."""
+    import time as _t
+
+    import numpy as np
+    import sounddevice as sd
+
+    x = np.ascontiguousarray(x, dtype="float32")
+    if x.ndim == 1:
+        x = x[:, None]
+    pos, done = [0], threading.Event()
+
+    def cb(outdata, frames, t, status):
+        i = pos[0]
+        chunk = x[i : i + frames]
+        outdata[: len(chunk)] = chunk
+        if len(chunk) < frames:
+            outdata[len(chunk) :] = 0
+            raise sd.CallbackStop
+        pos[0] = i + frames
+
+    with PA_LOCK:
+        st = sd.OutputStream(
+            samplerate=rate, channels=x.shape[1], dtype="float32", device=dev, latency=latency, callback=cb, finished_callback=done.set
+        )
+        st.start()
+    cut = False
+    try:
+        end = _t.monotonic() + len(x) / float(rate) + 3.0  # sécurité : jamais bloqué si la sortie ne répond plus
+        while not done.wait(0.02):
+            if stop is not None and stop():
+                cut = True
+                break
+            if _t.monotonic() > end:
+                break
+    finally:
+        with PA_LOCK:
+            try:
+                if not done.is_set():
+                    st.abort()
+            finally:
+                st.close()
+    return not cut
 
 
 def output_index(name: str | None):
@@ -441,8 +800,10 @@ class Voice:
         self._cut = threading.Event()  # une annonce du spotter arrive : on coupe la phrase en cours
         self._busy = None  # None, "spot" ou "info" : ce qui est en train d'être dit
         self._spot_cache = {}  # phrases du spotter déjà prêtes (pas de calcul au moment de parler)
+        self._now_lock = threading.Lock()  # phrases prêtes jouées tout de suite (spotter, drapeaux)
         self._cache: dict = {}  # (voix en ligne, texte) -> (pcm16, débit) : phrases déjà reçues
         self._offline_until = 0.0  # voix en ligne injoignable : Piper jusqu'à cette heure
+        self._warm_urgent: set = set()  # drapeaux préparés à l'avance, dans la langue de la voix
         threading.Thread(target=self._worker, daemon=True).start()
 
     # ------------------------------------------------------------ chargement
@@ -453,7 +814,45 @@ class Voice:
             MODELS.mkdir(parents=True, exist_ok=True)
             vid = current_id()
             _, name, folder, speaker, shown, _, _ = VOICES[vid]
-            onnx, cfg = self._files(vid)
+            onnx, cfg = self._files(vid)[:2]
+            if folder == POCKET and not self._pocket_ok(vid):
+                # modèle Pocket introuvable ou illisible : Siwis (Piper) en attendant, sans changer le choix
+                vid = "siwis" if VOICES[vid][0] == "fr" else DEFAULT["en"]
+                _, name, folder, speaker, shown, _, _ = VOICES[vid]
+                onnx, cfg = self._files(vid)[:2]
+            if folder == POCKET:
+                if not all(f.exists() for f in self._files(vid)):
+                    if (self._piper is not None or getattr(self, "_pocket", None)) and self.loaded and self.loaded[0] == voice_lang():
+                        if not self.downloading:
+                            threading.Thread(target=self._fetch, args=(vid,), daemon=True).start()
+                        return
+                    self._fetch(vid)
+                pk = getattr(self, "_pocket", None)
+                if pk is None:
+                    import pocket
+
+                    self._pocket = pocket.PocketVoice(onnx.parent, speaker, sess_options=light_options(POCKET_THREADS))
+                elif getattr(self, "speaker", None) != speaker:
+                    self._pocket.set_voice(speaker)
+                self._model, self.speaker = name, speaker
+                self.loaded = (voice_lang(), vid)
+                self.engine = f"Pocket · {shown}"
+                print(f"  Voix : {self.engine}")
+                return
+            if folder == KOKORO:
+                if not (cfg.exists() and onnx.exists()):
+                    if self._piper is not None and self.loaded and self.loaded[0] == voice_lang():
+                        if not self.downloading:
+                            threading.Thread(target=self._fetch, args=(vid,), daemon=True).start()
+                        return
+                    self._fetch(vid)
+                if getattr(self, "_kokoro", None) is None:
+                    self._kokoro = KokoroEngine(onnx, cfg)
+                self._model, self.speaker = name, speaker
+                self.loaded = (voice_lang(), vid)
+                self.engine = f"Kokoro · {shown.split(' (')[0]}"
+                print(f"  Voix : {self.engine}")
+                return
             if not (cfg.exists() and onnx.exists()):
                 if self._piper is not None and self.loaded and self.loaded[0] == voice_lang():
                     # même langue : on garde la voix actuelle pendant le téléchargement de la nouvelle (en arrière-plan)
@@ -463,14 +862,14 @@ class Voice:
                 self._fetch(vid)  # tout premier lancement : il faut bien une voix
             if self._piper is None or getattr(self, "_model", None) != name:
                 self._piper = PiperVoice.load(onnx, config_path=cfg)
+                try:  # Piper prend tous les cœurs du processeur : chute d'images/s dans le jeu à chaque phrase
+                    self._piper.session = light_session(onnx)
+                except Exception as e:
+                    print(f"  Voix : réglage léger impossible ({e!r}), voix normale.")
                 self._model = name
             self.speaker = speaker
             self.loaded = (voice_lang(), vid)
-            self.engine = f"Piper · {shown}"
-            if vid in ONLINE:
-                self.engine = f"Microsoft · {shown}"
-                # les phrases du spotter doivent partir tout de suite : on les prépare dès maintenant
-                threading.Thread(target=self._prewarm, args=(vid,), daemon=True).start()
+            self.engine = f"Microsoft · {shown}" if vid in ONLINE else f"Piper · {shown}"
         except Exception as e:
             import traceback
 
@@ -483,29 +882,74 @@ class Voice:
                 print(f"  Nouvelle voix indisponible ({e!r}), on garde la voix actuelle.")
         print(f"  Voix : {self.engine}")
 
+    def _pocket_ok(self, vid: str) -> bool:
+        """La voix Pocket est-elle utilisable ? (téléchargée, ou téléchargeable ; un échec n'est retenté qu'une fois)"""
+        if all(f.exists() for f in self._files(vid)):
+            return True
+        if getattr(self, "_pocket_failed", False):
+            return False
+        if self._piper is not None or getattr(self, "_pocket", None):
+            return True  # une voix parle déjà : le téléchargement se fera en arrière-plan
+        self._fetch(vid)
+        ok = all(f.exists() for f in self._files(vid))
+        self._pocket_failed = not ok
+        return ok
+
     @staticmethod
-    def _files(vid: str) -> tuple[Path, Path]:
+    def _files(vid: str) -> tuple[Path, ...]:
         name = VOICES[vid][1]
+        if VOICES[vid][2] == POCKET:  # le modèle (commun aux voix Pocket) + l'état de la voix
+            d = MODELS / name
+            return (d / POCKET_FILES[0], d / "voix" / f"{VOICES[vid][3]}.npz") + tuple(d / f for f in POCKET_FILES[1:])
+        if VOICES[vid][2] == KOKORO:
+            return MODELS / f"{name}.onnx", MODELS / "voices-v1.0.bin"
         d = BUNDLED if (BUNDLED / f"{name}.onnx").exists() and (BUNDLED / f"{name}.onnx.json").exists() else MODELS
         return d / f"{name}.onnx", d / f"{name}.onnx.json"
 
     def _fetch(self, vid: str) -> None:
         """Télécharge les fichiers d'une voix (une seule fois)."""
         _, name, folder, _, shown, _, _ = VOICES[vid]
-        url = BASE_URL + folder + name
-        onnx, cfg = self._files(vid)
+        url = (KOKORO_URL + name) if folder == KOKORO else BASE_URL + folder + name
+        onnx, cfg = self._files(vid)[:2]
         self.downloading = {"name": shown, "pct": 0}
         try:
-            if not cfg.exists():
-                _download(url + ".onnx.json", cfg)
-            if not onnx.exists():
+            if folder == POCKET:
+                need = [f for f in self._files(vid) if not f.exists()]
+                for i, f in enumerate(need):
+                    f.parent.mkdir(parents=True, exist_ok=True)
+                    asset = f"{VOICES[vid][3]}.npz" if f.parent.name == "voix" else f.name
+                    base = i * 100 // len(need)
+                    _download(
+                        POCKET_URL + asset,
+                        f,
+                        lambda pct, b=base: self.downloading and self.downloading.update(pct=b + pct // len(need)),
+                    )
+            elif not cfg.exists():
+                _download((KOKORO_URL + cfg.name) if folder == KOKORO else url + ".onnx.json", cfg)
+            if folder != POCKET and not onnx.exists():
                 _download(url + ".onnx", onnx, lambda pct: self.downloading and self.downloading.update(pct=pct))
         except Exception as e:
             print(f"  Téléchargement de la voix {shown} impossible : {e!r}")
-            self.loaded = (voice_lang(), vid)  # on n'insiste pas
+            self.downloading = None
+            old = self.loaded
+            if old and old[1] != vid and old[1] in VOICES and VOICES[old[1]][0] == VOICES[vid][0]:
+                # 28/12 (un testeur : « Paul -> George, il prend la voix féminine ») : la voix demandée n'a pas pu être
+                # téléchargée. Avant, Apex faisait comme si elle était chargée et parlait avec une autre voix. On garde
+                # la voix actuelle, et on le dit.
+                CHOICE[VOICES[vid][0]] = old[1]
+                self.say(
+                    i18n.L(
+                        f"Je n'ai pas pu télécharger la voix {shown}. Je garde la voix actuelle.",
+                        f"I couldn't download the {shown} voice. I'm keeping the current one.",
+                    ),
+                    urgent=True,
+                )
+            else:
+                self.loaded = (voice_lang(), vid)  # tout premier lancement : on n'insiste pas
+            return
         finally:
             self.downloading = None
-        if threading.current_thread() is not threading.main_thread() and self._piper is not None:
+        if threading.current_thread() is not threading.main_thread() and (self._piper or getattr(self, "_pocket", None)):
             self.say(L_ready(shown), urgent=True)  # elle se présente dès qu'elle est prête
 
     # ------------------------------------------------------------ API
@@ -540,6 +984,41 @@ class Voice:
         self.flush()
         self._hush.set()
 
+    def _play_now(self, wav: bytes) -> None:
+        try:
+            import numpy as np
+
+            with wave.open(io.BytesIO(wav)) as w:
+                rate = w.getframerate() or 22050
+                x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype("float32") / 32768.0
+            with self._now_lock:  # deux « à gauche » de suite : l'un après l'autre, pas l'un sur l'autre
+                play_stream(x, rate, output_index(self.out_name), stop=self._hush.is_set, latency="low")
+        except Exception as e:
+            print(f"  [radio direct] {e!r}")
+
+    def spot_beep(self, side: str) -> None:
+        """Spotter en bips (17/12) : deux bips dans l'oreille gauche (voiture à gauche), droite, les deux (des deux
+        côtés), un bip grave et doux dans les deux oreilles quand c'est libre. Joué à part, sans couper la voix."""
+        if not self.enabled:
+            return
+        import threading
+
+        threading.Thread(target=self._beep, args=(side,), daemon=True).start()
+
+    def brake_beep(self) -> None:
+        """Essais : bip au point de freinage de ton meilleur tour (reflap.RefLap._brake_cue)."""
+        self.spot_beep("brake")
+
+    def _beep(self, side: str) -> None:
+        try:
+            import numpy as np
+
+            sr = 44100
+            data = beep_pcm(side, sr, min(1.0, 0.35 * self.volume))
+            play_stream(np.ascontiguousarray(data), sr, output_index(self.out_name), latency="low")
+        except Exception as e:
+            print(f"  [bip spotter] {e!r}")
+
     def say(self, text: str, urgent: bool = False, spot: bool = False) -> None:
         """spot=True : message du spotter (« à gauche »), passe devant tout et est jeté s'il arrive trop tard."""
         if not self.enabled or (self.quiet and not urgent and not spot):
@@ -549,15 +1028,30 @@ class Voice:
             self.last_text = text  # pour « répète » (touche Stream Deck)
         import time as _t
 
+        if spot and text.strip(" .!").lower() not in ("dégagé", "clear", "c'est libre", "temiz"):
+            self.spot_calls = getattr(self, "spot_calls", 0) + 1  # mode découverte : le spotter a parlé
+        libre = text.strip(" .!").lower() in ("dégagé", "clear", "c'est libre", "temiz")
+        wav = self._ready(text, spot, urgent) if (spot or urgent) and not libre else None
+        if wav is not None and self._has_engine():
+            # 28/12 (joueurs : spotter et drapeaux en retard) : déjà prête, elle part tout de suite dans un flux à elle,
+            # au lieu d'attendre que la voix finisse de calculer la phrase en cours (plus lent depuis le cœur unique)
+            print(f"  [radio] {text}")
+            evenements.noter("radio", texte=text, urgent=True if urgent and not spot else None, spot=True if spot else None)
+            if self._busy == "info":
+                self._cut.set()
+            threading.Thread(target=self._play_now, args=(wav,), daemon=True).start()
+            return
         self._q.put((-1 if spot else 0 if urgent else 1, self._n, text, _t.monotonic(), spot, False))
-        if spot and self._busy == "info" and text.strip(" .!").lower() not in ("dégagé", "clear", "c'est libre"):
+        if spot and self._busy == "info" and not libre:
             self._cut.set()  # (« Dégagé » ne coupe personne : il attend la fin de la phrase)      # « à gauche ! » ne doit pas attendre la fin d'une phrase d'info
 
     # ------------------------------------------------------------ rendu
-    def _render_piper(self, text: str) -> bytes:
+    def _render_piper(self, text: str, piper=None, speaker=None, rate: float = 1.0) -> bytes:
         from piper import SynthesisConfig
 
-        cfg = SynthesisConfig(speaker_id=getattr(self, "speaker", SPEAKER), length_scale=SPEED)
+        piper = piper or self._piper
+        speaker = getattr(self, "speaker", SPEAKER) if speaker is None else speaker
+        cfg = SynthesisConfig(speaker_id=speaker, length_scale=SPEED / rate)
         pcm = bytearray()
         rate = 22050
         text = re.sub(r"(?<=\w)#\s*|#(?=\s)", " ", text)  # pseudos du type « Yin# Long » : ne pas lire « dièse »
@@ -565,12 +1059,12 @@ class Voice:
             text = speakable_fr(text)
         if voice_lang() == "tr":
             # moins d'aléa sur la durée des sons : sinon la voix turque étire des voyelles au hasard (« haaadi »)
-            cfg = SynthesisConfig(speaker_id=cfg.speaker_id, length_scale=SPEED, noise_scale=0.5, noise_w_scale=0.35)
-            tr_stress(self._piper)
-        for chunk in self._piper.synthesize(text, syn_config=cfg):
+            cfg = SynthesisConfig(speaker_id=cfg.speaker_id, length_scale=cfg.length_scale, noise_scale=0.5, noise_w_scale=0.35)
+            tr_stress(piper)
+        for chunk in piper.synthesize(text, syn_config=cfg):
             pcm += chunk.audio_int16_bytes
             rate = chunk.sample_rate
-        data = _radio(bytes(pcm), rate, self.volume) if RADIO_EFFECT else bytes(pcm)
+        data = _radio(bytes(pcm), rate, self.volume) if RADIO_EFFECT else _quieter(bytes(pcm), self.volume)
         buf = io.BytesIO()
         with wave.open(buf, "wb") as w:
             w.setnchannels(1)
@@ -623,7 +1117,7 @@ class Voice:
 
         for msg in PREWARM_TR:
             for attempt in range(3):  # le 1er contact avec le service peut être lent
-                if current_id() != vid or self._quiet_fetch(vid, spoken(msg, keep_excl=True)):
+                if current_id() != vid or self._quiet_fetch(vid, spoken(msg, exclaim=True)):
                     break
                 _t.sleep(5)
 
@@ -632,7 +1126,7 @@ class Voice:
         ou un « à gauche » qui doit passer d'abord : la phrase sera redite, prête cette fois)."""
         import time as _t
 
-        t = spoken(text, keep_excl=True)
+        t = spoken(text, exclaim=True)
         if (vid, t) not in self._cache:
             if spot or _t.monotonic() < self._offline_until:
                 if spot:  # pas d'attente pour le spotter : Piper maintenant, la voix en ligne la prochaine fois
@@ -670,32 +1164,105 @@ class Voice:
             w.writeframes(data)
         return buf.getvalue()
 
-    def _wav(self, text: str, spot: bool) -> bytes:
-        vid = current_id()
-        if vid in ONLINE:
-            wav = self._render_online(vid, text, spot)
-            if wav:
-                return wav
-        key = (self.loaded, self.volume, text)
-        if spot and key in self._spot_cache:
+    def _render_kokoro(self, text: str, rate: float = 1.0) -> bytes:
+        text = re.sub(r"(?<=\w)#\s*|#(?=\s)", " ", text)
+        pcm = self._kokoro.synth(text, self.speaker, speed=1.05 * rate)
+        data = _radio(pcm, KOKORO_RATE, self.volume) if RADIO_EFFECT else _quieter(pcm, self.volume)
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(KOKORO_RATE)
+            w.writeframes(data)
+        return buf.getvalue()
+
+    def _render_pocket(self, text: str, rate: float = 1.0) -> bytes:
+        text = re.sub(r"(?<=\w)#\s*|#(?=\s)", " ", text)
+        if voice_lang() == "fr":
+            import pocket
+
+            text = pocket.words_fr(speakable_fr(text))
+        pcm = self._pocket.synth(text, rate=rate).tobytes()
+        data = _radio(pcm, POCKET_RATE, self.volume) if RADIO_EFFECT else _louder(pcm, self.volume)
+        buf = io.BytesIO()
+        with wave.open(buf, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(POCKET_RATE)
+            w.writeframes(data)
+        return buf.getvalue()
+
+    def _wav(self, text: str, spot: bool, urgent: bool = False) -> bytes:
+        rate = debit(text, spot, urgent)
+        key = (self.loaded, self.volume, RADIO_EFFECT, rate, text)
+        if (spot or urgent) and key in self._spot_cache:
             return self._spot_cache[key]
-        wav = self._render_piper(spoken(text))
-        if spot:
+        kind = VOICES.get(self.loaded[1], ("",) * 3)[2] if self.loaded else ""
+        vid = self.loaded[1] if self.loaded else None  # la voix chargée (en ligne : Ceren, Kaan)
+        wav = self._render_online(vid, text, spot) if vid in ONLINE else None
+        if wav:
+            pass  # voix en ligne (Microsoft) : rien à calculer ici
+        # 23/12 au soir (Laurent) : le spotter parle avec la voix choisie pour l'ingé (avant, Siwis à part avec Estelle / Paul)
+        elif kind == POCKET and getattr(self, "_pocket", None):
+            if voice_lang() == "fr":  # 23/12 : avant spoken(), qui change « ! » en « . » et « P8 » en « P 8 » (les phrases
+                import pocket  # rallongées du 21/12 avec « ! » ou une position ne servaient donc jamais)
+
+                text = pocket.smooth_fr(text)
+            wav = self._render_pocket(spoken(text, exclaim=EXCLAIM), rate)
+        elif kind == KOKORO and getattr(self, "_kokoro", None):
+            wav = self._render_kokoro(spoken(text), rate)
+        else:
+            wav = self._render_piper(spoken(text), rate=rate)
+        if spot or (urgent and (text in WARM_URGENT or text in self._warm_urgent)):
+            wav = trim_wav(wav)
             self._spot_cache[key] = wav
         return wav
 
+    def _ready(self, text: str, spot: bool, urgent: bool) -> bytes | None:
+        """La phrase est déjà prête (spotter, drapeaux) : elle peut partir tout de suite, sans attendre la voix."""
+        key = (self.loaded, self.volume, RADIO_EFFECT, debit(text, spot, urgent), text)
+        return self._spot_cache.get(key)
+
+    def _has_engine(self) -> bool:
+        """Une voix est chargée : Piper, Kokoro ou Pocket. 22/12 : avec Estelle choisie au démarrage, Piper n'était
+        jamais chargé et aucune phrase ne sortait, jusqu'à ce qu'on passe une fois par Siwis."""
+        return any(getattr(self, a, None) is not None for a in ("_piper", "_kokoro", "_pocket"))
+
     def _warm(self) -> None:
         """Prépare à l'avance les phrases du spotter : elles partent sans délai de calcul."""
-        if self._piper is None:
+        if self._piper is None and getattr(self, "_kokoro", None) is None and getattr(self, "_pocket", None) is None:
             return
-        fr = voice_lang() == "fr"
-        for t in (
-            ["À gauche !", "À droite !", "Des deux côtés !", "C'est libre !"]
-            if fr
-            else ["Car left!", "Car right!", "Three wide!", "Clear."]
-        ):
+        L = i18n.L  # même texte que les annonces (alerts.py, strategy.py) : aussi traduit dans les autres langues
+        spot = [
+            L("À gauche !", "Car left!"),
+            L("À droite !", "Car right!"),
+            L("Des deux côtés !", "Three wide!"),
+            L("C'est libre !", "Clear."),
+            L("Deux à gauche !", "Two cars left!"),
+            L("Deux à droite !", "Two cars right!"),
+        ]
+        flags = [L(f, e) for f, e in zip(WARM_URGENT[:5], WARM_URGENT[5:])]  # 28/12 : drapeaux prêts à l'avance
+        self._warm_urgent = set(flags)
+        vid = self.loaded[1] if self.loaded else None
+        if vid in ONLINE:
+            # voix en ligne : on les reçoit d'abord (sinon la version hors ligne resterait en cache) ; au 1er échec,
+            # hors ligne pour ces phrases-là, puis le reste des phrases courantes arrive en arrière-plan
+            import time as _t
+
+            for t in spot + flags:
+                if _t.monotonic() < self._offline_until:
+                    break
+                if not self._quiet_fetch(vid, spoken(t, exclaim=True), 8.0):
+                    self._offline_until = _t.monotonic() + 60
+            threading.Thread(target=self._prewarm, args=(vid,), daemon=True).start()
+        for t in spot:
             try:
                 self._wav(t, True)
+            except Exception:
+                pass
+        for t in flags:
+            try:
+                self._wav(t, False, urgent=True)
             except Exception:
                 pass
 
@@ -738,23 +1305,20 @@ class Voice:
     def _play_device(self, wav: bytes, dev: int):
         """Lecture sur une sortie précise (casque…). Renvoie None si ça échoue : on repasse par la sortie par défaut."""
         try:
-            import time as _t
             import numpy as np
-            import sounddevice as sd
 
             with wave.open(io.BytesIO(wav)) as w:
                 rate = w.getframerate() or 22050
                 x = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype("float32") / 32768.0
-            sd.play(x, rate, device=dev)
-            end = _t.monotonic() + len(x) / float(rate) + 0.05
-            while _t.monotonic() < end:
-                if self._hush.wait(0.02):
-                    sd.stop()
-                    print("  [radio] coupée par le pilote")
-                    break
-                if self._cut.is_set():
-                    sd.stop()
-                    return False
+            # 23/12 : « elle s'arrête, elle reprend » quand le PC est chargé (jeu + reconnaissance) : la voix a plus de
+            # marge de lecture ; le spotter, lui, garde la lecture la plus rapide
+            lat = "low" if getattr(self, "_busy", None) == "spot" else "high"
+            play_stream(x, rate, dev, stop=lambda: self._hush.is_set() or self._cut.is_set(), latency=lat)
+            if self._hush.is_set():
+                print("  [radio] coupée par le pilote")
+                return True
+            if self._cut.is_set():
+                return False
             return True
         except Exception as e:
             print(f"  [voix] sortie choisie impossible ({e!r}) : sortie par défaut de Windows")
@@ -794,6 +1358,7 @@ class Voice:
         return 45.0 if prio <= 0 else 25.0  # urgent / réponse à ta question : plus de patience
 
     def _worker(self) -> None:
+        lower_this_thread()
         self._load()
         self._warm()
         while True:
@@ -824,10 +1389,10 @@ class Voice:
             if not again:
                 evenements.noter("radio", texte=text, urgent=True if prio <= 0 and not spot else None, spot=True if spot else None)
             try:
-                if self._piper is not None:
+                if self._has_engine():
                     self._cut.clear()
                     self._busy = "spot" if spot else "info"
-                    wav = self._wav(text, spot)
+                    wav = self._wav(text, spot, urgent=prio <= 0)
                     heard = 0.0  # part de la phrase déjà entendue quand le spotter coupe
                     if not spot and self._cut.is_set():
                         done = False  # un « à gauche » est arrivé pendant le calcul : il passe d'abord
@@ -841,9 +1406,10 @@ class Voice:
                             except Exception:
                                 heard = 0.0
                     self._busy = None
-                    # coupée par le spotter : on la redit une fois (pas en boucle), sauf si elle était presque finie
+                    # coupée par le spotter : on la redit une fois (pas en boucle), seulement si elle venait à peine de commencer (moins de 15 %)
+                    # (08/12 et 11/12 : « 3 places de plus, tu es P35 » redit en entier juste après : ça sonnait comme un doublon)
                     # (sinon on réentend toute la phrase qu'on venait d'écouter)
-                    if not done and not again and heard < 0.7:
+                    if not done and not again and heard < 0.15:
                         self._n += 1
                         self._q.put((min(prio, 0), self._n, text, t0, False, True))  # garde son heure d'origine
                 elif self.engine == "Windows":

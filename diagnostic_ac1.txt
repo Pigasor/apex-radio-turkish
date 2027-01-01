@@ -1,0 +1,3 @@
+DIAGNOSTIC ASSETTO CORSA POUR APEX RADIO
+Python 3.12.3 - 64 bits
+Ce diagnostic ne marche que sous Windows.

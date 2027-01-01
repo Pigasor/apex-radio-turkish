@@ -1,0 +1,47 @@
+# Fabrique les états des voix du pack (Pocket TTS de Kyutai, même modèle français qu'Estelle et Paul) et les joint à
+# la pré-version « voix-pocket-1 », à côté des fichiers existants (le modèle n'est ni refait ni remplacé).
+# Tout vient des états de voix publiés par Kyutai sur Hugging Face, à une révision fixée : rien ne vient d'ailleurs.
+# Licences vérifiées sur le README de kyutai/tts-voices (24/12/2026) : VCTK et alba-mackenna CC BY 4.0,
+# voice-zero et voice-donations CC0. Cosette (Expresso) et Jean (EARS) ne sont pas pris : usage non commercial.
+name: Voix Pocket (pack)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Outils
+        run: python -m pip install "huggingface_hub==2.7.0" "numpy==2.5.3"
+
+      - name: États des voix
+        run: |
+          set -e
+          mkdir -p pack
+          python - <<'PY'
+          from huggingface_hub import hf_hub_download
+          import pocket
+          repo, rev = "kyutai/pocket-tts-without-voice-cloning", "a7056f505a4a8ca72d8b5fb1440071d6f1a35739"
+          voix = ["alba", "anna", "azelma", "eponine", "eve", "fantine", "jane", "mary", "vera", "caro_davy",
+                  "george", "charles", "michael", "bill_boerst", "peter_yearsley"]
+          for v in voix:
+              src = hf_hub_download(repo, f"languages/french/embeddings/{v}.safetensors", revision=rev)
+              pocket.voice_from_safetensors(src, f"pack/{v}.npz")
+              print(v, "ok")
+          PY
+          (cd pack && sha256sum *.npz | tee SHA256SUMS-pack.txt)
+
+      - name: Ajout à la pré-version voix-pocket-1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload voix-pocket-1 pack/*.npz pack/SHA256SUMS-pack.txt --clobber

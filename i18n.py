@@ -97,7 +97,8 @@ def _tournure_regex(t: str) -> list[re.Pattern]:
             for w in words
         ]
         try:
-            out.append(re.compile(r"\b" + r"\s+(?:\S+\s+){0,3}?".join(parts) + r"\b"))
+            # chaque mot dans un groupe : understand() sait quels mots la tournure a vraiment reconnus
+            out.append(re.compile(r"\b" + r"\s+(?:\S+\s+){0,3}?".join(f"({p})" for p in parts) + r"\b"))
         except re.error:
             pass
     return out
@@ -109,17 +110,28 @@ def understand(text: str) -> str:
     if LANG in ("fr", "en") or not _intents:
         return text
     t = _plain(text)
-    out, orders = [], []
+    found = []  # (mots reconnus, question, ordre ?)
     for fr, rxs, order in _intents:
         for rx in rxs:
             m = rx.search(t)
             if m:
                 n = m.groupdict().get("n")
-                q = fr.replace("{n}", n) if n else fr.replace(" {n}", "").replace("{n}", "")
-                lst = orders if order else out
-                if q not in lst:
-                    lst.append(q)
+                words = [m.span(g) for g in range(1, len(m.groups()) + 1) if m.span(g) != (-1, -1)]
+                found.append((words, fr.replace("{n}", n) if n else fr.replace(" {n}", "").replace("{n}", ""), order))
                 break
+    # une tournure dont tous les mots font partie d'une tournure plus longue est écartée : en turc, « öndeki araç ne
+    # zaman pite girer » (l'arrêt de la voiture devant) contient aussi « ne zaman pit » (mon arrêt) et « öndeki ara »
+    # (l'écart devant). Une question n'écarte jamais un ordre (l'ordre passe avant, comme plus bas).
+    out, orders = [], []
+    for words, q, order in found:
+        if any(
+            len(w2) > len(words) and (o2 or not order) and all(any(a2 <= a and b <= b2 for a2, b2 in w2) for a, b in words)
+            for w2, _, o2 in found
+        ):
+            continue
+        lst = orders if order else out
+        if q not in lst:
+            lst.append(q)
     out = orders or out  # un ordre (« change les pneus arrière ») passe avant la question sur les pneus
     return " et ".join(out) if out else text
 

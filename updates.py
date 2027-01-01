@@ -17,6 +17,8 @@ import sys
 import threading
 import time
 import urllib.request
+
+import net
 from pathlib import Path
 
 REPO = "Pigasor/apex-radio-turkish"  # version turque : mises à jour du fork
@@ -55,7 +57,7 @@ class Updates:
     def check(self) -> None:
         try:
             req = urllib.request.Request(API, headers={"Accept": "application/vnd.github+json", "User-Agent": "ApexRadio/" + self.version})
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with net.urlopen(req, timeout=8) as r:
                 d = json.load(r)
             tag = str(d.get("tag_name") or "").lstrip("vV")
             if tag and not d.get("draft") and not d.get("prerelease"):
@@ -80,7 +82,7 @@ class Updates:
         """Cherche la dernière version stable plus ancienne que celle installée (secours si une mise à jour pose problème)."""
         try:
             req = urllib.request.Request(LIST, headers={"Accept": "application/vnd.github+json", "User-Agent": "ApexRadio/" + self.version})
-            with urllib.request.urlopen(req, timeout=8) as r:
+            with net.urlopen(req, timeout=8) as r:
                 rels = json.load(r)
             best = None
             for d in rels:
@@ -126,7 +128,7 @@ class Updates:
             print(f"  Mise à jour : téléchargement de {name}…")
             tmp = dest.with_suffix(".part")
             req = urllib.request.Request(url, headers={"User-Agent": "ApexRadio/" + self.version})
-            with urllib.request.urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
+            with net.urlopen(req, timeout=30) as r, open(tmp, "wb") as f:
                 total = size or int(r.headers.get("Content-Length") or 0)
                 got = 0
                 while True:

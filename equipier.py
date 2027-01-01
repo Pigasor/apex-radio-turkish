@@ -13,6 +13,7 @@ from i18n import L
 
 class TeamWatch:
     def __init__(self) -> None:
+        self._pit_said = {}  # « rentre » / « repart » : dernière annonce (anti rafale au changement de pilote)
         self.reset()
 
     def reset(self) -> None:
@@ -46,9 +47,20 @@ class TeamWatch:
                 ),
             )
             return
+        now = time.monotonic()
+
+        def once(kind: str) -> bool:
+            # 20/12 (6 h) : au changement de pilote, le jeu bascule plusieurs fois « aux stands / en piste » en quelques
+            # secondes : « rentre aux stands », « repart », « rentre »… Une annonce de chaque au plus toutes les 2 minutes.
+            if now - self._pit_said.get(kind, -1e9) < 120:
+                return False
+            self._pit_said[kind] = now
+            return True
+
         if tm.get("pits") and not self.pits:
-            say(None, L(f"{who} rentre aux stands.", f"{who} is coming into the pits."))
-        elif self.pits and not tm.get("pits") and (tm.get("stops") or 0) > (self.stops or 0):
+            if once("in"):
+                say(None, L(f"{who} rentre aux stands.", f"{who} is coming into the pits."))
+        elif self.pits and not tm.get("pits") and (tm.get("stops") or 0) > (self.stops or 0) and once("out"):
             cp = tm.get("compound")
             say(
                 None,

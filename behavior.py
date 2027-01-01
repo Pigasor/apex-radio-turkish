@@ -36,6 +36,17 @@ def set_coach(on) -> None:
     COACH = bool(on)
 
 
+# AC1: settings are game units, not clicks; avoid numeric advice for disabled assists.
+AC1_MODE = False
+NO_TC = False
+TIPS_NO_AIDS = {
+    ("survirage", "sortie"): (
+        "assouplis la barre antiroulis arrière, ou sois plus progressif à l'accélération",
+        "soften the rear anti-roll bar, or be smoother on the throttle",
+    ),
+    ("patinage", ""): ("sois plus progressif à l'accélération", "be smoother on the throttle"),
+}
+
 COACH_RACE = True  # « tu perds du temps au virage X » aussi en course (réglage : certains pilotes préfèrent pas)
 
 
@@ -82,7 +93,7 @@ def set_coach_race(on) -> None:
     COACH_RACE = bool(on)
 
 
-SAY_EVERY = 3  # au plus une annonce de comportement tous les 3 tours
+SAY_EVERY = 4  # au plus une annonce de comportement tous les 4 tours (08/12 : moins bavard)
 LOCK = -0.18  # taux de glissement : roue bloquée
 FAST_V = 42.0  # m/s (~150 km/h) : vitesse mini au-delà de laquelle un virage est « rapide » (l'aéro compte plus)
 COLD_TYRE = 55.0  # °C : pneus avant froids, un blocage ne veut rien dire
@@ -157,6 +168,14 @@ KIND_EN = {
     "surbraquage": "overdriving",
 }
 PHASE_EN = {"entrée": "entry", "milieu": "mid-corner", "sortie": "exit"}
+
+
+def phase_words() -> list[str]:
+    """24/12 (Yoshitaka, appli en italien : « entrée », « sortie » restaient en français) : une valeur glissée dans une
+    phrase n'est traduite que si elle est dans les traductions. Ces L() les y mettent (tools/textes.py)."""
+    return [L("entrée", "entry"), L("milieu", "mid-corner"), L("sortie", "exit")]
+
+
 WHEEL_EN = ["front left", "front right", "rear left", "rear right"]
 
 
@@ -164,13 +183,32 @@ def _wheel_en(w: str) -> str:
     return WHEEL_EN[WHEEL.index(w)] if w in WHEEL else {"avant": "front", "arrière": "rear"}.get(w, w)
 
 
+_LAST_VAR: dict[str, int] = {}
+
+
+def _var(key: str, opts: list) -> str:
+    """Une formulation (fr, en) au hasard, jamais deux fois la même d'affilée."""
+    import random
+
+    idx = [i for i in range(len(opts)) if i != _LAST_VAR.get(key)] or [0]
+    i = random.choice(idx)
+    _LAST_VAR[key] = i
+    return L(*opts[i])
+
+
 def _tip(k: str, w: str) -> str:
+    if NO_TC and (k, w) in TIPS_NO_AIDS:
+        return L(*TIPS_NO_AIDS[(k, w)])
     return L(TIPS[(k, w)], TIPS_EN[(k, w)])
 
 
 VEHICLE = ""  # voiture en cours (pour les réglages que le pilote dit déjà au bout)
 LAST_PARAM = None  # dernier réglage conseillé à la radio (« je suis déjà au mini » s'y rapporte)
 CAN_TYRE = None  # branché par app.py : atelier.can_tyre(kind, roue) -> le réglage n'est-il pas déjà au bout ?
+# 28/12 (un joueur) : « avec un setup fixe, l'ingé propose quand même des modifications ». Coché dans l'atelier setup :
+# plus aucun conseil de garage (réglages, carrossage, pressions), seulement le pilotage et les aides en course
+FIXED = False
+AT_LIMIT = None  # branché par app.py : AT_LIMIT(voiture, réglage) -> vrai si le setup chargé est déjà au bout (AC EVO, 26/12)
 
 # conseil garage -> (réglage, bout qui l'empêche)
 _GARAGE_PARAM = [
@@ -195,13 +233,82 @@ def _drop_blocked(text: str) -> str:
         hit = next(((pname, sides) for sub, pname, sides in _GARAGE_PARAM if sub in part), None)
         if hit and dl.blocked(VEHICLE, hit[0]) in hit[1]:
             continue
+        if hit and AT_LIMIT is not None:
+            try:
+                if AT_LIMIT(VEHICLE, hit[0]):
+                    continue  # AC EVO : barre arrière déjà au minimum dans le setup chargé, 26/12
+            except Exception:
+                pass
         if hit:
             LAST_PARAM = hit[0]
         keep.append(part)
     return L(" ou ", " or ").join(keep)
 
 
+# Le pilote dit « je perds l'avant / l'arrière » au freinage, au milieu ou en sortie : causes de pilotage et réglages
+FEEL_TIPS = {
+    ("sous-virage", "entrée"): (
+        "tu tournes alors que tu freines encore fort : freine un peu plus tôt, relâche le frein plus progressivement "
+        "et tourne une fois le gros du freinage fait",
+        "you turn in while still braking hard: brake a bit earlier, release the brake more gradually and turn in "
+        "once most of the braking is done",
+        "répartition de freinage un demi-point vers l'arrière",
+        "brake bias half a point rearward",
+    ),
+    ("survirage", "entrée"): (
+        "tu relâches le frein trop d'un coup en tournant, ou tu rétrogrades trop vite : relâche le frein en douceur "
+        "et laisse le moteur redescendre avant de rétrograder",
+        "you release the brake too suddenly while turning, or downshift too fast: ease off the brake and let the revs "
+        "drop before each downshift",
+        "répartition de freinage un demi-point vers l'avant",
+        "brake bias half a point forward",
+    ),
+    ("sous-virage", "milieu"): (
+        "tu arrives trop vite ou tu braques trop : entre un peu moins vite, braque moins (trop d'angle fait glisser l'avant) "
+        "et attends la corde pour accélérer",
+        "you carry too much speed or use too much lock: enter a bit slower, use less lock (too much angle makes the front "
+        "slide) and wait for the apex to get on the throttle",
+        "",
+        "",
+    ),
+    ("survirage", "milieu"): (
+        "un mouvement brusque en appui déstabilise l'arrière : garde un filet de gaz stable au milieu du virage, "
+        "sans lever ni freiner d'un coup",
+        "a sudden input mid-corner upsets the rear: keep a steady bit of throttle through the middle, no sudden lift or brake",
+        "",
+        "",
+    ),
+    ("sous-virage", "sortie"): (
+        "tu accélères fort avec encore beaucoup d'angle : redresse le volant avant d'accélérer à fond",
+        "you get on the power with too much lock: unwind the wheel before going full throttle",
+        "",
+        "",
+    ),
+    ("survirage", "sortie"): (
+        "tu remets les gaz trop fort trop tôt : accélère plus progressivement, volant redressé",
+        "you get on the power too hard too early: be smoother on the throttle, with the wheel straighter",
+        "un cran de contrôle de traction en plus",
+        "one more click of traction control",
+    ),
+}
+PHASE_FR = {"entrée": "au freinage", "milieu": "au milieu du virage", "sortie": "en sortie de virage"}
+PHASE_EN = {"entrée": "under braking", "milieu": "mid-corner", "sortie": "on corner exit"}
+
+
+def feel_phase(t: str) -> str | None:
+    """Phase du virage dans ce que dit le pilote (texte normalisé)."""
+    if re.search(r"frein|entree|en entrant|lever de pied|au lever|braking|turn in|entry|\bbrake", t):
+        return "entrée"
+    if re.search(r"sortie|accel|remet\w* les gaz|aux gaz|traction|exit|on the (power|throttle)", t):
+        return "sortie"
+    if re.search(r"milieu|corde|apex|\bmid|en appui|dans le virage", t):
+        return "milieu"
+    return None
+
+
 def _garage(k: str, w) -> str:
+    if FIXED:
+        return ""
     fr = GARAGE_TIPS.get((k, w)) or GARAGE_TIPS.get((k, None)) or ""
     if not fr:
         return ""
@@ -253,6 +360,7 @@ class Behavior:
         self.issues: list = []  # problèmes confirmés (pour l'UI / les questions)
         self.tyre_tips: list = []
         self.tyre_findings: list = []
+        self.susp = None  # suspension.SuspLog (app.py) : conseils amortisseurs rapides / butées
         self.say = None
         self.laps_seen = 0
         self.base = None  # équilibre habituel de la voiture (médiane)
@@ -292,7 +400,14 @@ class Behavior:
         for k in ("tc", "abs"):
             if self.ctrl.get(k):
                 out[k] = int(round(self.ctrl[k]))
+        for k in ("tccut", "tcslip"):  # 0 est un vrai réglage ici (coupure / glissement au minimum)
+            if self.ctrl.get(k) is not None:
+                out[k] = int(round(self.ctrl[k]))
         return out
+
+    def setup_findings(self) -> list:
+        """Constats pour l'atelier setup : pneus (températures) + suspension (vibreurs, roue qui décolle, butées)."""
+        return list(self.tyre_findings) + list(getattr(self.susp, "findings", None) or [])
 
     def reset_analysis(self) -> None:
         """Nouveau setup chargé : on repart de zéro pour juger ce setup-là."""
@@ -302,6 +417,8 @@ class Behavior:
             self.issues = []
             self.tyre_tips = []
             self.tyre_findings = []
+            if self.susp is not None:
+                self.susp.reset_history()
             self.laps_seen = 0
             self.driver_issue = None
             self.spin_corners.clear()
@@ -367,6 +484,9 @@ class Behavior:
     def feed(self, m: dict | None) -> None:
         if not m:
             return
+        global AC1_MODE, NO_TC
+        AC1_MODE = m.get("game") == "ac1"
+        NO_TC = AC1_MODE and not m.get("tc")
         with self.lock:
             if self._lap is None:
                 self._lap = m["lap"]
@@ -473,7 +593,9 @@ class Behavior:
     def _controls(self, m: dict) -> None:
         """Repère quand tu changes un réglage dans la voiture (freins, TC, ABS, barres) et repart de zéro sur ce point."""
         now = time.monotonic()
-        if m.get("pits") or m.get("speed", 0) < 20:
+        # AC1 : les réglages ne sont pas remis à zéro au garage, et la voie des stands est déjà exclue (« pits ») : on suit
+        # les changements dès ~18 km/h au lieu de 72 km/h (sinon un réglage fait en roulant doucement n'est jamais annoncé)
+        if m.get("pits") or m.get("speed", 0) < (5 if AC1_MODE else 20):
             self.ctrl_pending.clear()  # au garage / au stand LMU remet des valeurs à zéro : on ignore
             self.ctrl_rebase = now + 12  # et en ressortant, les valeurs du setup chargé deviennent la référence
             return
@@ -481,9 +603,15 @@ class Behavior:
             self.bias_front = (1 - m["bias"]) * 100
             if self.bias_start is None:
                 self.bias_start = self.bias_front
+        # 22/12 : en quittant la séance, LMU remet tout à zéro un instant (« TC Slip passé sur 0 », « TC Cut passé sur 0 »)
+        all_zero = not any(m.get(x) for x in ("tc", "tcslip", "tccut"))
         for k in ("bias", "tc", "abs", "tcslip", "tccut", "map"):
             v = m.get(k)
-            if v is None or (v == 0 and k in ("bias", "tc", "abs")) or (k == "bias" and not 0.2 < v < 0.8):
+            if all_zero and k in ("tcslip", "tccut") and not AC1_MODE:
+                continue
+            # AC1 : un 0 n'est pas une absence de valeur quand on a déjà vu un réglage non nul (= TC / ABS mis sur « off »)
+            off = AC1_MODE and k in ("tc", "abs") and bool(self.ctrl.get(k))
+            if v is None or (v == 0 and k in ("bias", "tc", "abs") and not off) or (k == "bias" and not 0.2 < v < 0.8):
                 continue
             v = round(v, 4) if isinstance(v, float) else v
             if self.ctrl_track != self.map.track:
@@ -494,6 +622,8 @@ class Behavior:
             if old is None or now < getattr(self, "ctrl_rebase", 0):
                 # 1re valeur, ou sortie de garage / de stand : nouveau setup chargé, ce n'est pas le pilote qui a
                 # touché aux réglages (02/12 : 4 annonces « TC / ABS / répartition passés sur… » en sortant du garage)
+                if AC1_MODE and old is not None and v != old:
+                    print(f"  AC1 réglage {k} : {old} -> {v} absorbé sans annonce (stand ou vitesse trop basse juste avant)")
                 self.ctrl[k] = v
                 self.ctrl_pending.pop(k, None)
                 continue
@@ -514,19 +644,24 @@ class Behavior:
                 self.ctrl_said = getattr(self, "ctrl_said", {})
                 # la carto moteur : le pilote sait ce qu'il vient de faire, et LMU la remonte parfois avec du retard
                 # (annonce « passée sur 6 » plusieurs tours après, 29/11) : on la note sans la dire
-                if self.say and k != "map" and now - last > 120:
+                speak = bool(self.say) and k != "map" and now - last > (0 if AC1_MODE else 120)  # AC1 : chaque réglage est annoncé
+                if AC1_MODE:
+                    print(f"  AC1 réglage {k} : {old} -> {v} ({'annoncé' if speak else 'non annoncé'})")
+                if speak:
                     self.ctrl_said[k] = now
-                    if k == "bias":
-                        val = dec(L(f"à {(1 - v) * 100:.1f} % à l'avant", f"{(1 - v) * 100:.1f} % front"))
+                    if AC1_MODE and k in ("tc", "abs"):  # AC1 : valeur en unités du jeu, pas en crans -> on ne la lit pas
+                        self.say(None, L(f"{CTRL_NAME[k]} modifié, je réévalue.", f"{CTRL_NAME_EN[k]} changed, re-evaluating."))
                     else:
-                        val = L(f"sur {v}", f"{v}")
-                    self.say(
-                        None,
-                        L(
-                            f"{CTRL_NAME[k]} {'passée' if k in ('bias', 'map') else 'passé'} {val}, je réévalue.",
-                            f"{CTRL_NAME_EN[k]} now {val}, re-evaluating.",
-                        ),
-                    )
+                        # 24/12 (Yoshitaka, appli en italien : « Contrôle de traction passé: 6.0, rivaluto ») : la phrase
+                        # « {0} {1} {2}, je réévalue. » était trop vague, et la valeur arrivait déjà traduite au milieu
+                        # du français. Une phrase par cas, toute en français : le nom du réglage est traduit à part.
+                        name, name_en = CTRL_NAME[k], CTRL_NAME_EN[k]
+                        if k == "bias":
+                            pct = dec(f"{(1 - v) * 100:.1f}")
+                            msg = L(f"{name} passée à {pct} % à l'avant, je réévalue.", f"{name_en} now {pct} % front, re-evaluating.")
+                        else:
+                            msg = L(f"{name} passé sur {v}, je réévalue.", f"{name_en} now {v}, re-evaluating.")
+                        self.say(None, msg)
 
     def _reset_linked(self, k: str) -> None:
         links = LINKED.get(k, set())
@@ -646,8 +781,21 @@ class Behavior:
                     self.garage_notes[(k, w)] = f"{self.describe_group(k, w, corners)}{L(' : ', ': ')}{garage}"
                 if _in_car(k, w):
                     tip = self.tip((k, corners[0], w), corners)
-                    self.say(None, L(f"{d}. Conseil : {tip}.", f"{d}. Tip: {tip}."))
+                    # le mot « conseil » / « tip » reste dans chaque version : sobriete le reconnaît comme conseil
+                    self.say(
+                        None,
+                        _var(
+                            "behavior_tip",
+                            [
+                                (f"{d}. Conseil : {tip}.", f"{d}. Tip: {tip}."),
+                                (f"{d}. Mon conseil : {tip}.", f"{d}. My tip: {tip}."),
+                                (f"{d}. Petit conseil : {tip}.", f"{d}. Quick tip: {tip}."),
+                            ],
+                        ),
+                    )
                 else:
+                    if FIXED:
+                        continue  # setup fixe : rien à changer au garage
                     if self.repeats[(k, corners[0], w)] > 1:
                         continue  # problème de garage : dit une seule fois en piste
                     if time.monotonic() - self.garage_said < {"discret": 45, "normal": 20, "motivant": 10}[lvl] * 60:
@@ -740,7 +888,7 @@ class Behavior:
         # pneus : seulement si le constat change, ou un rappel tous les 10 tours
         key = tuple(self.tyre_tips[:2])
         said, when = self.tyre_said
-        if self.say and key and said is None and self.laps_seen - self.last_say >= 1:
+        if self.say and key and said is None and self.laps_seen - self.last_say >= 1 and not FIXED:
             self.tyre_said = (key, self.laps_seen)
             global LAST_PARAM
             k0, i0 = findings[0] if findings else (None, 0)
@@ -845,6 +993,8 @@ class Behavior:
                 else L("avance un peu la répartition de freinage", "move the brake bias forward a little")
             )
         if (k, w) == ("survirage", "sortie"):
+            if NO_TC:
+                return L("dose l'accélération en sortie", "be smoother on exit")
             return L(
                 "monte le contrôle de traction d'un cran, et dose l'accélération en sortie",
                 "one more click of traction control, and be smoother on exit",
@@ -855,6 +1005,8 @@ class Behavior:
 
     def end_of_session(self) -> str | None:
         """Résumé des changements à faire au garage, dit une fois la session terminée."""
+        if FIXED:
+            return None  # setup fixe : pas de changements de garage à proposer
         with self.lock:
             notes = list(self.garage_notes.values())
             for i in self.issues:
@@ -886,24 +1038,35 @@ class Behavior:
             )
         )
 
-    def driver_report(self, kind: str) -> str:
-        """Le pilote dit ce qu'il ressent (« l'arrière glisse », « elle ne tourne pas ») : on le note et on conseille,
-        même si les mesures ne le montrent pas encore. Repris dans les propositions de setup."""
+    def driver_report(self, kind: str, where: str | None = None) -> str:
+        """Le pilote dit ce qu'il ressent (« l'arrière glisse », « je perds l'avant au freinage ») : on le note et on
+        conseille (pilotage, réglage en course, réglage au garage), même si les mesures ne le montrent pas encore."""
+        w = where or "milieu"
+        name = L(
+            ("tu perds l'avant " if kind == "sous-virage" else "tu perds l'arrière ") + PHASE_FR[w],
+            ("you lose the front " if kind == "sous-virage" else "you lose the rear ") + PHASE_EN[w],
+        )
         with self.lock:
-            seen = [i for i in self.issues if i["kind"] == kind and not i.get("driver")]
-            w = "milieu"
-            if kind == "survirage":
+            seen = [i for i in self.issues if i["kind"] == kind and not i.get("driver") and (where is None or i.get("where") == w)]
+            if where is None and kind == "survirage":
                 txt = L("arrière instable, signalé par toi", "unstable rear, reported by you")
                 tip_now = L(
                     "un cran de contrôle de traction en plus, freine un peu plus tôt pour arriver moins vite en entrée, et accélère plus progressivement",
                     "one more click of traction control, brake a bit earlier to carry less entry speed, and be smoother on the throttle",
                 )
-            else:
+            elif where is None:
                 txt = L("sous-virage, signalé par toi", "understeer, reported by you")
                 tip_now = L(
                     "freine un peu plus tôt et en ligne droite, attends que l'avant morde avant de remettre les gaz",
                     "brake a bit earlier and in a straight line, wait for the front to bite before getting on the throttle",
                 )
+            else:
+                fr, en, car_fr, car_en = FEEL_TIPS[(kind, w)]
+                txt = L(
+                    f"{kind} {PHASE_FR[w]}, signalé par toi",
+                    f"{'understeer' if kind == 'sous-virage' else 'oversteer'} {PHASE_EN[w]}, reported by you",
+                )
+                tip_now = L(fr, en)
             garage = _garage(kind, w)
             self.driver_issue = {"kind": kind, "corner": 0, "where": w, "text": txt, "tip": tip_now, "fast": False, "n": 4, "driver": True}
             self.issues = [i for i in self.issues if not i.get("driver")]
@@ -912,19 +1075,48 @@ class Behavior:
             for k in [k for k in self.garage_notes if isinstance(k, tuple) and k[0] == "pilote"]:
                 del self.garage_notes[k]
             self.garage_notes[("pilote", kind)] = f"{txt}{L(' : ', ': ')}{garage}" if garage else txt
-        if seen:
-            where = ", ".join(sorted({str(i["corner"]) for i in seen if i["corner"]}))
-            head = L(
-                f"Bien reçu, je le vois aussi dans les mesures{(' : virages ' + where) if where else ''}. ",
-                f"Copy, I see it in the data too{(' : turns ' + where) if where else ''}. ",
+        if where is None:
+            if seen:
+                corners = ", ".join(sorted({str(i["corner"]) for i in seen if i["corner"]}))
+                head = L(
+                    f"Bien reçu, je le vois aussi dans les mesures{(' : virages ' + corners) if corners else ''}. ",
+                    f"Copy, I see it in the data too{(' : turns ' + corners) if corners else ''}. ",
+                )
+            else:
+                head = L(
+                    "Bien reçu, je te crois : les mesures ne le montrent pas encore clairement, je le note et je surveille. ",
+                    "Copy, I believe you: the data doesn't show it clearly yet, I'm noting it and watching. ",
+                )
+            tail = L(
+                f" Au garage, je proposerai : {garage}." if garage else "", f" In the garage I'll suggest: {garage}." if garage else ""
+            )
+            return head + L("En attendant : ", "Meanwhile: ") + tip_now + "." + tail
+        # pilotage ou réglage ? Partout = plutôt la voiture ; un ou deux virages = plutôt le pilotage
+        corners = sorted({i["corner"] for i in seen if i.get("corner")})
+        if len(corners) >= 3:
+            verdict = L(
+                f"Je le vois dans {len(corners)} virages : ça vient plutôt du réglage de la voiture.",
+                f"I see it in {len(corners)} corners: it's more likely the car setup.",
+            )
+        elif corners:
+            cs = L(" et ", " and ").join(str(c) for c in corners)
+            verdict = L(
+                f"Je le vois surtout au virage {cs} : sur un ou deux virages, c'est souvent le pilotage.",
+                f"I mostly see it at turn {cs}: on one or two corners it's usually driving.",
             )
         else:
-            head = L(
-                "Bien reçu, je te crois : les mesures ne le montrent pas encore clairement, je le note et je surveille. ",
-                "Copy, I believe you: the data doesn't show it clearly yet, I'm noting it and watching. ",
+            verdict = L(
+                "Je ne le vois pas encore dans les mesures : essaie d'abord le pilotage, je surveille.",
+                "I don't see it in the data yet: try the driving first, I'm watching.",
             )
-        tail = L(f" Au garage, je proposerai : {garage}." if garage else "", f" In the garage I'll suggest: {garage}." if garage else "")
-        return head + L("En attendant : ", "Meanwhile: ") + tip_now + "." + tail
+        out = [L(f"Bien reçu, {name}. ", f"Copy, {name}. ") + verdict, L("Pilotage : ", "Driving: ") + tip_now + "."]
+        car = L(car_fr, car_en)
+        if car or garage:
+            parts = ([L("en course, ", "on track, ") + car] if car else []) + (
+                [L("au garage, ", "in the garage, ") + garage] if garage else []
+            )
+            out.append(L("Réglages : ", "Setup: ") + L(" ; ", "; ").join(parts) + ".")
+        return " ".join(out)
 
     def summary(self) -> str:
         with self.lock:

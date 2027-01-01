@@ -1,7 +1,15 @@
 # données personnelles / personal data (jamais publiées)
 config.json
 records.json
+decouverte.json
 fuelbook.json
+stands.json
+virages.json
+pilotes.json
+trophees.json
+Trophees Apex Radio.png
+evenements/
+Clips/
 setups_history.json
 lmu_api_probe.json
 journal.txt
@@ -21,3 +29,10 @@ webview/
 .pytest_cache/
 .ruff_cache/
 dist/
+
+# données créées en lançant l'appli depuis le dépôt (démo) / runtime data
+journaux/
+laps/
+references/
+questions/
+tours partagés/

@@ -66,3 +66,31 @@ def test_planning_relais_nom_unique(tmp_path, monkeypatch):
     assert tm and tm["driver"] == "Guillaume"
     src2 = _src(tmp_path, monkeypatch)
     assert src2._team_watch(*_data([_veh(3, "A", "Proton #9"), _veh(4, "B", "Proton #9")])) is None
+
+
+def test_numero_repris_par_une_autre_voiture(tmp_path, monkeypatch):
+    """11/12 : Laurent quitte sa LMP2, son numéro est repris par une BMW GT3 : ce n'est pas un coéquipier."""
+    monkeypatch.setattr(telemetry, "TEAM_ON", False)
+    src = _src(tmp_path, monkeypatch)
+    src._team_id = (10, 7)
+    assert src._team_watch(*_data([_veh(7, "Samy Khames", "BMW GT3 #397")])) is None
+
+
+def test_carte_et_meteo_en_mode_equipier(tmp_path, monkeypatch):
+    """20/12 (Laurent, 6 h) : planning des relais pendant le relais du coéquipier, carte sans voitures et météo à 0°."""
+    v = _veh(7, "Paul Personne", "Proton #9")
+    v.mPos, v.mLapDist, v.mSector = NS(x=120.0, y=0.0, z=-40.0), 1500.0, 1
+    d, info = _data([v])
+    info.mRaining, info.mAvgPathWetness, info.mAmbientTemp, info.mTrackTemp, info.mLapDist = 0.0, 0.1, 14.0, 22.0, 3000.0
+    s = telemetry.Snapshot()
+    telemetry.LMUSource._spectator_fill(s, d, info)
+    assert (s.air_temp, s.track_temp) == (14.0, 22.0)
+    assert s.cars[0]["x"] == 120.0 and s.cars[0]["name"] == "Paul Personne" and s.cars[0]["f"] == 0.5
+    import trackmap
+
+    monkeypatch.setattr(trackmap, "MAPS", tmp_path)
+
+    s.track, s.team = "Fuji", {"driver": "Paul Personne"}
+    m = trackmap.TrackMap()
+    m.update(s)  # ne plante pas (clé « s » présente)
+    assert sum(m.count) == 1

@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#06070B">
+<title>Apex Radio · Pitwall</title>
+<link rel="icon" href="/favicon.ico">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@500;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #06070B; --panel: #0B0F16; --line: #1A2330; --text: #E8EDF5; --muted: #9AA6B8;
+          --accent: #00E5FF; --accent-rgb: 0,229,255; --alert: #FF2E88; --good: #3DFFA2; --warn: #FFB547; --yellow: #FFE500; --purple: #B26BFF;
+          --mono: "JetBrains Mono", ui-monospace, monospace; --title: Orbitron, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.3 Inter, system-ui, sans-serif; }
+  body { padding: 10px 14px; min-height: 100vh; }
+  .top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
+  .logo { font-family: var(--title); font-weight: 900; color: var(--accent); letter-spacing: .1em; text-shadow: 0 0 12px rgba(var(--accent-rgb),.6); font-size: 18px; }
+  .logo small { color: var(--alert); text-shadow: 0 0 10px rgba(255,46,136,.6); margin-left: 6px; }
+  .chip { border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 13px; background: var(--panel); white-space: nowrap; }
+  .chip b { font-family: var(--mono); }
+  .flag { font-weight: 700; letter-spacing: .08em; }
+  .flag.green { color: var(--good); border-color: rgba(61,255,162,.5); } .flag.yel { color: #06070B; background: var(--yellow); }
+  .flag.fcy { color: #06070B; background: var(--warn); } .flag.red { color: #fff; background: #E0002B; } .flag.chk { color: #06070B; background: #E8EDF5; }
+  .sp { flex: 1; }
+  a.chip { color: var(--text); text-decoration: none; }
+  .layout { display: grid; grid-template-columns: 360px minmax(320px, 1fr) minmax(560px, 1.7fr); gap: 10px; align-items: start; }
+  @media (max-width: 1500px) { .layout { grid-template-columns: 340px 1fr; } .stand { grid-column: 1 / -1; } }
+  @media (max-width: 820px) { .layout { grid-template-columns: 1fr; } }
+  .col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card { --c: 0,229,255; background: linear-gradient(180deg, rgba(var(--c),.07), rgba(var(--c),.015) 60%), var(--panel);
+          border: 1px solid rgba(var(--c),.45); border-radius: 14px; padding: 10px 12px; box-shadow: 0 0 12px rgba(var(--c),.12); min-width: 0; }
+  .c2 { --c: 255,46,136; } .c3 { --c: 168,85,247; } .c4 { --c: 61,255,162; } .c5 { --c: 255,210,63; }
+  .lab { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: rgb(var(--c)); margin-bottom: 4px; }
+  .big { font-family: var(--mono); font-weight: 700; font-size: 34px; line-height: 1.05; }
+  .big small { font-size: .45em; color: var(--muted); font-family: Inter, sans-serif; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .kv { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; font-size: 13px; }
+  .kv span:nth-child(odd) { color: var(--muted); } .kv span:nth-child(even) { font-family: var(--mono); text-align: right; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #call { text-align: center; } #call .big { font-family: var(--title); color: var(--accent); font-size: 26px; }
+  #call.alert { border-color: var(--alert); box-shadow: 0 0 26px rgba(255,46,136,.35); } #call.alert .big { color: var(--alert); }
+  #call.yel .big { color: var(--yellow); } #call.blu .big { color: #3D8BFF; }
+  .tyres { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ty { border-radius: 10px; padding: 5px 6px; text-align: center; background: #06070B; border: 1px solid var(--line); }
+  .ty .tt { font-family: var(--mono); font-weight: 700; font-size: 20px; } .ty .tw { font-size: 11px; color: var(--muted); font-family: var(--mono); }
+  .ty.cold .tt { color: #4FA8FF; } .ty.ok .tt { color: var(--good); } .ty.hot .tt { color: var(--alert); } .ty.flat { border-color: var(--alert); }
+  .wear { height: 4px; border-radius: 2px; background: #1A2330; margin-top: 3px; overflow: hidden; } .wear i { display: block; height: 100%; background: var(--good); }
+  #msgs div { padding: 4px 0; border-top: 1px solid var(--line); font-size: 13px; } #msgs div:first-child { border-top: 0; font-size: 14px; }
+  #msgs div.old { color: var(--muted); }
+  #pen { display: none; background: var(--alert); color: #06070B; font-weight: 700; text-align: center; border-radius: 12px; padding: 8px; letter-spacing: .06em; animation: fl 1s steps(2) infinite; }
+  @keyframes fl { 50% { opacity: .55; } }
+  #map { width: 100%; height: auto; display: block; }
+  .fc { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; } .fc span { font-size: 12px; border: 1px solid var(--line); border-radius: 8px; padding: 3px 7px; }
+  .fc span.rain { border-color: #4FA8FF; color: #9CCBFF; }
+  /* classement */
+  .stand .tools { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .stand button { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--text); cursor: pointer; }
+  .stand button.on { border-color: var(--accent); color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: right; color: var(--muted); font-weight: 600; font-size: 11px; letter-spacing: .06em; padding: 4px 5px; white-space: nowrap; position: sticky; top: 0; background: var(--panel); }
+  th.l, td.l { text-align: left; }
+  td { text-align: right; padding: 4px 5px; border-top: 1px solid var(--line); font-family: var(--mono); white-space: nowrap; }
+  td.nm { font-family: Inter, sans-serif; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  td.nm small { color: var(--muted); display: block; font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  tr.me td { background: rgba(var(--accent-rgb),.14); } tr.me td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+  tr.pits td { color: var(--muted); } tr.dnf td { color: #5B6B80; text-decoration: line-through; }
+  .cls { font-family: var(--title); font-size: 12px; letter-spacing: .12em; padding: 10px 5px 4px; text-align: left !important; border-top: 0; }
+  .purple { color: var(--purple) !important; font-weight: 700; } .better { color: var(--good); } .worse { color: var(--alert); }
+  .tag { font-family: Inter, sans-serif; font-size: 10px; font-weight: 700; letter-spacing: .06em; border-radius: 6px; padding: 2px 5px; }
+  .tag.pit { background: #2A3646; color: var(--text); } .tag.slow { background: var(--warn); color: #06070B; } .tag.out { background: #3a1020; color: var(--alert); }
+  .tag.pnd { background: var(--alert); color: #06070B; } .tag.pnp { background: var(--good); color: #06070B; }
+  .scroll { max-height: calc(100vh - 140px); overflow: auto; }
+  #wait { text-align: center; margin-top: 30vh; color: var(--muted); font-size: 18px; }
+  .legend { color: var(--muted); font-size: 11px; margin-top: 6px; }
+  html.dalto { --good: #38bdf8; --bad: #ff8c1a; }  /* daltonien rouge-vert : le vert devient bleu ciel, le rouge orange */
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="logo">APEX//RADIO<small>PITWALL</small></div>
+  <span class="chip" id="sess">–</span>
+  <span class="chip" id="clock">–</span>
+  <span class="chip flag" id="flag">–</span>
+  <span class="chip" id="wx">–</span>
+  <span class="sp"></span>
+  <a class="chip" href="/" data-en="← DASHBOARD">← TABLEAU DE BORD</a>
+  <a class="chip" href="/pitwall" target="_blank" rel="noopener" title="Ouvrir le pitwall dans une autre fenêtre, pour un 2e écran" data-en-title="Open the pitwall in another window, for a 2nd screen" data-en="↗ OPEN SEPARATELY">↗ OUVRIR À PART</a>
+  <a class="chip" href="/relais" data-en="STINTS">RELAIS</a>
+</div>
+<div id="wait" data-en="Waiting for the game…">En attente du jeu…</div>
+<div class="layout" id="dash" hidden>
+  <div class="col">
+    <div id="pen" role="alert"></div>
+    <div class="card" id="call"><div class="big" id="calltitle">–</div><div class="sub" id="calltext"></div></div>
+    <div class="two">
+      <div class="card c2"><div class="lab">Position</div><div class="big" id="pos">–</div><div class="sub" id="possub"></div></div>
+      <div class="card c5"><div class="lab" data-en="Lap">Tour</div><div class="big" id="lap">–</div><div class="sub" id="lapsub"></div></div>
+    </div>
+    <div class="card c3"><div class="lab" data-en="Gaps">Écarts</div><div class="kv" id="gaps"></div></div>
+    <div class="card c4"><div class="lab" data-en="Lap times">Chronos</div><div class="kv" id="times"></div></div>
+    <div class="card"><div class="lab" id="fuellab" data-en="Fuel and strategy">Essence et stratégie</div><div class="big" id="fuel">–</div><div class="kv" id="strat" style="margin-top:6px"></div></div>
+    <div class="card c2"><div class="lab" data-en="Tyres · brakes">Pneus · freins</div><div class="tyres" id="tyres"></div><div class="sub" id="tyresub"></div></div>
+    <div class="card c3" id="relaycard" hidden><div class="lab" data-en="Stint">Relais</div><div class="big" id="relay" style="font-size:22px">–</div><div class="sub" id="relaysub"></div></div>
+    <div class="card c5"><div class="lab" data-en="Car">Voiture</div><div class="kv" id="car"></div></div>
+  </div>
+  <div class="col">
+    <div class="card"><div class="lab"><span data-en="Track">Circuit</span> <span id="trackname" style="color:var(--text)"></span></div><svg id="map" viewBox="0 0 1000 700"></svg>
+      <div class="legend" id="maplegend"></div><div class="fc" id="forecast"></div></div>
+    <div class="card c4"><div class="lab" data-en="Radio">Radio</div><div id="msgs">–</div></div>
+  </div>
+  <div class="col stand">
+    <div class="card c3">
+      <div class="tools"><span class="lab" style="margin:0" data-en="Standings">Classement</span><span class="sp"></span>
+        <button id="fmine" data-en="My class">Ma catégorie</button><button id="fall" data-en="All classes">Toutes</button></div>
+      <div class="scroll"><table><thead><tr>
+        <th class="l">P</th><th class="l" data-en="Cl.">Cat.</th><th class="l" data-en="Driver · car">Pilote · voiture</th>
+        <th data-en="Laps">Tours</th><th data-en="Leader">Leader</th><th data-en="Interval">Interv.</th><th data-en="To you">Toi</th>
+        <th data-en="Trend">Tend.</th><th data-en="Last">Dernier</th><th data-en="Best">Meilleur</th><th data-en="Pace">Rythme</th>
+        <th data-en="Stops">Arrêts</th><th data-en="Stint">Relais</th><th class="l" data-en="Status">État</th>
+      </tr></thead><tbody id="rows"></tbody></table></div>
+      <div class="legend" id="stlegend"></div>
+    </div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+let LANG = "fr";
+let TR = { exact: {}, patterns: [] };
+const trNorm = s => { const t = document.createElement("textarea"); t.innerHTML = String(s); return t.value.replace(/\s+/g, " ").trim(); };
+function trValue(v) {
+  if (!/[a-zà-ÿ]/i.test(v)) return v;
+  if (TR.exact[v] != null) return TR.exact[v];
+  const m = /^([\d.,]+ )(.+)$/.exec(v);
+  return m && TR.exact[m[2]] != null ? m[1] + TR.exact[m[2]] : v;
+}
+function trLookup(fr) {
+  const k = trNorm(fr);
+  if (TR.exact[k] != null) return TR.exact[k];
+  for (const [rx, tr] of TR._rx || []) {
+    const m = rx.exec(k);
+    if (m) {
+      const g = n => m.groups && m.groups["v" + n] != null ? m.groups["v" + n] : null;
+      return tr.replace(/\{(\d+)\?([^:{}]*):([^{}]*)\}/g, (x, n, a, b) => (g(n) || "").trim() ? a : b)
+               .replace(/\{(\d+)\}/g, (x, n) => g(n) != null ? trValue(g(n)) : x);
+    }
+  }
+  return null;
+}
+const trKeepSpaces = (fr, out) => out == null ? null : (String(fr).match(/^\s*/)[0] + String(out).trim() + String(fr).match(/\s*$/)[0]);
+const T = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trKeepSpaces(fr, trLookup(fr)) ?? en);
+const TA = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trLookup(fr) ?? en);
+async function loadTr() {
+  TR = { exact: {}, patterns: [] };
+  if (LANG === "fr" || LANG === "en") return;
+  try { TR = await (await fetch("/api/traductions")).json(); } catch (e) { return; }
+  const ex = {};
+  for (const [k, v] of Object.entries(TR.exact || {})) ex[trNorm(k)] = v;
+  TR.exact = ex;
+  TR._rx = (TR.patterns || []).map(([fr, tr]) => {
+    const seen = new Set();
+    const rx = trNorm(fr).split(/\{(\d+)\}/).map((p, i, arr) => i % 2 === 0 ? p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      : seen.has(p) ? `\\k<v${p}>` : (seen.add(p), i >= 3 && arr[i - 1] === " " ? `(?<v${p}>\\S+)` : `(?<v${p}>.*?)`)).join("");
+    try { return [new RegExp("^" + rx + "$", "s"), tr]; } catch (e) { return null; }
+  }).filter(Boolean);
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-en]").forEach(el => { if (el.dataset.fr === undefined) el.dataset.fr = el.innerHTML; el.innerHTML = TA(el.dataset.fr, el.dataset.en); });
+  document.querySelectorAll("[data-en-title]").forEach(el => { if (el.dataset.frTitle === undefined) el.dataset.frTitle = el.title; el.title = TA(el.dataset.frTitle, el.dataset.enTitle); });
+}
+const SESSION_EN = { course: "race", qualif: "qualifying", essais: "practice", warmup: "warm-up" };
+const ACCENT = { bleu: "#00E5FF", orange: "#FF8A00", vert: "#7CFF2E", rouge: "#FF3B3B", violet: "#B26BFF", jaune: "#FFD400", blanc: "#E8EDF5" };
+const esc = x => String(x ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const lt = x => { if (x == null || x <= 0) return "–"; const m = Math.floor(x / 60), r = x - m * 60; return `${m}:${r.toFixed(3).padStart(6, "0")}`; };
+const hms = s => { if (s == null) return "–"; s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+  return h ? `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}` : `${m}:${String(r).padStart(2, "0")}`; };
+const clsCol = c => /hyper|lmh|lmdh/i.test(c) ? "#ef4444" : /p2/i.test(c) ? "#3b82f6" : /p3/i.test(c) ? "#a855f7" : /gte/i.test(c) ? "#10b981" : /gt/i.test(c) ? "#f59e0b" : "#9a9a9a";
+const shortName = n => { const p = String(n || "").split(/\s+/).filter(Boolean); return p.length > 1 ? `${p[0][0]}. ${p.slice(1).join(" ")}` : (p[0] || ""); };
+let FILTER = "mine";
+try { FILTER = localStorage.getItem("pw_filter") || "mine"; } catch (e) {}
+function setFilter(f) { FILTER = f; try { localStorage.setItem("pw_filter", f); } catch (e) {} $("fmine").className = f === "mine" ? "on" : ""; $("fall").className = f === "all" ? "on" : ""; renderStand(); }
+$("fmine").onclick = () => setFilter("mine"); $("fall").onclick = () => setFilter("all");
+
+let ST = null, PW = null, mapPts = null, mapVer = null, mapBox = null, mapFetch = 0;
+
+function render(d) {
+  ST = d;
+  document.documentElement.classList.toggle("dalto", !!d.daltonien);
+  if (d.accent && ACCENT[d.accent]) {
+    const h = ACCENT[d.accent];
+    document.documentElement.style.setProperty("--accent", h);
+    document.documentElement.style.setProperty("--accent-rgb", [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(","));
+  }
+  const s = d.snap || {}, p = d.plan || {};
+  if (d.lang && d.lang !== LANG) { LANG = d.lang; loadTr().then(() => { applyLang(); setFilter(FILTER); }); }
+  $("wait").hidden = !!s.on_track; $("dash").hidden = !s.on_track;
+  $("sess").textContent = s.on_track ? `${s.track} · ${T(s.session, SESSION_EN[s.session] || s.session)}` : (s.connected ? T("jeu détecté", "game detected") : T("en attente du jeu", "waiting for the game"));
+  if (!s.on_track) return;
+  // horloge de course et drapeau
+  $("clock").innerHTML = s.time_left != null ? `${T("reste", "left")} <b>${hms(s.time_left)}</b>` : `${T("tour", "lap")} <b>${s.laps_done + 1}${s.max_laps ? "/" + s.max_laps : ""}</b>`;
+  let fl = [T("VERT", "GREEN"), "green"];
+  if (s.game_phase === 8) fl = [T("DAMIER", "CHEQUERED"), "chk"];
+  else if (s.game_phase === 7) fl = [T("DRAPEAU ROUGE", "RED FLAG"), "red"];
+  else if (s.fcy_state > 0 || s.game_phase === 6) fl = [T("SAFETY CAR / FCY", "SAFETY CAR / FCY"), "fcy"];
+  else if (s.yellow) fl = [T("JAUNE", "YELLOW"), "yel"];
+  else if ((s.yellow_sectors || []).length) fl = [T(`JAUNE S${s.yellow_sectors.join(", S")}`, `YELLOW S${s.yellow_sectors.join(", S")}`), "yel"];
+  else if (s.game_phase < 5) fl = [T("AVANT LE DÉPART", "PRE-RACE"), ""];
+  $("flag").textContent = fl[0]; $("flag").className = "chip flag " + fl[1];
+  $("wx").innerHTML = `${T("air", "air")} <b>${Math.round(s.air_temp || 0)}°</b> · ${T("piste", "track")} <b>${Math.round(s.track_temp || 0)}°</b>`
+    + (s.raining > 0.02 ? ` · 🌧️ <b>${Math.round(s.raining * 100)} %</b>` : "") + (s.wetness > 0.05 ? ` · ${T("piste humide", "wet track")} <b>${Math.round(s.wetness * 100)} %</b>` : "");
+  // appel
+  let title = T("EN PISTE", "ON TRACK"), text = "", cls = "";
+  if (s.in_pits) { title = T("AUX STANDS", "IN THE PITS"); }
+  else if (s.blue) { title = T("DRAPEAU BLEU", "BLUE FLAG"); text = T("Laisse passer", "Let them by"); cls = " blu"; }
+  else if (p.ready && p.stops_needed > 0 && p.laps_until_box <= 1) { title = "BOX BOX"; cls = " alert"; text = T("Rentre ce tour", "Pit this lap"); }
+  else if (p.ready && p.stops_needed > 0 && p.laps_until_box <= 3) { title = T(`BOX DANS ${p.laps_until_box}`, `BOX IN ${p.laps_until_box}`); text = T(`fin du tour ${p.box_lap}`, `end of lap ${p.box_lap}`); }
+  else if (s.yellow) { title = T("DRAPEAU JAUNE", "YELLOW FLAG"); text = T("Pas de dépassement", "No overtaking"); cls = " yel"; }
+  else if (s.lap_invalid) { title = T("TOUR INVALIDÉ", "LAP INVALID"); cls = " yel"; }
+  $("calltitle").textContent = title; $("calltext").textContent = text; $("call").className = "card" + cls;
+  const pn = d.penalty || {};
+  $("pen").style.display = pn.count ? "block" : "none";
+  if (pn.count) $("pen").textContent = `${T("PÉNALITÉ À PURGER", "PENALTY TO SERVE")}${pn.laps_left != null ? ` · ${pn.laps_left} ${T("TOUR", "LAP")}${pn.laps_left > 1 ? "S" : ""}` : ""}`;
+  // position, tour
+  $("pos").textContent = `P${s.class_position || s.position || "–"}`;
+  $("possub").textContent = (s.position && s.class_position && s.position !== s.class_position ? T(`P${s.position} au général · `, `P${s.position} overall · `) : "") + (s.num_cars ? T(`${s.num_cars} voitures`, `${s.num_cars} cars`) : "");
+  const total = s.max_laps || (p.laps_to_finish != null ? Math.round(s.laps_done + s.lap_frac + p.laps_to_finish) : null);
+  $("lap").textContent = `${s.laps_done + 1}${total ? "/" + total : ""}`;
+  $("lapsub").textContent = s.time_left != null ? `${T("reste", "left")} ${hms(s.time_left)}` : "";
+  // écarts : voisins de ta catégorie, avec la tendance du classement détaillé
+  const mine = ((PW || {}).classes || []).find(g => g.mine), rows = mine ? mine.rows : [], k = rows.findIndex(r => r.me);
+  const nb = (r, label) => {
+    if (!r) return "";
+    const g = r.gap_me != null ? `${Math.abs(r.gap_me).toFixed(1)} s` : "–";
+    const tr = r.trend == null ? "" : r.trend < -0.05 ? ` <span class="${r.gap_me > 0 ? "better" : "worse"}">▼${Math.abs(r.trend).toFixed(1)}</span>` : r.trend > 0.05 ? ` <span class="${r.gap_me > 0 ? "worse" : "better"}">▲${r.trend.toFixed(1)}</span>` : "";
+    return `<span>${label} · P${r.cp} ${esc(shortName(r.name))}</span><span>${g}${tr}</span>`;
+  };
+  const ga = s.gap_class_ahead != null ? s.gap_class_ahead : s.gap_ahead, gb = s.gap_class_behind != null ? s.gap_class_behind : s.gap_behind;
+  $("gaps").innerHTML = k >= 0
+    ? (nb(rows[k - 1], T("Devant", "Ahead")) || `<span>${T("Devant", "Ahead")}</span><span>${T("en tête", "leading")}</span>`) + (nb(rows[k + 1], T("Derrière", "Behind")) || `<span>${T("Derrière", "Behind")}</span><span>–</span>`)
+      + (rows[0] && !rows[0].me && rows[0].gap_me != null ? `<span>${T("Leader", "Leader")} · ${esc(shortName(rows[0].name))}</span><span>${rows[0].gap_me.toFixed(1)} s</span>` : "")
+    : `<span>${T("Devant", "Ahead")}</span><span>${ga != null ? ga.toFixed(1) + " s" : "–"}</span><span>${T("Derrière", "Behind")}</span><span>${gb != null ? gb.toFixed(1) + " s" : "–"}</span>`;
+  // chronos
+  const t = d.times || {}, dl = t.delta;
+  const sec = (s.sectors || []).map(x => x.toFixed(2)).join(" · ");
+  $("times").innerHTML = `<span>${T("Dernier", "Last")}</span><span>${lt(s.last_lap)}</span>` + (sec ? `<span>${T("Secteurs", "Sectors")}</span><span>${sec}</span>` : "")
+    + `<span>${T("Meilleur", "Best")}</span><span>${lt(s.best_lap)}</span><span>Record</span><span>${lt(t.record)}</span>`
+    + (t.ideal ? `<span>${T("Tour idéal", "Ideal lap")}</span><span>${lt(t.ideal)}</span>` : "")
+    + `<span>Delta</span><span class="${dl == null ? "" : dl < -0.02 ? "better" : dl > 0.02 ? "worse" : ""}">${dl == null ? "–" : (dl > 0 ? "+" : dl < 0 ? "−" : "±") + Math.abs(dl).toFixed(2)}</span>`;
+  // essence / énergie et stratégie
+  const nrg = s.energy != null;
+  $("fuellab").textContent = nrg ? T("Énergie et stratégie", "Energy and strategy") : T("Essence et stratégie", "Fuel and strategy");
+  $("fuel").innerHTML = nrg ? `${Math.round(s.energy * 100)}<small> %</small>` : `${(s.fuel || 0).toFixed(1)}<small> L</small>`;
+  const st = [];
+  if (p.range_laps != null) st.push([T("Autonomie", "Range"), `${p.range_laps.toFixed(1)} ${T("tours", "laps")}`]);
+  if (p.fuel_per_lap) st.push([T("Conso", "Usage"), `${p.fuel_per_lap.toFixed(2)} L/${T("tour", "lap")}`]);
+  if (nrg && p.energy_per_lap) st.push([T("Énergie", "Energy"), `${(p.energy_per_lap * 100).toFixed(1)} %/${T("tour", "lap")}`]);
+  if (p.avg_lap) st.push([T("Tour moyen", "Average lap"), lt(p.avg_lap)]);
+  if (p.ready) {
+    st.push([T("Arrêts à faire", "Stops left"), String(p.stops_needed ?? "–")]);
+    if (p.stops_needed > 0) {
+      st.push([T("Prochain arrêt", "Next stop"), T(`fin du tour ${p.box_lap}`, `end of lap ${p.box_lap}`)]);
+      if (p.fuel_to_add != null && !nrg) st.push([T("Essence à mettre", "Fuel to add"), `${Math.round(p.fuel_to_add)} L`]);
+      if (p.energy_target != null && nrg) st.push([T("Énergie visée", "Energy target"), `${Math.round(p.energy_target * 100)} %`]);
+      st.push([T("Pneus", "Tyres"), p.change_tyres ? (p.tyre_compound || T("4 neufs", "4 new")) : T("on garde", "keep")]);
+    } else st.push([T("Stratégie", "Strategy"), T("au bout sans arrêt", "no stop needed")]);
+    if (p.save_per_lap) st.push([T("À économiser", "To save"), `${p.save_per_lap.toFixed(2)} L/${T("tour", "lap")}`]);
+  }
+  st.push([T("Arrêts faits", "Stops made"), String(s.pit_stops || 0)]);
+  $("strat").innerHTML = st.map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join("");
+  // pneus et freins
+  const temps = (s.tyre_temp || []).some(x => x > 1) ? s.tyre_temp : (s.tyre_surface_temp || []), opt = s.tyre_opt || 0;
+  $("tyres").innerHTML = [0, 1, 2, 3].map(i => {
+    const tt = temps[i] || 0, w = (s.tyre_wear || [])[i], pr = (s.tyre_pressure || [])[i], br = (s.brake_temp || [])[i];
+    const c = !tt ? "" : opt ? (tt < opt - 15 ? "cold" : tt > opt + 12 ? "hot" : "ok") : (tt < 60 ? "cold" : tt > 105 ? "hot" : "ok");
+    const wc = w == null ? "" : w < 0.4 ? "var(--alert)" : w < 0.65 ? "var(--warn)" : "var(--good)";
+    return `<div class="ty ${c}${(s.flat || [])[i] ? " flat" : ""}"><div class="tt">${tt ? Math.round(tt) + "°" : "–"}</div>`
+      + `<div class="tw">${w != null ? Math.round(w * 100) + " %" : ""}${pr ? " · " + Math.round(pr) + " kPa" : ""}</div>`
+      + `<div class="tw">${br ? T("frein", "brake") + " " + Math.round(br) + "°" : ""}</div>`
+      + (w != null ? `<div class="wear"><i style="width:${Math.max(0, Math.min(100, w * 100))}%;background:${wc}"></i></div>` : "") + `</div>`;
+  }).join("");
+  $("tyresub").textContent = [s.compound ? T(`Gommes ${s.compound}`, `${s.compound} tyres`) : "", p.tyre_laps_left != null ? T(`encore ~${Math.round(p.tyre_laps_left)} tours`, `~${Math.round(p.tyre_laps_left)} laps left`) : ""].filter(Boolean).join(" · ");
+  // relais
+  const rl = d.relay;
+  $("relaycard").hidden = !rl;
+  if (rl) { $("relay").textContent = `${rl.stint} · ${rl.driver}`; $("relaysub").textContent = rl.next ? `→ ${rl.next} ${rl.when}` : rl.when; $("relay").style.color = rl.soon ? "var(--warn)" : ""; }
+  // voiture : dégâts, limites de piste
+  const dents = (s.dents || []).filter(x => x > 0).length, heavy = (s.dents || []).filter(x => x > 1).length;
+  const cv = [[T("Carrosserie", "Bodywork"), dents ? `${dents} / 8 ${T("zones touchées", "areas hit")}` + (heavy ? ` · ${heavy} ${T("fortement", "heavily")}` : "") : T("intacte", "intact")]];
+  if ((s.flat || []).some(Boolean)) cv.push([T("Crevaison", "Puncture"), T("oui", "yes")]);
+  if ((s.wheel_off || []).some(Boolean) || s.part_off) cv.push([T("Pièce perdue", "Part lost"), T("oui", "yes")]);
+  if (s.tl_per_penalty) cv.push([T("Limites de piste", "Track limits"), `${Math.round((s.tl_steps || 0) / (s.tl_per_point || 1))} / ${Math.round(s.tl_per_penalty / (s.tl_per_point || 1))}`]);
+  if (s.penalties) cv.push([T("Pénalités", "Penalties"), String(s.penalties)]);
+  $("car").innerHTML = cv.map(([a, b]) => `<span>${a}</span><span>${esc(b)}</span>`).join("");
+  // radio
+  const msgs = (d.radio || []).filter(m => !m.me).slice(0, 5);
+  $("msgs").innerHTML = msgs.length ? msgs.map((m, i) => `<div class="${i ? "old" : ""}">${esc(m.text)}</div>`).join("") : "–";
+  // météo à venir
+  $("forecast").innerHTML = (d.forecast || []).map(f => `<span class="${f.rain >= 30 ? "rain" : ""}">${f.mins <= 0 ? T("maintenant", "now") : "+" + f.mins + " min"} · ${esc(f.sky)}${f.rain ? " · " + f.rain + " %" : ""}</span>`).join("");
+  drawMap(d);
+}
+
+function mapProject(x, z) { const b = mapBox; return [(x - b.x0) * b.k + b.ox, (b.z1 - z) * b.k + b.oy]; }
+function drawMap(d) {
+  const m = d.map || {}, s = d.snap || {};
+  $("trackname").textContent = m.track || s.track || "";
+  const now = Date.now();
+  if (m.version !== mapVer && now - mapFetch > (m.ready ? 0 : 2000)) {
+    mapFetch = now;
+    fetch("/api/map").then(r => r.json()).then(j => { mapPts = j.points; mapVer = j.version; mapBox = null; }).catch(() => {});
+  }
+  if (!mapPts) { $("map").innerHTML = `<text x="500" y="350" text-anchor="middle" fill="#9AA6B8" font-size="28">${T("Tracé en cours d'apprentissage…", "Learning the track…")}</text>`; return; }
+  const pts = mapPts.filter(Boolean);
+  if (pts.length < 10) return;
+  if (!mapBox) {
+    const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const W = 1000, H = Math.max(500, Math.round(1000 * (z1 - z0) / Math.max(1, x1 - x0)));
+    const pad = 30, k = Math.min((W - 2 * pad) / Math.max(1, x1 - x0), (H - 2 * pad) / Math.max(1, z1 - z0));
+    mapBox = { x0, z1, k, ox: pad + ((W - 2 * pad) - (x1 - x0) * k) / 2, oy: pad + ((H - 2 * pad) - (z1 - z0) * k) / 2, W, H };
+    $("map").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  }
+  const ysec = new Set(s.fcy_state > 0 || s.yellow ? [1, 2, 3] : (s.yellow_sectors || []));
+  let svg = "";
+  for (let sec = 0; sec < 3; sec++) {
+    let seg = [], segs = [];
+    mapPts.forEach((p, i) => {
+      const next = mapPts[(i + 1) % mapPts.length];
+      if (p && p[2] === sec) { seg.push(mapProject(p[0], p[1])); if (next && next[2] !== sec) seg.push(mapProject(next[0], next[1])); }
+      else if (seg.length) { segs.push(seg); seg = []; }
+    });
+    if (seg.length) segs.push(seg);
+    segs.forEach(sg => { if (sg.length > 1) svg += `<polyline points="${sg.map(q => q.join(",")).join(" ")}" fill="none" stroke="${ysec.has(sec + 1) ? "#FFD60A" : "#2A3646"}" stroke-width="${ysec.has(sec + 1) ? 14 : 10}" stroke-linecap="round" stroke-linejoin="round"/>`; });
+  }
+  if (mapPts[0]) { const [a, b] = mapProject(mapPts[0][0], mapPts[0][1]); svg += `<circle cx="${a}" cy="${b}" r="7" fill="none" stroke="#E8EDF5" stroke-width="3"/>`; }
+  (d.incidents || []).forEach(i => { const [x, y] = mapProject(i.x, i.z); svg += `<circle cx="${x}" cy="${y}" r="24" fill="none" stroke="#FFE500" stroke-width="5"><animate attributeName="r" values="16;28;16" dur="1s" repeatCount="indefinite"/></circle>`; });
+  const mineCls = ((s.cars || []).find(c => c.me) || {}).cls;
+  const cars = (s.cars || []).slice().sort((a, b) => (a.me - b.me) || ((a.cls === mineCls) - (b.cls === mineCls)));
+  cars.forEach(c => {
+    const [x, y] = mapProject(c.x, c.z), op = c.pits ? 0.3 : 1;
+    if (c.me) { svg += `<circle cx="${x}" cy="${y}" r="20" fill="rgba(var(--accent-rgb),.2)"/><circle cx="${x}" cy="${y}" r="12" fill="var(--accent)" stroke="#06070B" stroke-width="3"/>`; return; }
+    svg += `<circle cx="${x}" cy="${y}" r="${c.rel ? 11 : 8}" fill="${clsCol(c.cls)}" stroke="${c.rel ? "var(--alert)" : "#06070B"}" stroke-width="${c.rel ? 4 : 2}" opacity="${op}"/>`;
+    if (c.rel || (c.cls === mineCls && !c.pits)) svg += `<text x="${x + 13}" y="${y - 10}" fill="var(--text)" stroke="#06070B" stroke-width="4" paint-order="stroke" font-family="JetBrains Mono, monospace" font-size="20" font-weight="700" opacity="${op}">P${c.p}</text>`;
+  });
+  $("map").innerHTML = svg;
+  const classes = [...new Set((s.cars || []).map(c => c.cls))];
+  $("maplegend").innerHTML = `<span style="color:var(--accent)">●</span> ${T("toi", "you")} · ` + classes.map(c => `<span style="color:${clsCol(c)}">●</span> ${esc(c)}`).join(" · ") + ` · ${T("pâle = aux stands", "faded = in the pits")}`;
+}
+
+// pilote noté dans ⚙️ Réglages → Pilotes notés (ou « note ce pilote dangereux » à la radio)
+function noteTag(n) {
+  if (n === "dangereux") return ` <span class="tag pnd" title="${T("Tu l'as noté dangereux", "You marked him as dangerous")}">⚠</span>`;
+  if (n === "propre") return ` <span class="tag pnp" title="${T("Tu l'as noté propre", "You marked him as clean")}">✓</span>`;
+  return "";
+}
+function gapTxt(g) { if (!g) return "–"; return g.laps ? `+${g.laps} ${T(g.laps > 1 ? "tours" : "tour", g.laps > 1 ? "laps" : "lap")}` : `+${g.s.toFixed(1)}`; }
+function renderStand() {
+  if (!PW) return;
+  const groups = (PW.classes || []).filter(g => FILTER === "all" || g.mine || !(PW.classes || []).some(x => x.mine));
+  let h = "";
+  groups.forEach(g => {
+    h += `<tr><td class="cls" colspan="14" style="color:${clsCol(g.cls)}">${esc(g.cls || "–")} · ${g.rows.length} ${T("voitures", "cars")}</td></tr>`;
+    g.rows.forEach(r => {
+      const trend = r.trend == null || r.me ? "" : Math.abs(r.trend) < 0.05 ? "=" : r.trend < 0
+        ? `<span class="${r.gap_me > 0 ? "better" : "worse"}">▼${Math.abs(r.trend).toFixed(1)}</span>`
+        : `<span class="${r.gap_me > 0 ? "worse" : "better"}">▲${r.trend.toFixed(1)}</span>`;
+      const gm = r.me ? "—" : r.gap_me == null ? "" : `${r.gap_me > 0 ? "−" : "+"}${Math.abs(r.gap_me).toFixed(1)}`;
+      const status = r.dnf ? `<span class="tag out">${T("ABANDON", "OUT")}</span>` : r.pits ? `<span class="tag pit">${T("STANDS", "PIT")}</span>` : r.slow ? `<span class="tag slow">${T("PERD DU TEMPS", "LOSING TIME")}</span>` : "";
+      const lastCls = r.last && r.best && Math.abs(r.last - r.best) < 1e-3 ? (r.fastest ? "purple" : "better") : r.last && r.pace && r.last > r.pace * 1.02 ? "worse" : "";
+      h += `<tr class="${r.me ? "me" : ""}${r.pits ? " pits" : ""}${r.dnf ? " dnf" : ""}">`
+        + `<td class="l">${r.p}</td><td class="l" style="color:${clsCol(g.cls)}">${r.cp}</td>`
+        + `<td class="l nm" title="${esc(r.name)} · ${esc(r.car)}">${esc(r.name)}${noteTag(r.note)}<small>${esc(r.car)}</small></td>`
+        + `<td>${r.laps}</td><td>${r.cp === 1 ? T("leader", "leader") : gapTxt(r.leader)}</td><td>${r.cp === 1 ? "" : gapTxt(r.interval)}</td>`
+        + `<td>${gm}</td><td>${trend}</td><td class="${lastCls}">${lt(r.last)}</td><td class="${r.fastest ? "purple" : ""}">${lt(r.best)}</td>`
+        + `<td>${lt(r.pace)}</td><td>${r.stops ?? "–"}</td><td>${r.stint != null ? r.stint + " " + T("t.", "l.") : "–"}</td><td class="l">${status}</td></tr>`;
+    });
+  });
+  $("rows").innerHTML = h || `<tr><td colspan="14" class="l">–</td></tr>`;
+  $("stlegend").innerHTML = T("Toi : écart avec toi (− devant, + derrière). Tend. : évolution de l'écart par tour sur les 3 derniers tours (▼ il se réduit). Rythme : moyenne des 3 derniers tours propres. Relais : tours depuis son dernier arrêt. Violet : meilleur tour de la catégorie. LMU ne donne pas l'essence ni les pneus des autres voitures.",
+    "To you: gap to you (− ahead, + behind). Trend: gap change per lap over the last 3 laps (▼ shrinking). Pace: average of the last 3 clean laps. Stint: laps since their last stop. Purple: class best lap. LMU doesn't share other cars' fuel or tyres.");
+}
+
+async function tick() {
+  try { render(await (await fetch("/api/state", { cache: "no-store" })).json()); }
+  catch (e) { $("sess").textContent = T("Apex injoignable", "Apex unreachable"); }
+  setTimeout(tick, 500);
+}
+async function tickStand() {
+  try { PW = await (await fetch("/api/pitwall", { cache: "no-store" })).json(); renderStand(); } catch (e) {}
+  setTimeout(tickStand, 1000);
+}
+setFilter(FILTER);
+tick(); tickStand();
+</script>
+</body>
+</html>

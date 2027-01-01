@@ -167,9 +167,8 @@
 const $ = id => document.getElementById(id);
 let LANG = "fr";
 let TR = { exact: {}, patterns: [] };
-// autres langues : traductions envoyées par Apex (traductions/<code>.json), repli sur l'anglais
 const trNorm = s => { const t = document.createElement("textarea"); t.innerHTML = String(s); return t.value.replace(/\s+/g, " ").trim(); };
-function trValue(v) {   // valeur glissée dans une phrase, elle-même traduite si on la connaît (« 1 arrêt »)
+function trValue(v) {
   if (!/[a-zà-ÿ]/i.test(v)) return v;
   if (TR.exact[v] != null) return TR.exact[v];
   const m = /^([\d.,]+ )(.+)$/.exec(v);
@@ -190,7 +189,6 @@ function trLookup(fr) {
 }
 const trKeepSpaces = (fr, out) => out == null ? null : (String(fr).match(/^\s*/)[0] + String(out).trim() + String(fr).match(/\s*$/)[0]);
 const T = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trKeepSpaces(fr, trLookup(fr)) ?? en);
-const TA = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trLookup(fr) ?? en);   // attributs et contenus HTML
 async function loadTr() {
   TR = { exact: {}, patterns: [] };
   if (LANG === "fr" || LANG === "en") return;
@@ -213,7 +211,7 @@ function fmt(t) { if (t == null) return "–"; const m = Math.floor(t / 60), s =
 function sgn(x, d = 3) { return (x > 0 ? "+" : x < 0 ? "−" : "±") + Math.abs(x).toFixed(d); }
 function cname(c) { return c.name ? (LANG === "fr" ? c.name[0] : c.name[1]) : `${T("Virage", "Turn")} ${c.id}`; }
 function esc(s) { return String(s || "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-function sessLabel(s) { return `${esc(s.track)}${s.wet ? " 🌧️" : ""} · ${esc(s.car)} (${s.game === "acevo" ? "AC EVO" : s.game === "ams2" ? "AMS2" : "LMU"})`; }
+function sessLabel(s) { return `${esc(s.track)}${s.wet ? " 🌧️" : ""} · ${esc(s.car)} (${s.game === "acevo" ? "AC EVO" : s.game === "ams2" ? "AMS2" : s.game === "r3e" ? "RaceRoom" : s.game === "acc" ? "ACC" : s.game === "rf2" ? "rFactor 2" : s.game === "ac1" ? "AC1" : s.game === "iracing" ? "iRacing" : "LMU"})`; }
 
 // temps cumulé le long du tour (case par case), recalé sur le vrai chrono
 function cum(l) {
@@ -226,7 +224,7 @@ function idxAt(c, t) { let lo = 0, hi = NB; while (lo < hi) { const m = (lo + hi
 
 async function init() {
   try { const st = await (await fetch("/api/state")).json(); LANG = st.lang || "fr"; } catch (e) {}
-  await loadTr();
+  await loadTr();  // italien, allemand… : les traductions du dossier traductions (20/12, retour OverTake)
   document.documentElement.lang = LANG;
   const tx = { title: T("Comparer mes tours", "Compare my laps"), tback: T("Tableau de bord", "Dashboard"), lt: T("Circuit · voiture", "Track · car"),
     tsa: T("Partager A", "Share A"), tsb: T("Partager B", "Share B"), timp: T("Importer un tour", "Import a lap"), hmap: T("Circuit · à l'instant choisi", "Track · at the chosen moment"),  mvf: T("Suivi", "Follow"), mvc: T("Circuit", "Track"), ttalk: T("Commentée", "Commentary"),
@@ -305,7 +303,7 @@ async function load(id) {
   if (D.best) laps.push({ k: "best", g: 0, l: D.best, who: T("Toi · meilleur tour", "You · best lap"), t: `★ ${fmt(D.best.lap)} — ${quand(D.best.date)}` });
   (D.recent || []).forEach((l, i) => laps.push({ k: "r" + i, g: 1, l, who: T("Toi", "You") + (i === 0 ? T(" · dernier tour", " · last lap") : ""),
     t: `${i === 0 ? T("Dernier · ", "Last · ") : ""}${fmt(l.lap)}${ecart(l)}${D.best && l.lap === D.best.lap ? " ★" : ""} — ${quand(l.date)}` }));
-  (D.shared || []).forEach((l, i) => laps.push({ k: "s" + i, g: 2, l, who: "👤 " + (l.driver || "?"), t: `👤 ${esc(l.driver)} · ${fmt(l.lap)}${ecart(l)}` }));
+  (D.shared || []).forEach((l, i) => laps.push({ k: "s" + i, g: 2, l, who: "👤 " + (l.driver || "?"), t: `👤 ${esc(l.driver)} · ${fmt(l.lap)}${l.car && l.car !== D.car ? " · " + esc(l.car) : ""}${ecart(l)}` }));
   LAPS = laps;
   const groupes = [T("Ton meilleur tour (record)", "Your best lap (record)"), T("Tes derniers tours (récent en haut)", "Your latest laps (newest first)"),
                    T("Tours d'autres pilotes", "Other drivers' laps")];

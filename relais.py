@@ -22,6 +22,7 @@ import json
 import math
 import re
 import time
+from types import SimpleNamespace as NS
 
 from i18n import L
 from paths import DATA
@@ -44,6 +45,16 @@ DEFAULT = {
     "qualif": 0,  # minutes de qualif
     "attente": 0,  # minutes entre la fin de la qualif et le feu vert (grille, tour de formation)
     "unavail": {},
+    # relais de longueurs différentes (frise à la souris) : nombre de pleins de chaque relais, ou minutes de chaque relais.
+    # Vide = tous les relais pareils.
+    "stint_tanks": [],
+    "stint_mins": [],
+    "stint_tyres": [],  # train de pneus choisi pour chaque relais (« Q » = celui des qualifs, « T3 »…), vide = automatique
+    "tyre_max": 3,  # en automatique : un train de pneus fait au plus N relais (et on change au changement de pilote)
+    "spare_tyres": 0,  # pneus de secours gardés (affichés dans le total)
+    "stint_drivers": [],  # pilote choisi pour chaque relais dans le tableau (vide = à tour de rôle)
+    "game_start": "",  # heure dans le jeu au feu vert (« 14:00 »), vide = inconnue
+    "time_scale": 1,  # vitesse du temps dans le jeu (x1, x2, x4…)
 }
 
 
@@ -52,7 +63,27 @@ def load() -> dict:
         cfg = {**DEFAULT, **json.loads(CFG.read_text(encoding="utf-8"))}
     except Exception:
         cfg = dict(DEFAULT)
-    return clean(cfg)
+    cfg = clean(cfg)
+    if expired(cfg):
+        # épreuve datée d'avant-hier ou plus : on ne garde pas le planning actif (sinon, à la course solo suivante,
+        # Apex annonçait des relais et « ton équipier prend le volant » : retour de pilotes, 07/12)
+        print(f"  Relais : épreuve du {cfg['date']} passée, planning désactivé")
+        cfg = save({**cfg, "on": False})
+    return cfg
+
+
+def expired(cfg: dict, today=None) -> bool:
+    """Planning activé pour une épreuve dont la date est passée (veille comprise pour les courses de nuit)."""
+    if not cfg.get("on") or not cfg.get("date"):
+        return False
+    import datetime as _dt
+
+    try:
+        d = _dt.date.fromisoformat(cfg["date"])
+    except ValueError:
+        return False
+    today = today or _dt.date.today()
+    return (today - d).days >= 2
 
 
 def clean(cfg: dict) -> dict:
@@ -78,6 +109,9 @@ def clean(cfg: dict) -> dict:
     start = start if re.fullmatch(r"([01]?\d|2[0-3])[:h][0-5]\d", start) else ""
     date = str(cfg.get("date") or "").strip()
     date = date if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) else ""
+    if cfg.get("start_utc") and start:
+        # heure tapée telle qu'affichée sur Race Control (UTC) : on garde l'heure de chez le joueur
+        date, start = from_utc(date, start.replace("h", ":"))
 
     def mins(k):
         try:
@@ -88,6 +122,46 @@ def clean(cfg: dict) -> dict:
     essais, qualif, attente = mins("essais"), mins("qualif"), mins("attente")
     t0 = _hm(start)
     green = None if t0 is None else (t0 + essais + qualif + attente) % 1440
+
+    def ints(k, lo, hi):
+        v = cfg.get(k)
+        if not isinstance(v, list):
+            return []
+        try:
+            return [max(lo, min(hi, int(round(float(x))))) for x in v[:60]]
+        except (TypeError, ValueError):
+            return []
+
+    stint_tanks = ints("stint_tanks", 1, 10)
+    if all(t == tanks for t in stint_tanks):
+        stint_tanks = []  # tous pareils : rien de particulier à retenir
+    stint_mins = ints("stint_mins", 5, 6 * 60)
+    if len(stint_mins) < 2 or len(set(stint_mins)) == 1:
+        stint_mins = []
+    game = str(cfg.get("game_start") or "").strip()
+    game = game.replace("h", ":") if re.fullmatch(r"([01]?\d|2[0-3])[:h][0-5]\d", game) else ""
+    try:
+        scale = max(1, min(60, int(float(cfg.get("time_scale") or 1))))
+    except (TypeError, ValueError):
+        scale = 1
+    stt = cfg.get("stint_tyres")
+    stt = [str(x).strip().upper()[:4] for x in stt[:60]] if isinstance(stt, list) else []
+    stt = [x if re.fullmatch(r"Q|T[1-9]\d?", x) else "" for x in stt]
+    if not any(stt):
+        stt = []
+    try:
+        tmax = max(1, min(6, int(float(cfg.get("tyre_max") or 3))))
+    except (TypeError, ValueError):
+        tmax = 3
+    try:
+        spare = max(0, min(8, int(float(cfg.get("spare_tyres") or 0))))
+    except (TypeError, ValueError):
+        spare = 0
+    sd = cfg.get("stint_drivers")
+    sd = [str(x).strip()[:24] for x in sd[:60]] if isinstance(sd, list) else []
+    sd = [x if x in drivers else "" for x in sd]
+    if not any(sd):
+        sd = []
     un = cfg.get("unavail") or {}
     un = {str(k)[:24]: str(v)[:120] for k, v in (un.items() if isinstance(un, dict) else []) if str(k).strip() and str(v).strip()}
     return {
@@ -108,7 +182,31 @@ def clean(cfg: dict) -> dict:
         # feu vert prévu : début de l'épreuve + essais + qualif + attente. Toutes les heures de relais partent de là.
         "green": f"{green // 60:02d}:{green % 60:02d}" if green is not None else "",
         "unavail": un,
+        "stint_tanks": stint_tanks,
+        "stint_mins": stint_mins,
+        "game_start": game,
+        "time_scale": scale,
+        "stint_drivers": sd,
+        "stint_tyres": stt,
+        "tyre_max": tmax,
+        "spare_tyres": spare,
     }
+
+
+def from_utc(date: str, start: str, tz=None) -> tuple[str, str]:
+    """Heure lue sur un site de courses en UTC (Race Control, GridFinder…) → date et heure chez le joueur.
+    « 2026-12-20 », « 09:00 » → (« 2026-12-20 », « 10:00 ») en hiver à Paris. La date peut changer (23:30 UTC)."""
+    import datetime as _dt
+
+    m = _hm(start)
+    if m is None:
+        return date, start
+    try:
+        day = _dt.date.fromisoformat(date) if date else _dt.date.today()
+    except ValueError:
+        return date, start
+    at = _dt.datetime(day.year, day.month, day.day, m // 60, m % 60, tzinfo=_dt.timezone.utc).astimezone(tz)
+    return (at.date().isoformat() if date else date), f"{at.hour:02d}:{at.minute:02d}"
 
 
 def _hm(txt: str) -> int | None:
@@ -144,12 +242,33 @@ def clock(cfg: dict, minute: float | None) -> str | None:
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
+def game_clock(cfg: dict, minute: float | None) -> str | None:
+    """Minutes depuis le feu vert → heure dans le jeu (« 21:30 ») : heure en jeu au départ et vitesse du temps,
+    celles mesurées en course si Apex les a vues, sinon celles entrées dans la page."""
+    t0 = _hm(cfg.get("game_start_real") or cfg.get("game_start") or "")
+    if t0 is None or minute is None:
+        return None
+    m = int(round(t0 + minute * (cfg.get("time_scale_real") or cfg.get("time_scale") or 1))) % 1440
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
 def _assign(cfg: dict, stints: list[dict]) -> list[dict]:
     """Répartit les pilotes à tour de rôle en sautant ceux qui ne sont pas disponibles pendant le relais."""
     d = names(cfg)
     busy = {x: windows(cfg, x) for x in d}
+    chosen = cfg.get("stint_drivers") or []
     k = 0
-    for st in stints:
+    for i, st in enumerate(stints):
+        if i < len(chosen) and chosen[i] in d:  # pilote choisi à la main dans le tableau
+            pick = d.index(chosen[i])
+            st["chosen"] = True
+            if st["start"] is not None and any(a < st["end"] and st["start"] < b for a, b in busy[chosen[i]]):
+                st["clash"] = True
+            st["driver"] = chosen[i]
+            st["clock_start"], st["clock_end"] = clock(cfg, st["start"]), clock(cfg, st["end"])
+            st["game_start"], st["game_end"] = game_clock(cfg, st["start"]), game_clock(cfg, st["end"])
+            k = pick + 1
+            continue
         pick = None
         for j in range(len(d)):
             cand = d[(k + j) % len(d)]
@@ -161,6 +280,7 @@ def _assign(cfg: dict, stints: list[dict]) -> list[dict]:
             st["clash"] = True  # personne de libre : on garde l'ordre, et on le signale
         st["driver"] = d[pick]
         st["clock_start"], st["clock_end"] = clock(cfg, st["start"]), clock(cfg, st["end"])
+        st["game_start"], st["game_end"] = game_clock(cfg, st["start"]), game_clock(cfg, st["end"])
         k = pick + 1
     return stints
 
@@ -302,6 +422,31 @@ def names(cfg: dict) -> list[str]:
     return cfg["drivers"] or [L("Pilote 1", "Driver 1"), L("Pilote 2", "Driver 2")]
 
 
+def tanks_of(cfg: dict, k: int) -> int:
+    """Nombre de pleins du relais k (0 = premier) : celui réglé dans la frise, sinon le nombre habituel."""
+    st = cfg.get("stint_tanks") or []
+    return st[k] if 0 <= k < len(st) else cfg["tanks"]
+
+
+def mins_of(cfg: dict, race_min: float | None = None) -> list[float] | None:
+    """Durées (min) des relais réglés à la souris dans la frise, mises à l'échelle de la durée de course.
+    None : relais tous pareils."""
+    st = cfg.get("stint_mins") or []
+    if len(st) < 2:
+        return None
+    race = race_min or cfg["race_min"]
+    tot = sum(st)
+    return [race * m / tot for m in st]
+
+
+def share_left(cfg: dict, k: int, n: int) -> float:
+    """Part du temps restant pour le relais k quand il reste les relais k à n-1 (relais de longueurs différentes)."""
+    st = cfg.get("stint_mins") or []
+    if cfg["mode"] != "temps" or len(st) != n or not 0 <= k < n:
+        return 1 / max(1, n - k)
+    return st[k] / max(1, sum(st[k:]))
+
+
 def stint_min(cfg: dict, fuel_min: float | None = None) -> float | None:
     """Durée d'un relais en minutes : la durée visée, ou N pleins (si on connaît la durée d'un plein)."""
     if cfg["mode"] == "pleins":
@@ -311,14 +456,78 @@ def stint_min(cfg: dict, fuel_min: float | None = None) -> float | None:
 
 def count(cfg: dict, fuel_min: float | None = None) -> int:
     """Nombre de relais : la durée visée est un maximum souple (10 % de marge avant d'ajouter un relais)."""
+    if cfg["mode"] == "temps" and mins_of(cfg):
+        return len(cfg["stint_mins"])
     sm = stint_min(cfg, fuel_min)
     if not sm:
         return 0  # en pleins, sans durée de plein connue : on ne sait pas encore
+    if cfg["mode"] == "pleins" and cfg.get("stint_tanks"):
+        return len(_pleins(cfg, fuel_min))
+    q = cfg["race_min"] / sm
+    if abs(q - round(q)) < 0.05:
+        return max(1, round(q))  # la course se découpe juste (24 h en relais de 45 min = 32 relais)
     return max(1, math.ceil(cfg["race_min"] / (sm * 1.1)))
 
 
 def plan(cfg: dict, fuel_min: float | None = None) -> list[dict]:
-    return _assign(cfg, _plan(cfg, fuel_min))
+    return _trains(cfg, _assign(cfg, _plan(cfg, fuel_min)))
+
+
+def _trains(cfg: dict, stints: list[dict]) -> list[dict]:
+    """Trains de pneus : « Q » (celui des qualifs) ou T1, T2… Choisis à la main dans le tableau, sinon automatiques :
+    un nouveau train à chaque changement de pilote, et au plus « tyre_max » relais par train.
+    Pas de plan de pneus si la case « pneus neufs » est décochée."""
+    if not cfg.get("tyres", True):
+        return stints
+    chosen = cfg.get("stint_tyres") or []
+    used = [int(x[1:]) for x in chosen if x.startswith("T")]
+    nxt = 1
+    prev, run = None, 0
+    for i, st in enumerate(stints):
+        lab = chosen[i] if i < len(chosen) and chosen[i] else None
+        if lab:
+            st["train_chosen"] = True
+        elif prev is not None and st["driver"] == stints[i - 1]["driver"] and run < cfg.get("tyre_max", 3):
+            lab = prev
+        else:
+            while nxt in used:
+                nxt += 1
+            lab = f"T{nxt}"
+            used.append(nxt)
+        run = run + 1 if lab == prev else 1
+        st["train"] = lab
+        prev = lab
+    # « relais du train » : 1/3, 2/3, 3/3 (relais qui se suivent sur le même train)
+    i = 0
+    while i < len(stints):
+        j = i
+        while j + 1 < len(stints) and stints[j + 1]["train"] == stints[i]["train"]:
+            j += 1
+        for k in range(i, j + 1):
+            stints[k]["train_k"], stints[k]["train_n"] = k - i + 1, j - i + 1
+        i = j + 1
+    return stints
+
+
+def new_tyres(pl: list[dict], k: int) -> str | None:
+    """Pneus à l'arrêt qui commence le relais k : « new » (train neuf), « Q » (train des qualifs), ou None (on garde)."""
+    if not 0 < k < len(pl) or "train" not in pl[k]:
+        return None
+    if pl[k]["train"] == pl[k - 1].get("train"):
+        return None
+    if pl[k]["train"] == "Q" or any(p.get("train") == pl[k]["train"] for p in pl[: k - 1]):
+        return "Q"  # train déjà utilisé (qualif, ou repris) : pneus usés, à choisir dans le menu des stands
+    return "new"
+
+
+def _pleins(cfg: dict, fuel_min: float) -> list[tuple[int, int, int]]:
+    """Relais en pleins : (début, fin, nombre de pleins), le dernier finit la course."""
+    race, out, t = cfg["race_min"], [], 0.0
+    while not out or (race - t > 0.05 * tanks_of(cfg, len(out)) * fuel_min and len(out) < 60):
+        k = tanks_of(cfg, len(out))
+        out.append((round(t), round(min(race, t + k * fuel_min)), k))
+        t += k * fuel_min
+    return out
 
 
 def _plan(cfg: dict, fuel_min: float | None = None) -> list[dict]:
@@ -327,10 +536,17 @@ def _plan(cfg: dict, fuel_min: float | None = None) -> list[dict]:
     if not n:
         return [{"n": i + 1, "driver": d[i % len(d)], "start": None, "end": None} for i in range(max(len(d), 2))]
     if cfg["mode"] == "pleins":
-        # relais de N pleins chacun, le dernier finit la course
-        sm, race = stint_min(cfg, fuel_min), cfg["race_min"]
-        n = max(1, math.ceil(race / sm - 0.05))
-        return [{"n": i + 1, "driver": d[i % len(d)], "start": round(i * sm), "end": round(min(race, (i + 1) * sm))} for i in range(n)]
+        # relais de N pleins chacun (ou le nombre réglé dans la frise pour ce relais), le dernier finit la course
+        return [
+            {"n": i + 1, "driver": d[i % len(d)], "start": a, "end": b, "tanks": k} for i, (a, b, k) in enumerate(_pleins(cfg, fuel_min))
+        ]
+    durs = mins_of(cfg)
+    if durs:
+        out, t = [], 0.0
+        for i, m in enumerate(durs):
+            out.append({"n": i + 1, "driver": d[i % len(d)], "start": round(t), "end": round(t + m)})
+            t += m
+        return out
     dur = cfg["race_min"] / n
     return [{"n": i + 1, "driver": d[i % len(d)], "start": round(i * dur), "end": round((i + 1) * dur)} for i in range(n)]
 
@@ -378,14 +594,48 @@ class Relay:
         self.driven = 0.0
         self.remaining = None
         self.stops0 = 0
+        self._tod0 = None  # (temps de séance, heure en jeu) au premier relevé : pour mesurer la vitesse du temps
+        self.change_e = None  # temps de séance du dernier changement de relais compté (anti double compte)
+        self.cur0 = None  # pilote du premier relais (base du tour de rôle)
+        self._odd = None  # (pilote vu au volant, depuis quand) quand il ne colle pas au planning
+        self.seen = set()  # pilotes du planning vus au volant dans le jeu pendant cette course
+
+    def _finish(self) -> None:
+        """Fin de l'endurance (damier) : le planning se désactive tout seul, pour ne pas compter à la course suivante.
+        Les pilotes, réglages et courses gardées restent : il suffit de recocher « Activer » pour la prochaine."""
+        print("  Relais : course terminée, planning des relais désactivé")
+        self.cfg = save({**self.cfg, "on": False})
+        self._reset()
+        self.key = None
 
     # ------------------------------------------------------------------ en course
-    def _tanks(self) -> str:
-        k = self.cfg["tanks"]
+    def _tk(self) -> int:
+        """Pleins du relais en cours."""
+        return tanks_of(self.cfg, self.done)
+
+    def _tanks(self, k: int | None = None) -> str:
+        k = self._tk() if k is None else k
         return L(f"{k} plein{'s' if k > 1 else ''}", f"{k} tank{'s' if k > 1 else ''}")
 
+    def _next_tyres(self) -> str | None:
+        """Pneus prévus à l'arrêt qui commence le relais suivant (plan de trains de pneus)."""
+        if not self.cfg["tyres"]:
+            return None
+        try:
+            pl = plan(self.cfg, tank_minutes(self.cfg, self._fullmin)[0])
+        except Exception:
+            return "new"
+        if len(pl) <= self.done + 1 or "train" not in pl[0]:
+            return "new"
+        return new_tyres(pl, self.done + 1)
+
     def _tyres(self) -> str:
-        return L(", avec 4 pneus neufs", ", with four new tyres") if self.cfg["tyres"] else ""
+        t = self._next_tyres()
+        if t == "Q":
+            return L(
+                ", avec les pneus déjà utilisés (choisis-les dans le menu des stands)", ", on the used tyre set (pick it in the pit menu)"
+            )
+        return L(", avec 4 pneus neufs", ", with four new tyres") if t == "new" else ""
 
     def _sync_green(self, s, say) -> None:
         """Feu vert réel vu en jeu : les heures des relais se recalent dessus, même si les cases étaient mal remplies.
@@ -416,23 +666,45 @@ class Relay:
         eng = getattr(self, "eng", None)
         if eng is not None:
             eng.relay_tyres = False
+        if self.cfg["on"] and s.session == "course" and s.done and self.stint_start is not None:
+            self._finish()
+        tm = getattr(s, "team", None)
+        if self.cfg["on"] and not s.on_track and tm and tm.get("session") == "course":
+            self._watch(tm)  # c'est un coéquipier qui roule : on compte ses relais aussi
+            return
         if not self.cfg["on"] or s.session != "course" or not s.on_track or s.done:
             return
-        key = (s.track, s.session_code)
+        key = (s.track, "course")
         if key != self.key:
             self.key = key
             self._reset()
         d = names(self.cfg)
         pleins = self.cfg["mode"] == "pleins"
+        if self.stint_start is not None:
+            self._game_time(s)
         if self.stint_start is None:
             if s.game_phase not in (5,) and s.laps_done == 0:
                 return  # on attend le feu vert
             self.stint_start, self.last_stops, self.last_driver = s.elapsed, s.pit_stops, s.driver
+            self.green_e = s.elapsed
             self.stops0 = s.pit_stops
             self._sync_green(s, say)
             self._match(s.driver)
+            self.cur0 = self.cur
+            if s.laps_done > 0 and s.pit_stops > 0:
+                # Apex lancé (ou pilote monté) en pleine course : on part du relais qui colle aux arrêts déjà faits
+                self._resync(s.driver, s.pit_stops, s.elapsed, lambda *a, **k: None, now=True)
             order = ", ".join(d[(self.cur + i) % len(d)] for i in range(len(d)))
             if pleins:
+                if self.cfg.get("stint_tanks"):
+                    say(
+                        None,
+                        L(
+                            f"Plan de relais : {self._tanks()} pour ce premier relais, changement de pilote à l'arrêt{self._tyres()}. Ordre : {order}.",
+                            f"Stint plan: {self._tanks()} for this first stint, driver change at the stop{self._tyres()}. Order: {order}.",
+                        ),
+                    )
+                    return
                 say(
                     None,
                     L(
@@ -442,7 +714,7 @@ class Relay:
                 )
                 return
             # durée réelle de la course donnée par le jeu : elle prime sur celle entrée dans la page
-            if s.time_left is not None and s.time_left > 0:
+            if s.time_left is not None and s.time_left > 0 and not mins_of(self.cfg):
                 real = (s.elapsed + s.time_left) / 60
                 if abs(real - self.cfg["race_min"]) > 0.1 * self.cfg["race_min"]:
                     self.n = count({**self.cfg, "race_min": real})
@@ -453,6 +725,16 @@ class Relay:
                     L(
                         f"Course courte : un seul relais, {d[self.cur]} va jusqu'au bout.",
                         f"Short race: a single stint, {d[self.cur]} goes to the end.",
+                    ),
+                )
+                return
+            if mins_of(self.cfg):
+                first = total * share_left(self.cfg, 0, self.n)
+                say(
+                    None,
+                    L(
+                        f"Plan de relais : {self.n} relais, le premier d'environ {_min(first)}. Ordre : {order}.",
+                        f"Stint plan: {self.n} stints, the first one about {_min(first)}. Order: {order}.",
                     ),
                 )
                 return
@@ -473,8 +755,16 @@ class Relay:
             if self.pending:
                 changed = True
         self.last_driver = s.driver or self.last_driver
+        if changed and self.change_e is not None and s.elapsed - self.change_e < self.SETTLE:
+            # 20/12 (6 h) : au changement de pilote, le jeu change le nom ET compte l'arrêt, à quelques secondes
+            # d'écart (et bascule plusieurs fois entre ta voiture et celle de ton équipier) : « Relais 3 » puis « Relais 4 »
+            if renamed:
+                self._match(s.driver)
+            changed = False
         if changed:
             self._next_stint(s, d, say, renamed)
+        elif not s.in_pits:
+            self._resync(s.driver, s.pit_stops, s.elapsed, say)
 
         self.remaining = s.time_left if s.time_left is not None else max(0.0, self.cfg["race_min"] * 60 - s.elapsed)
         self.driven = max(0.0, s.elapsed - self.stint_start)
@@ -486,27 +776,36 @@ class Relay:
 
         if pleins:
             # relais = N pleins : le changement se fait au N-ième arrêt du relais (s'il reste des arrêts)
-            self.target = self.cfg["tanks"] * full if full else None
+            self.target = self._tk() * full if full else None
             done_stops = s.pit_stops - self.stops0
-            self.pending = bool(p.ready and p.stops_needed and done_stops + 1 >= self.cfg["tanks"])
+            self.pending = bool(p.ready and p.stops_needed and done_stops + 1 >= self._tk())
             self.eng_plan_last_stop = bool(p.ready and not p.stops_needed)
             if eng is not None:
-                eng.relay_tyres = self.pending and self.cfg["tyres"]
+                eng.relay_tyres = self.pending and self._next_tyres() == "new"
             if self.pending and not s.in_pits and p.laps_until_box is not None and p.laps_until_box <= 3 and "ann" not in self.said:
                 self.said.add("ann")
                 n = p.laps_until_box + 1
                 say(
                     None,
-                    L(
-                        f"Changement de pilote à l'arrêt, dans {n} tour{'s' if n > 1 else ''} : {nxt} prend le volant{self._tyres()}.",
-                        f"Driver change at the stop, in {n} lap{'s' if n > 1 else ''}: {nxt} takes over{self._tyres()}.",
+                    (
+                        L(
+                            f"Changement de pilote à l'arrêt, dans {n} tour{'s' if n > 1 else ''} : {nxt} prend le volant{self._tyres()}.",
+                            f"Driver change at the stop, in {n} lap{'s' if n > 1 else ''}: {nxt} takes over{self._tyres()}.",
+                        )
+                        if nxt != d[self.cur]
+                        else L(
+                            f"Fin du relais à l'arrêt, dans {n} tour{'s' if n > 1 else ''} : tu repars pour un relais{self._tyres()}.",
+                            f"End of stint at the stop, in {n} lap{'s' if n > 1 else ''}: you go again for another stint{self._tyres()}.",
+                        )
                     ),
                 )
             return
 
+        if mins_of(self.cfg):
+            self.n = len(self.cfg["stint_mins"])  # la frise a pu être retouchée pendant la course
         left_stints = max(1, self.n - self.done)
-        # le temps qui reste est partagé entre les relais restants (celui en cours compris)
-        self.target = (self.driven + self.remaining) / left_stints
+        # le temps qui reste est partagé entre les relais restants (celui en cours compris), selon leurs longueurs prévues
+        self.target = (self.driven + self.remaining) * share_left(self.cfg, self.done, self.n)
         if left_stints <= 1 or s.in_pits or not avg:
             self.pending = False
             return
@@ -517,15 +816,22 @@ class Relay:
             # s'arrêter à ce plein ou au suivant : le plus proche de la durée visée
             self.pending = abs(at_box - self.target) <= abs(at_box + full - self.target)
             if eng is not None:
-                eng.relay_tyres = self.pending and self.cfg["tyres"]
+                eng.relay_tyres = self.pending and self._next_tyres() == "new"
             if self.pending and p.laps_until_box <= 3 and "ann" not in self.said:
                 self.said.add("ann")
                 n = p.laps_until_box + 1
                 say(
                     None,
-                    L(
-                        f"Changement de pilote à l'arrêt, dans {n} tour{'s' if n > 1 else ''} : {nxt} prend le volant{self._tyres()}.",
-                        f"Driver change at the stop, in {n} lap{'s' if n > 1 else ''}: {nxt} takes over{self._tyres()}.",
+                    (
+                        L(
+                            f"Changement de pilote à l'arrêt, dans {n} tour{'s' if n > 1 else ''} : {nxt} prend le volant{self._tyres()}.",
+                            f"Driver change at the stop, in {n} lap{'s' if n > 1 else ''}: {nxt} takes over{self._tyres()}.",
+                        )
+                        if nxt != d[self.cur]
+                        else L(
+                            f"Fin du relais à l'arrêt, dans {n} tour{'s' if n > 1 else ''} : tu repars pour un relais{self._tyres()}.",
+                            f"End of stint at the stop, in {n} lap{'s' if n > 1 else ''}: you go again for another stint{self._tyres()}.",
+                        )
                     ),
                 )
             return
@@ -536,25 +842,63 @@ class Relay:
             n = max(1, round(left / avg))
             say(
                 None,
-                L(
-                    f"Fin de relais dans {n} tour{'s' if n > 1 else ''}, changement pour {nxt}.",
-                    f"End of stint in {n} lap{'s' if n > 1 else ''}, change for {nxt}.",
+                (
+                    L(
+                        f"Fin de relais dans {n} tour{'s' if n > 1 else ''}, changement pour {nxt}.",
+                        f"End of stint in {n} lap{'s' if n > 1 else ''}, change for {nxt}.",
+                    )
+                    if nxt != d[self.cur]
+                    else L(
+                        f"Fin de relais dans {n} tour{'s' if n > 1 else ''}, tu enchaînes un autre relais.",
+                        f"End of stint in {n} lap{'s' if n > 1 else ''}, you go straight into another one.",
+                    )
                 ),
             )
         if left <= 1.2 * avg:
             self.pending = True
             if eng is not None:
-                eng.relay_tyres = self.cfg["tyres"]
+                eng.relay_tyres = self._next_tyres() == "new"
             if "box" not in self.said:
                 self.said.add("box")
                 say(
                     None,
-                    L(
-                        f"Box ce tour : changement de pilote, {nxt} prend le volant{self._tyres()}.",
-                        f"Box this lap: driver change, {nxt} takes over{self._tyres()}.",
+                    (
+                        L(
+                            f"Box ce tour : changement de pilote, {nxt} prend le volant{self._tyres()}.",
+                            f"Box this lap: driver change, {nxt} takes over{self._tyres()}.",
+                        )
+                        if nxt != d[self.cur]
+                        else L(
+                            f"Box ce tour, fin du relais{self._tyres()}.",
+                            f"Box this lap, end of stint{self._tyres()}.",
+                        )
                     ),
                     urgent=True,
                 )
+
+    def _game_time(self, s) -> None:
+        """Heure dans le jeu (LMU) : on mesure la vitesse du temps en course (x1, x2, x4…) et on en déduit l'heure en jeu
+        au feu vert. La frise affiche alors les heures en jeu de chaque relais (jour / nuit) en plus des vraies heures."""
+        tod = getattr(s, "tod", None)
+        if tod is None:
+            return
+        if self._tod0 is None:
+            self._tod0 = (s.elapsed, tod)
+            return
+        e0, t0 = self._tod0
+        de = s.elapsed - e0
+        if de < 300:
+            return  # on attend 5 minutes pour une mesure fiable
+        scale = ((tod - t0) % 86400) / de
+        if scale < 0.5:
+            return
+        k = max(1, min(60, round(scale)))
+        self.cfg["time_scale_real"] = k
+        g = (tod - (s.elapsed - self.green_e) * k) % 86400  # heure en jeu au feu vert
+        m = int(g // 60)
+        self.cfg["game_start_real"] = f"{m // 60:02d}:{m % 60:02d}"
+
+    green_e = 0.0
 
     def _match(self, driver: str) -> bool:
         for i, name in enumerate(self.cfg["drivers"]):
@@ -563,9 +907,118 @@ class Relay:
                 return True
         return False
 
+    SETTLE = 120.0  # s après un changement de relais compté : les signaux du même arrêt ne recomptent pas
+    ODD_FOR = 20.0  # s qu'un pilote qui ne colle pas au planning doit rester au volant avant qu'on se recale
+
+    def _watch(self, tm: dict) -> None:
+        """Mode équipier : la voiture d'équipe roule avec un coéquipier au volant. On compte quand même ses relais
+        (changement de nom, arrêts), sans rien dire : le mode équipier annonce déjà. 20/12 (6 h) : sans ça, l'Apex de
+        chacun ratait les relais de l'autre et toutes les annonces de pilote étaient décalées."""
+        el = tm.get("elapsed")
+        if el is None:
+            return
+        key = (tm.get("track"), "course")
+        if key != self.key:
+            self.key = key
+            self._reset()
+        drv, stops = tm.get("driver") or "", int(tm.get("stops") or 0)
+        quiet = lambda *a, **k: None  # noqa: E731
+        if self.stint_start is None:
+            if tm.get("phase") != 5 and not tm.get("laps"):
+                return  # on attend le feu vert
+            self.stint_start, self.green_e, self.last_stops, self.last_driver, self.stops0 = el, el, stops, drv, stops
+            self._match(drv)
+            self.cur0 = self.cur
+            if stops:
+                self._resync(drv, stops, el, quiet, now=True)
+            return
+        if tm.get("time_left") is not None:
+            self.remaining = tm["time_left"]
+        self.driven = max(0.0, el - self.stint_start)
+        renamed = bool(drv and self.last_driver and drv != self.last_driver)
+        changed = renamed
+        if stops != self.last_stops:
+            self.last_stops = stops
+            if self.cfg["mode"] == "pleins" and stops - self.stops0 >= self._tk():
+                changed = True  # même pilote qui repart pour un relais : le bon nombre de pleins est fait
+        self.last_driver = drv or self.last_driver
+        if changed and self.change_e is not None and el - self.change_e < self.SETTLE:
+            if renamed:
+                self._match(drv)
+            changed = False
+        snap = NS(elapsed=el, pit_stops=stops, driver=drv, time_left=tm.get("time_left"))
+        if changed:
+            self._next_stint(snap, names(self.cfg), quiet, renamed)
+        elif not tm.get("pits"):
+            self._resync(drv, stops, el, quiet)
+
+    def _expected(self, k: int) -> int:
+        """Pilote prévu pour le relais k : choisi dans la frise, sinon tour de rôle depuis le premier relais."""
+        n = len(names(self.cfg))
+        cur = self.cur0 if self.cur0 is not None else 0
+        for i in range(k + 1):
+            pl = self._planned(i)
+            cur = pl if pl is not None else (cur if i == 0 else (cur + 1) % n)
+        return cur
+
+    def _by_stops(self, stops: int) -> int | None:
+        """Relais où on devrait être d'après le nombre d'arrêts (mode « pleins » seulement)."""
+        if self.cfg["mode"] != "pleins":
+            return None
+        k, acc = 0, 0
+        while k < 60 and acc + tanks_of(self.cfg, k) <= stops:
+            acc += tanks_of(self.cfg, k)
+            k += 1
+        return k
+
+    def _resync(self, driver: str, stops: int, el: float, say, now: bool = False) -> None:
+        """Le pilote au volant ne colle pas au planning (un relais raté, ou compté en trop) : on se recale sur le relais
+        prévu pour lui le plus proche, plutôt que de continuer à annoncer les mauvais pilotes jusqu'à la fin."""
+        j = next((i for i, x in enumerate(self.cfg["drivers"]) if driver and _same(x, driver)), None)
+        if j is not None:
+            self.seen.add(j)
+        if j is None or (j == self.cur and not now) or (len(self.seen) < 2 and not now):
+            # un seul nom vu depuis le départ (course hors ligne, nom du jeu jamais changé) : on suit le planning
+            self._odd = None
+            return
+        if not now:
+            if self._odd is None or self._odd[0] != driver:
+                self._odd = (driver, el)
+                return
+            if el - self._odd[1] < self.ODD_FOR:
+                return
+        self._odd = None
+        est = self._by_stops(stops)
+        est = self.done if est is None else est
+        cands = [k for k in range(max(0, self.done - 2), max(self.n, self.done) + 4) if self._expected(k) == j]
+        if cands:
+            k = min(cands, key=lambda k: (abs(k - est), -k))
+        else:
+            k = self.done
+        moved = k != self.done
+        if not moved and j == self.cur:
+            return
+        self.done, self.cur = k, j
+        self.stops0, self.said = stops, set()
+        print(f"  Relais : recalé sur le relais {k + 1}, {driver} au volant")
+        d = names(self.cfg)
+        say(
+            None,
+            L(f"Je recale le planning : relais {k + 1}, {d[j]} au volant.", f"Plan adjusted: stint {k + 1}, {d[j]} driving.")
+            if moved
+            else L(f"Je recale le planning : c'est {d[j]} au volant.", f"Plan adjusted: {d[j]} is driving."),
+        )
+
     def _next_stint(self, s, d, say, renamed: bool = False) -> None:
         old_target = self.target
         self.done += 1
+        try:  # trophée « Relayeur »
+            import trophees
+
+            trophees.count("relais")
+        except Exception:
+            pass
+        self.change_e = s.elapsed
         prev = self.cur
         # le nom dans le jeu donne le nouveau pilote ; sinon (nom inchangé, ou inconnu) on suit l'ordre prévu
         if not (renamed and self._match(s.driver)) or self.cur == prev:
@@ -583,8 +1036,7 @@ class Relay:
             )
             return
         remaining = s.time_left if s.time_left is not None else max(0.0, self.cfg["race_min"] * 60 - s.elapsed)
-        left = max(1, self.n - self.done)
-        self.target = remaining / left
+        self.target = remaining * share_left(self.cfg, self.done, self.n)
         msg = L(
             f"Relais {self.done + 1} sur {self.n} : {d[self.cur]} au volant, pour environ {_min(self.target)}.",
             f"Stint {self.done + 1} of {self.n}: {d[self.cur]} driving, for about {_min(self.target)}.",
@@ -596,7 +1048,11 @@ class Relay:
     _fullmin = None
 
     def _planned(self, k: int) -> int | None:
-        """Pilote prévu pour le relais k (0 = premier) quand le plan tient compte des indisponibilités."""
+        """Pilote prévu pour le relais k (0 = premier) quand le plan n'est pas un simple tour de rôle :
+        indisponibilités, ou pilotes choisis à la main pour chaque relais."""
+        chosen = self.cfg.get("stint_drivers") or []
+        if k < len(chosen) and chosen[k] in self.cfg["drivers"]:
+            return self.cfg["drivers"].index(chosen[k])
         if not self.cfg.get("unavail") or not self.cfg.get("start"):
             return None
         p = plan(self.cfg, tank_minutes(self.cfg, self._fullmin)[0])
@@ -621,8 +1077,18 @@ class Relay:
         order = ", ".join(d[(self.cur + i) % len(d)] for i in range(len(d)))
         if self.stint_start is None:
             if self.cfg["mode"] == "pleins":
+                if self.cfg.get("stint_tanks"):
+                    return L(
+                        f"Premier relais de {self._tanks()}, puis les longueurs prévues dans la frise. Ordre : {order}.",
+                        f"First stint of {self._tanks()}, then the lengths set in the timeline. Order: {order}.",
+                    )
                 return L(f"Relais de {self._tanks()} chacun. Ordre : {order}.", f"Stints of {self._tanks()} each. Order: {order}.")
             p = plan(self.cfg)
+            if mins_of(self.cfg):
+                return L(
+                    f"{len(p)} relais prévus, de longueurs différentes. Ordre : {order}.",
+                    f"{len(p)} stints planned, of different lengths. Order: {order}.",
+                )
             return L(
                 f"{len(p)} relais prévus, d'environ {_min(self.cfg['race_min'] * 60 / len(p))}. Ordre : {order}.",
                 f"{len(p)} stints planned, about {_min(self.cfg['race_min'] * 60 / len(p))} each. Order: {order}.",
@@ -633,7 +1099,7 @@ class Relay:
                     f"Plus de changement de pilote prévu, {d[self.cur]} va jusqu'au bout.",
                     f"No more driver changes planned, {d[self.cur]} goes to the end.",
                 )
-            k = self.cfg["tanks"] - (self.last_stops - self.stops0 if self.last_stops is not None else 0)
+            k = self._tk() - (self.last_stops - self.stops0 if self.last_stops is not None else 0)
             when = L("au prochain arrêt", "at the next stop") if k <= 1 else L(f"dans {k} arrêts", f"in {k} stops")
             return L(
                 f"Relais {self.done + 1}, {d[self.cur]} au volant. Changement {when}, ensuite c'est {nxt}.",
@@ -660,7 +1126,7 @@ class Relay:
                 when = L("jusqu'au bout", "to the end")
                 nxt = None
             else:
-                k = self.cfg["tanks"] - ((self.last_stops or 0) - self.stops0)
+                k = self._tk() - ((self.last_stops or 0) - self.stops0)
                 when = L("au prochain arrêt", "at the next stop") if k <= 1 else L(f"dans {k} arrêts", f"in {k} stops")
         else:
             if self.n - self.done <= 1:
@@ -733,7 +1199,12 @@ def share_text(cfg: dict, pl: list[dict]) -> str:
             if st.get("clock_start")
             else f"{st['start'] // 60}h{st['start'] % 60:02d} → {st['end'] // 60}h{st['end'] % 60:02d}"
         )
-        lines.append(f"{st['n']}. {st['driver']} · {when}" + (" ⚠️" if st.get("clash") else ""))
+        game = ""
+        if st.get("game_start"):
+            night = lambda v: int(v[:2]) >= 20 or int(v[:2]) < 6  # noqa: E731
+            game = f" · {'🌙' if night(st['game_start']) else '☀️'} {st['game_start']} → {st['game_end']}"
+        tr = f" · 🛞 {st['train']} {st['train_k']}/{st['train_n']}" if st.get("train") else ""
+        lines.append(f"{st['n']}. {st['driver']} · {when}{game}{tr}" + (" ⚠️" if st.get("clash") else ""))
     if any(st.get("clash") for st in pl):
         lines.append(L("⚠️ personne n'est libre sur ce relais", "⚠️ nobody is free for this stint"))
     lines.append("· Apex Radio")
@@ -742,6 +1213,10 @@ def share_text(cfg: dict, pl: list[dict]) -> str:
 
 # ---------------------------------------------------------------------- page RELAIS
 PW_CSS = """<style>
+.tot{border:1px solid var(--c);border-left:4px solid var(--c);border-radius:10px;padding:8px 14px;background:rgba(255,255,255,.03);display:flex;flex-direction:column;min-width:120px}
+.tot b{color:var(--c);font-size:15px} .tot span{font-family:"JetBrains Mono",monospace;font-size:14px;margin-top:2px}
+select.pick,select.tpick{background:transparent;color:inherit;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:2px 4px}
+select.pick option,select.tpick option{background:#0b0f16;color:#e8f6ff}
 details#prep>summary{cursor:pointer;font-family:"Chakra Petch",sans-serif;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgb(0,229,255)}
 details#prep[open]>summary{margin-bottom:8px}
 #pw{--c:61,255,162}
@@ -898,7 +1373,10 @@ def page() -> str:
                 "For team endurance races. Apex calls the driver changes and recalculates the plan if a stint runs "
                 "longer or shorter than planned.",
             ),
-            "on": ("Activer pour la prochaine course", "Use it for the next race"),
+            "on": (
+                "Activer pour la prochaine course (se coupe tout seul à l'arrivée)",
+                "Use it for the next race (turns itself off at the finish)",
+            ),
             "race": ("Durée de la course", "Race length"),
             "h": ("h", "h"),
             "min": ("min", "min"),
@@ -907,7 +1385,20 @@ def page() -> str:
             "mp": ("un nombre de pleins", "a number of tanks"),
             "mt": ("une durée", "a length of time"),
             "tanks": ("Pleins par relais", "Tanks per stint"),
-            "tyres": ("Pneus neufs au changement de pilote", "New tyres at each driver change"),
+            "tyres": ("Plan des pneus (trains)", "Tyre plan (sets)"),
+            "tmax": ("relais max par train", "max stints per set"),
+            "spare": ("pneus de secours", "spare tyres"),
+            "train": ("Train", "Set"),
+            "trk": ("Relais du train", "Stint on set"),
+            "qset": ("Q (qualifs)", "Q (qualifying)"),
+            "usage": ("Utilisation des trains de pneus", "Tyre set usage"),
+            "used": ("pneus utilisés", "tyres used"),
+            "train_tip": (
+                "En automatique, un nouveau train à chaque changement de pilote. Tu peux choisir le train de chaque relais "
+                "dans le tableau, y compris celui des qualifs (Q) ou un train déjà utilisé.",
+                "Automatic: a new set at each driver change. You can pick the set of each stint in the table, "
+                "including the qualifying set (Q) or a set already used.",
+            ),
             "notime": (
                 "Les horaires s'affichent quand Apex connaît la durée d'un plein (après quelques tours sur ce circuit).",
                 "Times show up once Apex knows how long a tank lasts (after a few laps on this track).",
@@ -916,6 +1407,14 @@ def page() -> str:
             "add": ("+ Ajouter un pilote", "+ Add a driver"),
             "save": ("ENREGISTRER", "SAVE"),
             "saved": ("Enregistré ✓", "Saved ✓"),
+            "saved_plan": (
+                "Enregistré ✓ Le plan des relais plus bas est à jour.",
+                "Saved ✓ The stint plan below is up to date.",
+            ),
+            "saved_off": (
+                "Pas encore activé : coche « Activer » ci-dessus pour qu'Apex suive ce plan pendant la course.",
+                "Not active yet: tick the box above so Apex follows this plan during the race.",
+            ),
             "new": ("Nouvelle course", "New race"),
             "races": ("Mes courses", "My races"),
             "races_none": ("— aucune course gardée —", "— no saved race —"),
@@ -1010,16 +1509,55 @@ def page() -> str:
             "rqual": ("qualif", "qualifying"),
             "ratt": ("attente / grille", "wait / grid"),
             "rgreen": ("Feu vert prévu vers", "Green light expected around"),
-            "busy_ph": ("Pas dispo : 21:50-22:50", "Not free: 21:50-22:50"),
-            "busy_tip": (
-                "Indisponibilités : heures où le pilote ne peut pas rouler (ex. 21:50-22:50, 01:00-02:00). Il faut l'heure de départ.",
-                "Unavailability: times the driver can't drive (e.g. 21:50-22:50, 01:00-02:00). Needs the start time.",
-            ),
             "tl": ("Frise", "Timeline"),
+            "tl_tip": (
+                "Fais glisser la fin d'un relais (la poignée blanche) pour l'allonger ou le raccourcir : Apex s'y tiendra en course.",
+                "Drag the end of a stint (the white handle) to make it longer or shorter: Apex will stick to it in the race.",
+            ),
+            "tl_reset": ("Remettre des relais égaux", "Make all stints equal"),
+            "tl_tanks": ("plein(s)", "tank(s)"),
+            "pick_tip": (
+                "Choisis le pilote de chaque relais dans le tableau (✋ = choisi à la main), par exemple pour faire des doubles ou triples relais.",
+                "Pick the driver of each stint in the table (✋ = picked by hand), for example to do double or triple stints.",
+            ),
+            "autoorder": ("Remettre pilotes et pneus en automatique", "Back to automatic drivers and tyres"),
+            "sets": ("Trains de pneus", "Tyre sets"),
+            "tyres_n": ("pneus", "tyres"),
+            "rgame": ("Heure dans le jeu au départ", "In-game time at the start"),
+            "rscale": ("vitesse du temps", "time speed"),
+            "rgame_tip": (
+                "Facultatif. Apex la mesure tout seul en course sur LMU. Sert à voir qui roule de nuit dans la frise.",
+                "Optional. Apex measures it by itself during the race in LMU. Shows who drives at night on the timeline.",
+            ),
+            "ingame": ("En jeu", "In game"),
+            "night": ("nuit en jeu", "in-game night"),
+            "real": ("heure réelle", "real time"),
             "share": ("📋 Partager le planning", "📋 Share the plan"),
             "copied": ("✓ Copié ! Colle-le dans Discord (Ctrl+V)", "✓ Copied! Paste it in Discord (Ctrl+V)"),
             "team": ("🚀 Équipe", "🚀 Team"),
             "clash": ("personne de libre", "nobody free"),
+            "s1": ("La course", "The race"),
+            "s2": ("Les pilotes et leurs indispos", "Drivers and when they can't drive"),
+            "s3": ("Les relais", "The stints"),
+            "adv": ("Réglages avancés (pneus, heure dans le jeu)", "Advanced settings (tyres, in-game time)"),
+            "tz_local": ("heure de chez moi", "my local time"),
+            "tz_utc": ("heure UTC (Race Control…)", "UTC time (Race Control…)"),
+            "tz_is": ("= chez toi", "= your time"),
+            "grid_tip": (
+                "Clique (ou fais glisser) sur les cases où un pilote n'est PAS disponible : elles deviennent grises. "
+                "Une case = 30 min. Apex ne lui donnera pas de relais à ces heures-là.",
+                "Click (or drag) the boxes when a driver is NOT available: they turn grey. "
+                "One box = 30 min. Apex won't give them a stint at those times.",
+            ),
+            "grid_need": (
+                "Entre l'heure de début pour pouvoir cocher les indisponibilités des pilotes.",
+                "Enter the start time to mark when drivers aren't available.",
+            ),
+            "sum_n": ("relais", "stints"),
+            "sum_wait": (
+                "La durée des relais s'affichera quand Apex connaîtra la durée d'un plein (quelques tours sur ce circuit, ou tape-la).",
+                "Stint lengths will show once Apex knows how long a tank lasts (a few laps on this track, or type it).",
+            ),
         }.items()
     }
     body = f"""
@@ -1045,36 +1583,64 @@ button.main{{box-shadow:0 0 16px rgba(0,229,255,.45)}} button.main:hover{{box-sh
 th{{color:rgb(168,85,247)}}
 .dc0{{color:rgb(0,229,255)}} .dc1{{color:rgb(255,46,136)}} .dc2{{color:rgb(255,210,63)}} .dc3{{color:rgb(61,255,162)}}
 #plan td:nth-child(2){{font-weight:700}}
+h3.step{{display:flex;align-items:center;gap:10px;margin:22px 0 8px;color:rgb(0,229,255);letter-spacing:.08em;text-transform:uppercase;font-size:15px}}
+h3.step span{{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgb(0,229,255);color:#06070B;font-weight:800}}
+details.adv{{margin:8px 0;border:1px dashed var(--line);border-radius:10px;padding:6px 12px}} details.adv summary{{cursor:pointer;color:var(--muted)}}
+#grid{{overflow-x:auto;padding-bottom:6px;user-select:none}} .grow{{display:flex;align-items:center;gap:0;margin:3px 0}}
+.grow b{{min-width:130px;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:8px}}
+.gc{{width:22px;height:24px;flex:none;border:1px solid rgba(255,255,255,.08);background:rgba(61,255,162,.28);cursor:pointer}}
+.gc.off{{background:repeating-linear-gradient(45deg,#444a58,#444a58 4px,#2b303b 4px,#2b303b 8px)}}
+.gc.h{{border-left:2px solid rgba(255,255,255,.35)}} .gc.race{{border-top:2px solid #FFE500}}
+.ghead{{display:flex;margin-left:130px;font:11px "JetBrains Mono",monospace;color:#8892A6}} .ghead i{{width:22px;flex:none;font-style:normal;overflow:visible;white-space:nowrap}}
+.gtxt{{font-size:12px;color:#8892A6;margin-left:10px;white-space:nowrap}}
 </style>{PW_CSS}
 <h1>{t['title']}</h1><p class="muted">{t['intro']}</p>
 {PW_HTML}
 <details id="prep" class="card"><summary>{t['prep']}</summary>
- <div class="f"><label for="on">{t['on']}</label><input type="checkbox" id="on"></div>
  <div class="f"><label>{t['races']}</label><select id="races" style="min-width:260px"></select>
    <button id="keep" style="margin-left:10px">{t['keep']}</button> <button id="dropr">{t['drop']}</button></div>
+ <h3 class="step"><span>1</span>{t['s1']}</h3>
  <div class="f"><label>{t['rname']}</label><input id="rn" maxlength="60" style="width:260px" placeholder="{t['rname_ph']}"></div>
- <div class="f"><label>{t['rdate']}</label><input type="date" id="rd"> <label style="min-width:0;margin-left:14px">{t['rstart']}</label><input type="time" id="rs"></div>
+ <div class="f"><label>{t['rdate']}</label><input type="date" id="rd"> <label style="min-width:0;margin-left:14px">{t['rstart']}</label><input type="time" id="rs">
+   <select id="tz" style="margin-left:6px"><option value="local">{t['tz_local']}</option><option value="utc">{t['tz_utc']}</option></select>
+   <b id="tzinfo" style="margin-left:8px;color:#FFE500"></b></div>
+ <div class="f"><label>{t['race']}</label><input type="number" id="rh" min="0" max="48"> {t['h']}
+   <input type="number" id="rm" min="0" max="59" step="5"> {t['min']}</div>
  <div class="f"><label>{t['rpre']}</label><input type="number" id="pe" min="0" max="300" style="width:64px"> {t['min']} {t['ress']}
    <input type="number" id="pq" min="0" max="300" style="width:64px"> {t['min']} {t['rqual']}
    <input type="number" id="pa" min="0" max="300" style="width:64px"> {t['min']} {t['ratt']}
    <b id="green" style="margin-left:14px;color:#FFE500"></b></div>
- <div class="f"><label>{t['race']}</label><input type="number" id="rh" min="0" max="48"> {t['h']}
-   <input type="number" id="rm" min="0" max="59" step="5"> {t['min']}</div>
+ <h3 class="step"><span>2</span>{t['s2']}</h3>
+ <div class="f" style="align-items:flex-start"><label>{t['drivers']}</label><div><div id="drvs"></div>
+   <button id="add">{t['add']}</button><div class="muted" style="font-size:13px;margin-top:6px">{t['tip']}</div></div></div>
+ <div id="gridwrap"><div class="muted" style="font-size:13px;margin:4px 0 6px" id="gridtip"></div><div id="grid"></div></div>
+ <h3 class="step"><span>3</span>{t['s3']}</h3>
  <div class="f"><label>{t['mode']}</label><select id="mode"><option value="pleins">{t['mp']}</option><option value="temps">{t['mt']}</option></select></div>
  <div class="f" id="rowtanks"><label>{t['tanks']}</label><input type="number" id="tk" min="1" max="10"></div>
  <div class="f" id="rowtm"><label>{t['tankmin']}</label><input type="number" id="tm" min="0" max="300" step="1" placeholder="{t['tank_auto']}"> {t['min']}
    <span class="muted" style="font-size:13px;margin-left:10px">{t['tank_tip']}</span></div>
  <div class="f" id="rowst"><label>{t['stint']}</label><input type="number" id="st" min="10" max="360" step="5"> {t['min']}</div>
- <div class="f"><label for="ty">{t['tyres']}</label><input type="checkbox" id="ty"></div>
- <div class="f" style="align-items:flex-start"><label>{t['drivers']}</label><div><div id="drvs"></div>
-   <button id="add">{t['add']}</button><div class="muted" style="font-size:13px;margin-top:6px">{t['tip']}<br>{t['busy_tip']}</div></div></div>
+ <div id="sum" style="margin:10px 0;color:#3DFFA2;font-weight:700"></div>
+ <details class="adv"><summary>{t['adv']}</summary>
+  <div class="f"><label for="ty">{t['tyres']}</label><input type="checkbox" id="ty">
+    <input type="number" id="tx" min="1" max="6" style="width:56px;margin-left:14px"> {t['tmax']}
+    <input type="number" id="sp" min="0" max="8" style="width:56px;margin-left:14px"> {t['spare']}</div>
+  <div class="f"><label>{t['rgame']}</label><input type="time" id="gs"> <label style="min-width:0;margin-left:14px">{t['rscale']} ×</label><input type="number" id="gx" min="1" max="60" style="width:64px">
+    <span class="muted" style="font-size:13px;margin-left:10px">{t['rgame_tip']}</span></div>
+ </details>
+ <div class="f" style="margin-top:16px"><input type="checkbox" id="on"><label for="on" style="min-width:0">{t['on']}</label></div>
  <div class="f"><button class="main" id="save">{t['save']}</button> <button id="newrace" style="margin-left:10px">{t['new']}</button><span id="ok"></span></div>
 </details>
 <div class="card" id="livecard" hidden><h2 style="margin-top:0">{t['live']}</h2><div id="live"></div></div>
 <h2>{t['plan']}</h2><p class="muted" id="fuel"></p>
-<div class="card scroll"><table><thead><tr><th>{t['n']}</th><th>{t['who']}</th><th>{t['from']}</th><th>{t['to']}</th><th>{t['dur']}</th></tr></thead>
+<div class="card scroll"><table><thead><tr><th>{t['n']}</th><th>{t['who']}</th><th>{t['from']}</th><th>{t['to']}</th><th>{t['dur']}</th><th id="thgame">{t['ingame']}</th><th class="tcol">{t['train']}</th><th class="tcol">{t['trk']}</th></tr></thead>
 <tbody id="plan"></tbody></table></div>
-<div class="card" id="tlcard" hidden><h2 style="margin-top:0">{t['tl']}</h2><div id="tl"></div></div>
+<div id="totals" style="display:flex;gap:10px;flex-wrap:wrap;margin:10px 0"></div>
+<div id="usage"></div>
+<div class="muted" id="traintip" hidden style="font-size:13px;margin:6px 0">{t['train_tip']}</div>
+<div class="muted" style="font-size:13px">{t['pick_tip']} <button id="autoorder" hidden style="margin-left:8px">{t['autoorder']}</button></div>
+<div class="card" id="tlcard" hidden><h2 style="margin-top:0">{t['tl']}</h2><div id="tl" style="touch-action:none"></div>
+ <div class="muted" style="font-size:13px;margin-top:6px">{t['tl_tip']} <button id="tlreset" hidden style="margin-left:8px">{t['tl_reset']}</button> <span id="tlmsg"></span></div></div>
 <div style="margin:12px 0"><button id="sharebtn">{t['share']}</button> <button id="teambtn" hidden>{t['team']}</button> <span id="sharemsg" class="muted"></span></div>
 <div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button id="sendrace">{t['send']}</button> <button id="imprace">{t['imp']}</button>
  <input id="racefile" type="file" accept=".apexrace,.json" hidden> <span id="racemsg" class="muted" style="font-size:13px">{t['droptip']}</span></div>
@@ -1082,22 +1648,102 @@ th{{color:rgb(168,85,247)}}
 const T = {json.dumps(t, ensure_ascii=False)};
 const $ = id => document.getElementById(id);
 const hm = m => Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0");
-let drivers = [], busy = {{}}, shareTxt = "";
+let drivers = [], busy = {{}}, shareTxt = "", lastD = null, dragging = false;
+// longueurs réglées à la souris dans la frise (vides = relais tous pareils)
+const lens = () => lastD ? {{ stint_tanks: lastD.cfg.stint_tanks || [], stint_mins: lastD.cfg.stint_mins || [], stint_drivers: lastD.cfg.stint_drivers || [], stint_tyres: lastD.cfg.stint_tyres || [] }} : {{}};
 function drawDrivers() {{
   $("drvs").innerHTML = "";
   drivers.forEach((d, i) => {{
     const row = document.createElement("div"); row.className = "drv";
     const inp = document.createElement("input"); inp.value = d; inp.placeholder = T.name; inp.maxLength = 24;
-    const old = d;
-    inp.oninput = () => {{ const v = busy[drivers[i]]; delete busy[drivers[i]]; drivers[i] = inp.value; if (v) busy[inp.value] = v; }};
-    const bz = document.createElement("input"); bz.className = "busy"; bz.placeholder = T.busy_ph; bz.maxLength = 120;
-    bz.value = busy[d] || ""; bz.oninput = () => {{ busy[drivers[i]] = bz.value; }};
+    inp.oninput = () => {{ const v = busy[drivers[i]]; delete busy[drivers[i]]; drivers[i] = inp.value; if (v) busy[inp.value] = v; drawGrid(); }};
     const del = document.createElement("button"); del.textContent = "✕";
-    del.onclick = () => {{ drivers.splice(i, 1); drawDrivers(); }};
-    row.append(inp, bz, del); $("drvs").append(row);
+    del.onclick = () => {{ delete busy[drivers[i]]; drivers.splice(i, 1); drawDrivers(); }};
+    row.append(inp, del); $("drvs").append(row);
   }});
+  drawGrid();
+}}
+// ---- heure de départ : tapée en heure locale ou en UTC (comme sur Race Control)
+const pad = n => String(n).padStart(2, "0");
+function localStart() {{   // → {{ date, start }} chez le joueur
+  const t = $("rs").value, dt = $("rd").value;
+  if (!t || $("tz").value !== "utc") return {{ date: dt, start: t }};
+  const day = dt || new Date().toISOString().slice(0, 10);
+  const x = new Date(`${{day}}T${{t}}:00Z`);
+  return {{ date: dt ? `${{x.getFullYear()}}-${{pad(x.getMonth() + 1)}}-${{pad(x.getDate())}}` : dt, start: `${{pad(x.getHours())}}:${{pad(x.getMinutes())}}` }};
+}}
+function tzInfo() {{
+  const ls = localStart();
+  $("tzinfo").textContent = $("tz").value === "utc" && ls.start ? `${{T.tz_is}} : ${{ls.start.replace(":", "h")}}` : "";
+  drawGrid();
+}}
+["rs", "rd", "tz", "rh", "rm", "pe", "pq", "pa"].forEach(id => $(id).addEventListener("input", tzInfo));
+$("tz").addEventListener("change", tzInfo);
+// ---- grille des indisponibilités : une case = 30 min, de l'heure de début jusqu'à l'arrivée
+const toM = v => {{ const m = /^\\s*(\\d{{1,2}})[:h](\\d{{2}})\\s*$/.exec(v || ""); return m ? (+m[1]) * 60 + (+m[2]) : null; }};
+const toHM = m => pad(Math.floor(((m % 1440) + 1440) % 1440 / 60)) + ":" + pad(((m % 60) + 60) % 60);
+function slots() {{
+  const s0 = toM(localStart().start); if (s0 === null) return null;
+  const pre = (+$("pe").value || 0) + (+$("pq").value || 0) + (+$("pa").value || 0);
+  const race = (+$("rh").value || 0) * 60 + (+$("rm").value || 0);
+  const a = Math.floor(s0 / 30) * 30, n = Math.min(120, Math.ceil((s0 + pre + race - a) / 30));
+  return {{ a, n, green: s0 + pre }};
+}}
+function busyCells(nm, sl) {{   // cases occupées d'après le texte « 21:50-22:50, 01:00-02:00 »
+  const out = new Array(sl.n).fill(false);
+  (busy[nm] || "").split(/[,;]/).forEach(part => {{
+    const [x, y] = part.split("-"), ma = toM(x), mb = toM(y); if (ma === null || mb === null) return;
+    let ra = ((ma - sl.a) % 1440 + 1440) % 1440, rb = ((mb - sl.a) % 1440 + 1440) % 1440; if (rb <= ra) rb += 1440;
+    for (let i = 0; i < sl.n; i++) if (i * 30 < rb && ra < i * 30 + 30) out[i] = true;
+  }});
+  return out;
+}}
+function cellsText(cells, sl) {{   // cases → « 21:30-22:30, 01:00-02:00 »
+  const parts = []; let i = 0;
+  while (i < cells.length) {{ if (!cells[i]) {{ i++; continue; }} let j = i; while (j < cells.length && cells[j]) j++;
+    parts.push(toHM(sl.a + i * 30) + "-" + toHM(sl.a + j * 30)); i = j; }}
+  return parts.join(", ");
+}}
+let paint = null;
+function drawGrid() {{
+  const sl = slots(), names = drivers.filter(x => x.trim());
+  $("gridtip").textContent = sl ? T.grid_tip : T.grid_need;
+  if (!sl || !names.length) {{ $("grid").innerHTML = ""; return; }}
+  let h = `<div class="ghead">`;
+  for (let i = 0; i < sl.n; i++) h += `<i>${{(sl.a + i * 30) % 60 === 0 && i % (sl.n > 32 ? 2 : 1) === 0 ? toHM(sl.a + i * 30).slice(0, 2) + "h" : ""}}</i>`;
+  h += `</div>`;
+  names.forEach(nm => {{
+    const c = busyCells(nm, sl), ci = drivers.indexOf(nm);
+    h += `<div class="grow"><b class="dc${{ci % 4}}">${{nm.replace(/</g, "&lt;")}}</b>` + c.map((off, i) => {{
+      const m = sl.a + i * 30;
+      return `<div class="gc${{off ? " off" : ""}}${{m % 60 === 0 ? " h" : ""}}${{m + 30 > sl.green ? " race" : ""}}" data-n="${{encodeURIComponent(nm)}}" data-i="${{i}}" title="${{toHM(m)}}-${{toHM(m + 30)}}"></div>`;
+    }}).join("") + `<span class="gtxt">${{(busy[nm] || "").replace(/</g, "&lt;")}}</span></div>`;
+  }});
+  $("grid").innerHTML = h;
+}}
+function setCell(el) {{
+  const sl = slots(); if (!sl) return;
+  const nm = decodeURIComponent(el.dataset.n), c = busyCells(nm, sl);
+  c[+el.dataset.i] = paint; busy[nm] = cellsText(c, sl);
+  if (!busy[nm]) delete busy[nm];
+  el.classList.toggle("off", paint);
+  el.parentElement.querySelector(".gtxt").textContent = busy[nm] || "";
+}}
+$("grid").addEventListener("pointerdown", e => {{
+  const el = e.target.closest(".gc"); if (!el) return;
+  e.preventDefault(); paint = !el.classList.contains("off"); setCell(el);
+}});
+$("grid").addEventListener("pointerover", e => {{ const el = e.target.closest(".gc"); if (el && paint !== null && e.buttons) setCell(el); }});
+addEventListener("pointerup", () => {{ paint = null; }});
+// ---- tout le formulaire, pour enregistrer, garder ou envoyer la course
+function formCfg() {{
+  return {{ on: $("on").checked, race_min: (+$("rh").value || 0) * 60 + (+$("rm").value || 0), stint_min: +$("st").value, tanks: +$("tk").value, tank_min: +$("tm").value || 0, tyres: $("ty").checked, mode: $("mode").value, drivers,
+    name: $("rn").value, date: $("rd").value, start: $("rs").value, start_utc: $("tz").value === "utc", essais: +$("pe").value || 0, qualif: +$("pq").value || 0, attente: +$("pa").value || 0, game_start: $("gs").value, time_scale: +$("gx").value || 1, tyre_max: +$("tx").value || 3, spare_tyres: +$("sp").value || 0, unavail: Object.fromEntries(Object.entries(busy).filter(([k]) => drivers.includes(k))) }};
 }}
 function draw(d, form) {{
+  if (dragging) return;   // on ne redessine pas la frise pendant qu'on la fait glisser
+  if (document.activeElement && document.activeElement.matches(".pick, .tpick")) return;   // menu d'un pilote ouvert
+  lastD = d;
   try {{ drawPit(d); }} catch (e) {{ console.error(e); }}
   if (form && !d.cfg.drivers.length) $("prep").open = true;
   drawRaces(d.races || [], (d.cfg.name || "").trim());
@@ -1105,20 +1751,79 @@ function draw(d, form) {{
     $("on").checked = d.cfg.on; $("rh").value = Math.floor(d.cfg.race_min / 60); $("rm").value = d.cfg.race_min % 60;
     $("st").value = d.cfg.stint_min; $("tk").value = d.cfg.tanks; $("tm").value = d.cfg.tank_min || ""; $("ty").checked = d.cfg.tyres; $("mode").value = d.cfg.mode; modeRows();
     busy = Object.assign({{}}, d.cfg.unavail || {{}});
-    $("rn").value = d.cfg.name || ""; $("rd").value = d.cfg.date || ""; $("rs").value = d.cfg.start || "";
+    $("rn").value = d.cfg.name || ""; $("rd").value = d.cfg.date || ""; $("rs").value = d.cfg.start || ""; $("tz").value = "local"; $("tzinfo").textContent = "";
     $("pe").value = d.cfg.essais || ""; $("pq").value = d.cfg.qualif || ""; $("pa").value = d.cfg.attente || "";
+    $("gs").value = d.cfg.game_start || ""; $("gx").value = d.cfg.time_scale || 1;
+    $("tx").value = d.cfg.tyre_max || 3; $("sp").value = d.cfg.spare_tyres || 0;
     drivers = d.cfg.drivers.length ? d.cfg.drivers.slice() : ["", ""]; drawDrivers();
+  }}
+  // résumé de l'étape 3 : combien de relais, de quelle durée
+  {{
+    const kn = d.plan.length && d.plan[0].start !== null;
+    const ls = kn ? d.plan.map(p => p.end - p.start) : [];
+    const grp = [];   // relais de même durée (à 3 min près) regroupés : « 6 × 55 min + 1 × 30 min »
+    ls.forEach(m => {{ const g = grp.find(x => Math.abs(x.m - m) <= 3); if (g) g.n++; else grp.push({{ m, n: 1 }}); }});
+    $("sum").textContent = !d.plan.length ? "" : kn
+      ? `→ ${{d.plan.length}} ${{T.sum_n}} : ` + grp.map(g => `${{g.n}} × ${{g.m}} min`).join(" + ")
+      : `→ ${{d.plan.length}} ${{T.sum_n}}. ${{d.cfg.mode === "pleins" ? T.sum_wait : ""}}`;
   }}
   $("green").textContent = d.cfg.green && (d.cfg.essais || d.cfg.qualif || d.cfg.attente) ? `{t['rgreen']} ${{d.cfg.green.replace(":", "h")}}` : "";
   const known = d.plan.length && d.plan[0].start !== null;
   const order = [];
-  $("plan").innerHTML = d.plan.map(p => {{ if (!order.includes(p.driver)) order.push(p.driver); return `<tr><td>${{p.n}}</td><td class="dc${{order.indexOf(p.driver) % 4}}">${{p.driver.replace(/</g, "&lt;")}}</td><td>${{known ? (p.clock_start || hm(p.start)) : "–"}}</td><td>${{known ? (p.clock_end || hm(p.end)) : "–"}}${{p.clash ? " ⚠️" : ""}}</td><td>${{known ? (p.end - p.start) + " min" : (d.cfg.mode === "pleins" ? d.cfg.tanks + " ⛽" : "–")}}</td></tr>`; }}).join("");
+  const roster = d.cfg.drivers.length ? d.cfg.drivers : [];
+  const sky = p => {{   // ☀️ / 🌙, ou 🌅 / 🌇 quand le relais passe le lever ou le coucher du soleil (en jeu)
+    if (!p.game_start) return "";
+    const a = night(p.game_start), b = night(p.game_end);
+    return a === b ? (a ? "🌙 " : "☀️ ") : (a ? "🌅 " : "🌇 ");
+  }};
+  // trains de pneus : couleur par train, menu pour en choisir un autre (Q = qualifs)
+  const hasTr = d.plan.some(p => p.train);
+  const nTr = Math.max(0, ...d.plan.map(p => p.train && p.train[0] === "T" ? +p.train.slice(1) : 0));
+  const trCol = lab => lab === "Q" ? "255,120,140" : COLORS[(+lab.slice(1) - 1) % 4];
+  const tcells = (p, k) => {{
+    if (!hasTr) return "";
+    const opts = ["Q", ...Array.from({{ length: nTr + 1 }}, (_, i) => "T" + (i + 1))];
+    return `<td class="tcol"><select class="tpick" data-k="${{k}}" style="color:rgb(${{trCol(p.train)}});font-weight:700">${{opts.map(o => `<option value="${{o}}"${{o === p.train ? " selected" : ""}}>${{o === "Q" ? T.qset : o}}</option>`).join("")}}</select>${{p.train_chosen ? " ✋" : ""}}</td><td class="tcol">${{p.train_k}} / ${{p.train_n}}</td>`;
+  }};
+  $("plan").innerHTML = d.plan.map((p, k) => {{
+    if (!order.includes(p.driver)) order.push(p.driver);
+    const ci = roster.includes(p.driver) ? roster.indexOf(p.driver) : order.indexOf(p.driver);
+    const who = roster.length > 1
+      ? `<select class="pick" data-k="${{k}}" style="font-weight:700">${{roster.map(r => `<option${{r === p.driver ? " selected" : ""}}>${{r.replace(/</g, "&lt;")}}</option>`).join("")}}</select>${{p.chosen ? " ✋" : ""}}`
+      : p.driver.replace(/</g, "&lt;");
+    return `<tr><td>${{p.n}}</td><td class="dc${{ci % 4}}">${{who}}</td><td>${{known ? (p.clock_start || hm(p.start)) : "–"}}</td><td>${{known ? (p.clock_end || hm(p.end)) : "–"}}${{p.clash ? " ⚠️" : ""}}</td><td>${{known ? (p.end - p.start) + " min" + (p.tanks ? " · " + p.tanks + " ⛽" : "") : (d.cfg.mode === "pleins" ? d.cfg.tanks + " ⛽" : "–")}}</td><td class="gcol">${{p.game_start ? sky(p) + p.game_start + " – " + p.game_end : ""}}</td>${{tcells(p, k)}}</tr>`;
+  }}).join("");
+  const hasGame = d.plan.some(p => p.game_start);
+  $("thgame").hidden = !hasGame; document.querySelectorAll(".gcol").forEach(e => e.hidden = !hasGame);
+  // temps de roulage par pilote, et trains de pneus
+  const tot = {{}};
+  d.plan.forEach(p => {{ const t = tot[p.driver] || (tot[p.driver] = {{ n: 0, m: 0 }}); t.n++; if (known) t.m += p.end - p.start; }});
+  let sum = Object.entries(tot).map(([nm, t]) => {{
+    const ci = roster.includes(nm) ? roster.indexOf(nm) : 0;
+    return `<div class="tot" style="--c:rgb(${{COLORS[ci % 4]}})"><b>${{nm.replace(/</g, "&lt;")}}</b><span>${{t.n}} ${{T.n.toLowerCase()}}${{known ? " · " + hm(t.m) : ""}}</span></div>`;
+  }}).join("");
+  document.querySelectorAll(".tcol").forEach(e => e.hidden = !hasTr);
+  let use = "";
+  if (hasTr) {{
+    const sets = [];
+    d.plan.forEach(p => {{ let x = sets.find(z => z.lab === p.train); if (!x) sets.push(x = {{ lab: p.train, n: 0, who: [] }}); x.n++; if (!x.who.includes(p.driver)) x.who.push(p.driver); }});
+    sets.sort((a, b) => (a.lab === "Q" ? 0 : +a.lab.slice(1)) - (b.lab === "Q" ? 0 : +b.lab.slice(1)));
+    const spare = d.cfg.spare_tyres || 0;
+    sum += `<div class="tot" style="--c:#8892A6"><b>${{T.sets}}</b><span>${{sets.length}} = ${{sets.length * 4}} ${{T.used}}${{spare ? " + " + spare : ""}}</span></div>`;
+    use = `<h3 style="margin:14px 0 8px">${{T.usage}}</h3><div style="display:flex;gap:8px;flex-wrap:wrap">` + sets.map(x =>
+      `<div class="tot" style="--c:rgb(${{trCol(x.lab)}});min-width:96px"><b>${{x.lab === "Q" ? T.qset : x.lab}}</b><span>${{x.n}} ${{T.n.toLowerCase()}}</span><span style="font-size:12px;opacity:.8">${{x.who.map(w => w.replace(/</g, "&lt;")).join(" → ")}}</span></div>`).join("") + `</div>`;
+  }}
+  $("totals").innerHTML = sum; $("usage").innerHTML = use;
+  $("traintip").hidden = !hasTr;
+  $("autoorder").hidden = !((d.cfg.stint_drivers || []).length || (d.cfg.stint_tyres || []).length);
   shareTxt = d.share || ""; drawTL(d, known, order); $("teambtn").hidden = !d.webhook;
   $("fuel").textContent = d.fuel_stint_min ? `${{T.fuel}} ${{d.fuel_stint_min}} min ${{T["src_" + d.fuel_src] || ""}}.` : (known ? "" : T.notime);
   $("livecard").hidden = !d.live || !!d.team;     // le mur des stands le remplace pendant la course
   if (d.live) $("live").innerHTML = `<span class="big">${{T.n}} ${{d.live.stint}}${{d.live.of ? " / " + d.live.of : ""}}</span> · ${{d.live.driver.replace(/</g, "&lt;")}} · ${{d.live.driven_min}}${{d.live.target_min ? " / " + d.live.target_min : ""}} min → ${{d.live.next.replace(/</g, "&lt;")}}`;
 }}
 const COLORS = ["0,229,255", "255,46,136", "255,210,63", "61,255,162"];
+// nuit dans le jeu : de 20h à 6h (« 21:30 » ou minutes depuis minuit)
+const night = v => {{ const m = typeof v === "string" ? (+v.slice(0, 2)) * 60 + (+v.slice(3, 5)) : v; return m >= 20 * 60 || m < 6 * 60; }};
 function drawTL(d, known, order) {{
   if (!known) {{ $("tlcard").hidden = true; return; }}
   $("tlcard").hidden = false;
@@ -1127,12 +1832,33 @@ function drawTL(d, known, order) {{
   const g0 = d.cfg.green || d.cfg.start;
   const t0 = g0 ? (+g0.slice(0, 2)) * 60 + (+g0.slice(3, 5)) : null;
   const x = m => left + (W - left - 10) * Math.min(1, m / total);
-  let svg = `<svg viewBox="0 0 ${{W}} ${{(names.length + 1) * rowH + 24}}" style="width:100%;height:auto">`;
+  let svg = `<svg viewBox="0 0 ${{W}} ${{(names.length + 1) * rowH + (d.cfg.game_start_real || d.cfg.game_start ? 40 : 24)}}" style="width:100%;height:auto">`;
   const step = total > 600 ? 120 : 60;
   for (let m = 0; m <= total; m += step) {{
     const lab = t0 != null ? String(Math.floor((t0 + m) % 1440 / 60)).padStart(2, "0") + ":" + String((t0 + m) % 60).padStart(2, "0") : Math.floor(m / 60) + "h";
     svg += `<line x1="${{x(m)}}" y1="16" x2="${{x(m)}}" y2="${{(names.length + 1) * rowH + 10}}" stroke="rgba(255,255,255,.08)"/>`
          + `<text x="${{x(m)}}" y="12" fill="#8892A6" font-size="11" text-anchor="${{m + step > total ? "end" : "middle"}}" font-family="JetBrains Mono,monospace">${{lab}}</text>`;
+  }}
+  // heure dans le jeu : bandes « nuit » (20h-6h en jeu) derrière les relais, et les heures en jeu sous la frise
+  const gs = d.cfg.game_start_real || d.cfg.game_start, gk = d.cfg.time_scale_real || d.cfg.time_scale || 1;
+  const H0 = (names.length + 1) * rowH + 10;
+  if (gs) {{
+    const g0 = (+gs.slice(0, 2)) * 60 + (+gs.slice(3, 5)), gAt = m => (g0 + m * gk) % 1440;
+    let inN = null;
+    for (let m = 0; m <= total; m += 1) {{
+      const n = night(gAt(m));
+      if (n && inN === null) inN = m;
+      if ((!n || m === total) && inN !== null) {{
+        svg += `<rect x="${{x(inN)}}" y="16" width="${{Math.max(1, x(m) - x(inN))}}" height="${{H0 - 16}}" fill="rgba(70,90,255,.13)"/>`;
+        inN = null;
+      }}
+    }}
+    const gstep = Math.max(30, Math.round(step * gk / 60) * 60 / gk);   // une étiquette par heure ronde du jeu, pas trop serrées
+    for (let m = 0; m <= total; m += gstep) {{
+      const g = gAt(m);
+      svg += `<text x="${{x(m)}}" y="${{H0 + 12}}" fill="#7C8CFF" font-size="11" text-anchor="${{m + gstep > total ? "end" : "middle"}}" font-family="JetBrains Mono,monospace">${{night(g) ? "🌙" : ""}}${{String(Math.floor(g / 60)).padStart(2, "0")}}:${{String(Math.floor(g % 60)).padStart(2, "0")}}</text>`;
+    }}
+    svg += `<text x="6" y="${{H0 + 12}}" fill="#7C8CFF" font-size="11">${{T.ingame}}</text><text x="6" y="12" fill="#8892A6" font-size="11">${{T.real}}</text>`;
   }}
   names.forEach((nm, i) => {{
     const y = 22 + i * rowH, c = COLORS[i % 4];
@@ -1141,8 +1867,11 @@ function drawTL(d, known, order) {{
       svg += `<rect x="${{x(a)}}" y="${{y + 4}}" width="${{Math.max(2, x(b) - x(a))}}" height="${{rowH - 10}}" fill="rgba(255,255,255,.07)" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 3" rx="5"/>`;
     }});
     d.plan.filter(p => p.driver === nm).forEach(p => {{
-      svg += `<rect x="${{x(p.start)}}" y="${{y + 4}}" width="${{Math.max(3, x(p.end) - x(p.start) - 2)}}" height="${{rowH - 10}}" rx="5" fill="rgba(${{c}},.85)" style="filter:drop-shadow(0 0 5px rgba(${{c}},.6))"/>`
+      const k = d.plan.indexOf(p), xe = x(p.end) - 2;
+      svg += `<rect id="st${{k}}" x="${{x(p.start)}}" y="${{y + 4}}" width="${{Math.max(3, xe - x(p.start))}}" height="${{rowH - 10}}" rx="5" fill="rgba(${{c}},.85)" style="filter:drop-shadow(0 0 5px rgba(${{c}},.6))"/>`
            + `<text x="${{x(p.start) + 6}}" y="${{y + 21}}" fill="#06070B" font-size="12" font-weight="700">${{p.n}}</text>`;
+      if (k < d.plan.length - 1)   // poignée : la fin du relais (pas le dernier, qui finit avec la course)
+        svg += `<rect class="hdl" data-k="${{k}}" x="${{xe - 7}}" y="${{y + 2}}" width="9" height="${{rowH - 6}}" rx="3" fill="#fff" fill-opacity=".9" stroke="#06070B" style="cursor:ew-resize"/>`;
     }});
   }});
   if (d.team && d.team.time_left != null) {{     // ligne « maintenant » pendant la course
@@ -1152,7 +1881,64 @@ function drawTL(d, known, order) {{
   }}
   svg += "</svg>";
   $("tl").innerHTML = svg;
+  $("tlreset").hidden = !((d.cfg.stint_tanks || []).length || (d.cfg.stint_mins || []).length);
+  tlScale = {{ W, left, total }};
 }}
+// ---- frise à la souris : faire glisser la fin d'un relais pour l'allonger ou le raccourcir
+let tlScale = null;
+$("tl").addEventListener("pointerdown", e => {{
+  const h = e.target.closest(".hdl"); if (!h || !lastD || !tlScale) return;
+  e.preventDefault();
+  const k = +h.dataset.k, svgEl = $("tl").querySelector("svg"), d = lastD, pleins = d.cfg.mode === "pleins";
+  const perMin = (tlScale.W - tlScale.left - 10) / tlScale.total * svgEl.getBoundingClientRect().width / tlScale.W;   // pixels écran par minute
+  const x0 = e.clientX, rect = $("st" + k), w0 = +rect.getAttribute("width"), hx0 = +h.getAttribute("x");
+  const base = d.plan.map(p => p.end - p.start), tk = d.plan.map(p => p.tanks || d.cfg.tanks), full = d.fuel_stint_min || 0;
+  let delta = 0;
+  const calc = dx => {{
+    const dm = dx / perMin;
+    if (pleins) return full ? Math.max(1 - tk[k], Math.min(10 - tk[k], Math.round(dm / full))) : 0;
+    const step = Math.round(dm / 5) * 5;   // par pas de 5 min, chaque relais garde au moins 10 min
+    return Math.max(10 - base[k], Math.min(base[k + 1] - 10, step));
+  }};
+  dragging = true; h.setPointerCapture(e.pointerId);
+  const move = ev => {{
+    delta = calc(ev.clientX - x0);
+    const dm = pleins ? delta * full : delta, dpx = dm * perMin * tlScale.W / svgEl.getBoundingClientRect().width;
+    rect.setAttribute("width", Math.max(3, w0 + dpx)); h.setAttribute("x", hx0 + dpx);
+    $("tlmsg").textContent = pleins ? `${{T.n}} ${{k + 1}} : ${{tk[k] + delta}} ${{T.tl_tanks}}` : `${{T.n}} ${{k + 1}} : ${{base[k] + delta}} min · ${{T.n}} ${{k + 2}} : ${{base[k + 1] - delta}} min`;
+  }};
+  const up = async () => {{
+    h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+    dragging = false; $("tlmsg").textContent = "";
+    if (!delta) {{ draw(d, false); return; }}
+    const cfg = Object.assign({{}}, d.cfg);
+    if (pleins) {{ tk[k] += delta; cfg.stint_tanks = tk; }}
+    else {{ base[k] += delta; base[k + 1] -= delta; cfg.stint_mins = base; }}
+    draw(await (await fetch("/api/relais", {{ method: "POST", body: JSON.stringify(cfg) }})).json(), false);
+  }};
+  h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+}});
+// pilote choisi à la main pour un relais
+$("plan").addEventListener("change", async e => {{
+  const sel = e.target.closest(".pick"); if (!sel || !lastD) return;
+  const k = +sel.dataset.k, sd = lastD.plan.map((p, i) => (lastD.cfg.stint_drivers || [])[i] || "");
+  sd[k] = sel.value;
+  draw(await (await fetch("/api/relais", {{ method: "POST", body: JSON.stringify(Object.assign({{}}, lastD.cfg, {{ stint_drivers: sd }})) }})).json(), false);
+}});
+$("plan").addEventListener("change", async e => {{
+  const sel = e.target.closest(".tpick"); if (!sel || !lastD) return;
+  const k = +sel.dataset.k, tr = lastD.plan.map((p, i) => (lastD.cfg.stint_tyres || [])[i] || "");
+  tr[k] = sel.value;
+  draw(await (await fetch("/api/relais", {{ method: "POST", body: JSON.stringify(Object.assign({{}}, lastD.cfg, {{ stint_tyres: tr }})) }})).json(), false);
+}});
+$("autoorder").onclick = async () => {{
+  if (!lastD) return;
+  draw(await (await fetch("/api/relais", {{ method: "POST", body: JSON.stringify(Object.assign({{}}, lastD.cfg, {{ stint_drivers: [], stint_tyres: [] }})) }})).json(), false);
+}};
+$("tlreset").onclick = async () => {{
+  if (!lastD) return;
+  draw(await (await fetch("/api/relais", {{ method: "POST", body: JSON.stringify(Object.assign({{}}, lastD.cfg, {{ stint_tanks: [], stint_mins: [] }})) }})).json(), false);
+}};
 $("sharebtn").onclick = async () => {{
   let ok = false;
   try {{ await navigator.clipboard.writeText(shareTxt); ok = true; }} catch (_) {{
@@ -1172,10 +1958,15 @@ function modeRows() {{ const p = $("mode").value === "pleins"; $("rowtanks").hid
 $("mode").onchange = modeRows;
 $("add").onclick = () => {{ if (drivers.length < 8) {{ drivers.push(""); drawDrivers(); }} }};
 $("save").onclick = async () => {{
-  const cfg = {{ on: $("on").checked, race_min: (+$("rh").value || 0) * 60 + (+$("rm").value || 0), stint_min: +$("st").value, tanks: +$("tk").value, tank_min: +$("tm").value || 0, tyres: $("ty").checked, mode: $("mode").value, drivers,
-    name: $("rn").value, date: $("rd").value, start: $("rs").value, essais: +$("pe").value || 0, qualif: +$("pq").value || 0, attente: +$("pa").value || 0, unavail: busy }};
+  const cfg = Object.assign(formCfg());
+  // relais retouchés dans la frise : gardés, sauf si le mode ou la longueur habituelle d'un relais a changé
+  const c0 = lastD ? lastD.cfg : null;
+  if (c0 && c0.mode === cfg.mode && c0.tanks === cfg.tanks && c0.stint_min === cfg.stint_min) Object.assign(cfg, lens());
   draw(await (await fetch("/api/relais", {{ method: "POST", body: JSON.stringify(cfg) }})).json(), true);
-  $("ok").textContent = T.saved; setTimeout(() => $("ok").textContent = "", 2500);
+  // retour clair (18/12, Laurent : « ça marque enregistré mais rien ne se passe ») : où voir le résultat,
+  // et rappel si le mode relais n'est pas activé pour la course
+  $("ok").innerHTML = T.saved_plan + (cfg.on ? "" : `<br><span style="color:#FFB020">⚠ ${{T.saved_off}}</span>`);
+  clearTimeout(window._okT); window._okT = setTimeout(() => $("ok").textContent = "", cfg.on ? 4000 : 12000);
 }};
 // Nouvelle course : on efface nom, date, heure et indisponibilités (on garde les pilotes et les réglages de relais)
 let armNew = null;
@@ -1205,8 +1996,7 @@ async function raceAction(body) {{ draw(await (await fetch("/api/relais", {{ met
 $("races").onchange = () => {{ $("dropr").disabled = !$("races").value; if ($("races").value) raceAction({{ _race: "load", key: $("races").value }}); }};
 // ---- envoyer / recevoir une course entre coéquipiers (.apexrace)
 $("sendrace").onclick = async () => {{
-  const cfg = {{ race_min: (+$("rh").value || 0) * 60 + (+$("rm").value || 0), stint_min: +$("st").value, tanks: +$("tk").value, tank_min: +$("tm").value || 0, tyres: $("ty").checked, mode: $("mode").value, drivers,
-    name: $("rn").value, date: $("rd").value, start: $("rs").value, essais: +$("pe").value || 0, qualif: +$("pq").value || 0, attente: +$("pa").value || 0, unavail: busy }};
+  const cfg = Object.assign(formCfg(), lens());
   $("racemsg").textContent = "…";
   try {{ const r = await (await fetch("/api/relais/export", {{ method: "POST", body: JSON.stringify(cfg) }})).json();
     $("racemsg").textContent = r.ok ? (r.clip ? T.sent : T.sent2) : "✗"; }} catch (_) {{ $("racemsg").textContent = "✗"; }}
@@ -1224,8 +2014,7 @@ $("racefile").onchange = e => {{ if (e.target.files[0]) importRace(e.target.file
 addEventListener("dragover", e => e.preventDefault());
 addEventListener("drop", e => {{ e.preventDefault(); const f = [...e.dataTransfer.files].find(f => /\\.(apexrace|json)$/i.test(f.name)); if (f) importRace(f); }});
 $("keep").onclick = async () => {{
-  const cfg = {{ on: $("on").checked, race_min: (+$("rh").value || 0) * 60 + (+$("rm").value || 0), stint_min: +$("st").value, tanks: +$("tk").value, tank_min: +$("tm").value || 0, tyres: $("ty").checked, mode: $("mode").value, drivers,
-    name: $("rn").value, date: $("rd").value, start: $("rs").value, essais: +$("pe").value || 0, qualif: +$("pq").value || 0, attente: +$("pa").value || 0, unavail: busy }};
+  const cfg = Object.assign(formCfg(), lens());
   await raceAction(Object.assign({{ _race: "store" }}, cfg));
   $("ok").textContent = T.kept; setTimeout(() => $("ok").textContent = "", 2500);
 }};

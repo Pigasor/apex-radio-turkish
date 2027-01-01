@@ -469,6 +469,16 @@ def _txt(v) -> str:
 PSI_TO_KPA = 6.894757
 
 
+def _tyre_line(acc: dict) -> str:
+    """« AC EVO pneus, tour 3 : I/M/O AVG 0/0/0 … | G/C/D AVG 80/84/88 … » (moyennes du tour, en °C)."""
+    n = max(1, acc["n"])
+
+    def zones(rows):
+        return " ".join(f"{w} " + "/".join(f"{v / n:.0f}" for v in r) for w, r in zip("AVG AVD ARG ARD".split(), rows))
+
+    return f"  AC EVO pneus, tour {acc['lap']} : I/M/O {zones(acc['imo'])} | G/C/D {zones(acc['lcr'])}"
+
+
 class _Page:
     """Une zone de mémoire partagée Windows, ouverte en lecture seule."""
 
@@ -499,6 +509,14 @@ class _Page:
         return cls.from_buffer_copy(C.string_at(self.ptr, C.sizeof(cls)))
 
 
+PIT_CELL = 6.0  # m : taille des cases de la zone des stands apprise sur tes passages
+# 30/12 (Discord AC EVO : « le spotter détecte les voitures au stand, annoncées comme voitures arrêtées ») :
+# une voiture à plus de 13 m de ta trajectoire n'est pas sur la piste (voie des stands le long de la ligne droite,
+# garages, ou hors piste) : elle n'est pas « arrêtée sur la piste »
+OFF_LINE = 13.0
+SPOT_MIN_SPEED = 8.0  # m/s : une voiture plus lente (au garage, arrêtée) n'est pas annoncée par le spotter
+
+
 def _xz(c) -> tuple[float, float]:
     """Coordonnées AC EVO -> repère d'Apex Radio (celui de LMU). L'axe x d'AC EVO est inversé :
     sans ça, le spotter annonçait « à droite » pour une voiture à gauche."""
@@ -527,6 +545,10 @@ class TrackLine:
         return sum(1 for p in self.pts if p) > self.N * 0.6
 
     def where(self, x: float, z: float) -> float | None:
+        return self.where_d(x, z)[0]
+
+    def where_d(self, x: float, z: float) -> tuple[float | None, float]:
+        """(progression dans le tour, distance en m à ta trajectoire)."""
         best, bf = None, None
         for i, p in enumerate(self.pts):
             if p:
@@ -534,8 +556,16 @@ class TrackLine:
                 if best is None or d < best:
                     best, bf = d, (i + 0.5) / self.N
         if best is None or best > 60**2:  # trop loin du tracé (voie des stands, garage…)
-            return None
-        return bf
+            return None, 999.0
+        return bf, math.sqrt(best)
+
+
+def freeroam(session_name: str, track: str = "", config: str = "") -> bool:
+    """Mode free roam (monde ouvert) d'AC EVO, reconnu à son nom. « Free Practice » reste des essais."""
+    n = f"{session_name} {track} {config}".lower()
+    if "roam" in n or "open world" in n or "openworld" in n or "open_world" in n:
+        return True
+    return "free" in n and "practice" not in n and "pratique" not in n
 
 
 def _session(name: str, code: int) -> tuple[str, int]:
@@ -565,6 +595,7 @@ class ACEvoSource:
     """Lecture en direct d'Assetto Corsa EVO."""
 
     game = "acevo"
+    PLACE_TOL = 0  # écart toléré entre notre classement calculé et la place donnée par le jeu
 
     def __init__(self) -> None:
         self.pages = {k: _Page("acevo_pmf_" + k) for k in ("physics", "graphics", "static")}
@@ -573,11 +604,18 @@ class ACEvoSource:
         self._pkt_t = 0.0
         self._t0 = time.monotonic()
         self._sess_key = None
+        self._raw_seen = None
+        self._run = 0  # courses relancées dans la même séance (« Recommencer ») : chacune est une nouvelle course
+        self._laps_seen = 0
+        self._phase_seen = None
+        self._finished = False  # tu as passé le damier de cette course
+        self._roam_said = False
         self._prev = {}  # dernière position de chaque voiture (vitesse)
         self._stops = 0
         self._was_box = False
         self._last_spd = {}
         self._prog = {}  # course : progression cumulée de chaque voiture (tours + fraction), pour le classement
+        self._tyre_acc = None  # moyennes du tour des 3 zones de chaque pneu (journal, voir _tyre_log)
 
     def _open(self) -> bool:
         return sys.platform == "win32" and all(p.open() for p in self.pages.values())
@@ -598,12 +636,41 @@ class ACEvoSource:
     def close(self) -> None:
         pass
 
+    @staticmethod
+    def _car_key(g, i):
+        return (g.carIds[i][0], g.carIds[i][1]) if i < 60 else i
+
+    def _in_pit_zone(self, x: float, z: float) -> bool:
+        """La voiture est-elle là où tu es passé aux stands (case de 6 m, et ses voisines) ?"""
+        cells = getattr(self, "pit_cells", None)
+        if not cells:
+            return False
+        cx, cz = round(x / PIT_CELL), round(z / PIT_CELL)
+        return any((cx + a, cz + b) in cells for a in (-1, 0, 1) for b in (-1, 0, 1))
+
     def _player_index(self, g) -> int | None:
         me = (g.playerCarIdA, g.playerCarIdB)
         for i in range(60):
             if (g.carIds[i][0], g.carIds[i][1]) == me and (me[0] or me[1]):
                 return i
         return None
+
+    def _roam_trace(self, g) -> None:
+        """Free roam : la position de la voiture dans le journal toutes les 15 s (28/12 : on regarde si un GPS à la voix
+        est faisable, idée d'un joueur). Rien d'autre n'est fait dans ce mode."""
+        now = time.monotonic()
+        if now - getattr(self, "_roam_t", -1e9) < 15:
+            return
+        self._roam_t = now
+        try:
+            pi = self._player_index(g)
+            if pi is None:
+                print("  AC EVO free roam : pas de voiture du joueur trouvée")
+                return
+            x, y, z = g.carCoords[pi]
+            print(f"  AC EVO free roam : position x={x:.1f} y={y:.1f} z={z:.1f}, voitures {int(g.activeCars)}, état {int(g.status)}")
+        except Exception as e:
+            print(f"  AC EVO free roam : position illisible ({e!r})")
 
     def spot_sample(self) -> dict | None:
         if not self._open():
@@ -618,8 +685,42 @@ class ACEvoSource:
         mx, mz = _xz(g.carCoords[pi])
         if not (g.inPitLane or g.carLocation in (1, 2, 3)):
             self.line.learn(mx, mz, float(g.npos))  # apprend le tracé ~25 fois/s
-        others = [_xz(g.carCoords[i]) for i in range(min(n, 60)) if i != pi]
-        return {"me": (mx, mz), "others": others, "t": time.monotonic() - self._t0}
+        now = time.monotonic()
+        if g.inPitLane or g.carLocation in (1, 2, 3):
+            return None  # toi aux stands : personne à annoncer (les voitures dans leur garage à côté de toi)
+        prev = self.__dict__.setdefault("_sprev", {})
+        ids, others = [], []
+        for i in range(min(n, 60)):
+            if i == pi:
+                continue
+            o = _xz(g.carCoords[i])
+            p = prev.get(i)
+            prev[i] = (o[0], o[1], now)
+            if p and now - p[2] > 0.01:
+                if math.hypot(o[0] - p[0], o[1] - p[1]) / (now - p[2]) < SPOT_MIN_SPEED:
+                    continue  # à l'arrêt ou presque : au garage, dans la voie des stands, ou arrêtée (dite ailleurs)
+            ids.append(i)
+            others.append(o)
+        # radar : un identifiant par voiture, pour voir celles qui arrivent vite derrière (pas de cap des autres ici)
+        cars = [{"id": i, "x": o[0], "z": o[1]} for i, o in zip(ids, others)]
+        return {"me": (mx, mz), "others": others, "t": time.monotonic() - self._t0, "cars": cars}
+
+    def _tyre_log(self, lap: int, speed: float, pits: bool, imo: list, lcr: list) -> None:
+        """Une ligne par tour dans le journal : la moyenne des 3 zones de chaque pneu, telles que le jeu les donne
+        (physique : intérieur / milieu / extérieur ; graphique : gauche / centre / droite). Sert à savoir dans quel sens
+        les lire avant d'en tirer des conseils de carrossage et de pression (24/12)."""
+        acc = self._tyre_acc
+        if acc is None or acc["lap"] != lap:
+            if acc and acc["n"] >= 100:
+                print(_tyre_line(acc))
+            acc = self._tyre_acc = {"lap": lap, "n": 0, "imo": [[0.0] * 3 for _ in range(4)], "lcr": [[0.0] * 3 for _ in range(4)]}
+        if pits or speed < 15:
+            return
+        acc["n"] += 1
+        for k in range(4):
+            for j in range(3):
+                acc["imo"][k][j] += imo[k][j]
+                acc["lcr"][k][j] += lcr[k][j]
 
     def fast_sample(self) -> dict | None:
         """Dynamique de ta voiture (~50 fois/s) pour l'analyse du pilotage : blocages, patinage, sous/survirage.
@@ -631,6 +732,13 @@ class ACEvoSource:
             return None
         p = self.pages["physics"].read(Physics)
         core = [float(x) for x in p.tyreCoreTemperature]
+        self._tyre_log(
+            int(g.totalLapCount),
+            float(p.speedKmh) / 3.6,
+            bool(g.inPitLane),
+            [(float(a), float(b), float(c)) for a, b, c in zip(p.tyreTempI, p.tyreTempM, p.tyreTempO)],
+            [(float(t.tempLeft), float(t.tempCenter), float(t.tempRight)) for t in (g.tyreLF, g.tyreRF, g.tyreLR, g.tyreRR)],
+        )
         bias = float(p.brakeBias)  # part à l'avant (0,62) ; LMU donne la part à l'arrière
         return {
             "lap": int(g.totalLapCount),
@@ -668,6 +776,21 @@ class ACEvoSource:
         s.game = "acevo"
         if g.status not in (2, 3):
             return s
+        sname0, track0, cfg0 = _txt(st.sessionName), _txt(st.track), _txt(st.trackConfig)
+        raw = (sname0, int(st.session), track0, cfg0)
+        if raw != self._raw_seen:
+            self._raw_seen = raw
+            # nom exact de la séance dans le journal : sert à reconnaître les modes d'AC EVO (free roam, 10/12)
+            print(f"  AC EVO : séance « {sname0} » (code {st.session}), lieu « {track0} » / « {cfg0} »")
+        if freeroam(sname0, track0, cfg0):
+            # balade en monde ouvert : pas de tour, pas de course, rien à dire. Apex attend comme hors piste
+            if not self._roam_said:
+                self._roam_said = True
+                print("  AC EVO : free roam (balade), Apex se met en pause")
+            s.freeroam = True
+            self._roam_trace(g)
+            return s
+        self._roam_said = False
         s.on_track = True
 
         track = _txt(st.track)
@@ -681,17 +804,25 @@ class ACEvoSource:
         s.session, s.session_code = _session(sname, st.session)
         phase_name = _txt(g.session.phaseName)
         s.game_phase = _phase(phase_name)
+        if phase_name != self._phase_seen:
+            self._phase_seen = phase_name  # nom exact de la phase dans le journal (grille, départ, fin…)
+            print(f"  AC EVO : phase « {phase_name} »")
 
         key = (track, sname, st.sessionId, st.eventId)
         if key != self._sess_key:
             self._sess_key = key
+            self._laps_seen = 0
+            self._finished = False
             self._t0 = time.monotonic()
             self._stops = 0
             self._prev.clear()
             self._prog.clear()
             self._opt_said = False
-            if self.line.track != track:
-                self.line.reset(track)
+            # 27/12 (Laurent, Brands Hatch Indy puis GP) : comparé au nom sans la configuration, le tracé appris sur
+            # Indy servait encore sur le GP : les autres voitures étaient mal placées et la carte était fausse
+            if self.line.track != s.track:
+                self.line.reset(s.track)
+                self.pit_cells = set()
         s.elapsed = time.monotonic() - self._t0
 
         ms = g.session.timeLeftMs
@@ -707,6 +838,18 @@ class ACEvoSource:
             s.max_laps = int(g.session.totalLap)
 
         s.laps_done = max(0, int(g.totalLapCount))
+        if s.session == "course" and s.laps_done < self._laps_seen:
+            # 26/12 : deux courses de suite à Brands Hatch, la 2e sans briefing ni départ (même séance pour le jeu)
+            self._run += 1
+            self._finished = False
+            self._t0 = time.monotonic()
+            self._stops = 0
+            self._prev.clear()
+            self._prog.clear()
+            s.elapsed = 0.0
+            print(f"  AC EVO : course relancée (n° {self._run + 1} dans cette séance)")
+        self._laps_seen = s.laps_done
+        s.session_code += 100 * self._run  # clé de course nouvelle : départ, briefing, pneus froids refont leur travail
         s.lap_frac = min(1.0, max(0.0, float(g.npos)))
         s.last_lap = g.lastLapMs / 1000 if 0 < g.lastLapMs < 3_600_000 else None
         s.best_lap = g.bestLapMs / 1000 if 0 < g.bestLapMs < 3_600_000 else None
@@ -719,6 +862,11 @@ class ACEvoSource:
         s.lap_invalid = not bool(g.validLap)
         s.driver = (_txt(g.driverName) + " " + _txt(g.driverSurname)).strip()
         s.finish_status = 1 if s.game_phase == 8 or (g.flag == 8 and s.session == "course") else 0
+        if s.session == "course":
+            # 26/12 : après le damier, le drapeau d'AC EVO repasse à 0 (puis 8, puis 0) et Apex croyait la course
+            # repartie (« les pneus ont du mal à monter en température » au tour de décélération) : fini, c'est fini
+            self._finished = self._finished or bool(s.finish_status)
+            s.finish_status = 1 if self._finished else 0
 
         s.fuel = float(g.fuelL)
         s.fuel_capacity = float(g.maxFuel)
@@ -797,6 +945,9 @@ class ACEvoSource:
                 "abs": int(g.elec.absLevel),
                 "map": int(g.elec.engineMapLevel),
                 "rpm": int(p.rpms),
+                "rpm_max": int(p.currentMaxRpm),
+                "thr": round(float(p.gas), 2),
+                "brk": round(float(p.brake), 2),
                 "bias": round(100 * g.elec.brakeBias, 1) if 0 < g.elec.brakeBias < 1 else None,
             }
         except Exception:
@@ -808,6 +959,11 @@ class ACEvoSource:
         now = time.monotonic()
         if pi is not None and not s.in_pits:
             self.line.learn(*_xz(g.carCoords[pi]), s.lap_frac)
+        elif pi is not None:
+            # 21/12 (pilotes AC EVO) : AC EVO ne dit pas qui est aux stands. On retient par où TU passes quand tu es
+            # aux stands (voie des stands, garage) : une voiture arrêtée là n'est pas « arrêtée sur la piste ».
+            px, pz = _xz(g.carCoords[pi])
+            self.__dict__.setdefault("pit_cells", set()).add((round(px / PIT_CELL), round(pz / PIT_CELL)))
         L = s.track_len or 0
         ref = s.best_lap or s.last_lap
         gaps_ahead, gaps_behind = [], []
@@ -817,7 +973,8 @@ class ACEvoSource:
                 continue
             x, z = _xz(g.carCoords[i])
             mine = i == pi
-            f = s.lap_frac if mine else (self.line.where(x, z) if self.line.ready() else None)
+            fd = (s.lap_frac, 0.0) if mine else (self.line.where_d(x, z) if self.line.ready() else (None, 999.0))
+            f, dline = fd
             prev = self._prev.get(i)
             spd = math.hypot(x - prev[0], z - prev[1]) / max(1e-3, now - prev[2]) if prev else 0.0
             self._prev[i] = (x, z, now)
@@ -836,7 +993,7 @@ class ACEvoSource:
                     "cls": s.car_class,
                     "p": s.position if mine else 0,
                     "me": mine,
-                    "pits": f is None and not mine,
+                    "pits": not mine and (f is None or dline > OFF_LINE or self._in_pit_zone(x, z)),
                     "rel": "",
                     "best": s.best_lap if mine else None,
                     "name": "",
@@ -863,7 +1020,7 @@ class ACEvoSource:
         seen = set()
         for c in s.cars:
             i = c["id"]
-            key = (g.carIds[i][0], g.carIds[i][1]) if i < 60 else i
+            key = self._car_key(g, i)
             seen.add(key)
             f = s.lap_frac if c["me"] else (None if c["pits"] else c["f"])
             st = self._prog.get(key)
@@ -897,14 +1054,17 @@ class ACEvoSource:
         order = sorted(cars, key=lambda c: -c["prog"])
         my_place = order.index(me) + 1
         # on ne s'en sert que si notre classement colle à celui du jeu (sinon un départ raté fausse tout)
-        if my_place != s.position:
+        shift = s.position - my_place
+        if abs(shift) > self.PLACE_TOL:
             return
-        for place, c in enumerate(order, 1):
+        for place, c in enumerate(order, 1 + shift):
+            if place < 1:
+                continue
             c["p"] = place
             if c["me"]:
                 continue
             d = c["prog"] - me["prog"]
-            st = self._prog.get((g.carIds[c["id"]][0], g.carIds[c["id"]][1]))
+            st = self._prog.get(self._car_key(g, c["id"]))
             s.rivals.append(
                 {
                     "place": place,

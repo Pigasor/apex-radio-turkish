@@ -1,8 +1,8 @@
 """
 Bouton radio + micro + reconnaissance vocale (étape 3).
 
-- Bouton : n'importe quel bouton du volant / de la box (via SDL, pygame-ce),
-  ou une touche du clavier. Fonctionne même quand le jeu est au premier plan.
+- Bouton : n'importe quel bouton du volant / de la box (Raw Input partagé, `joyin.py` : le jeu garde
+  le retour de force ; SDL/pygame seulement hors Windows), ou une touche du clavier. Fonctionne même quand le jeu est au premier plan.
 - Micro : micro par défaut de Windows, enregistré tant que le bouton est appuyé.
 - Reconnaissance : Whisper (faster-whisper, modèle "small", français, sur le processeur).
   Le modèle (~480 Mo) est téléchargé une seule fois au premier lancement.
@@ -28,6 +28,55 @@ RATE = 16000
 import i18n
 from i18n import L
 
+
+class GameFirst:
+    """Pendant la grande reconnaissance (Whisper : plusieurs secondes sur 4 cœurs), Apex passe en priorité
+    « inférieure à la normale » : le jeu garde le processeur et ses images par seconde (23/12, Laurent : grosses
+    chutes d'images/s dès qu'il parlait). La priorité normale revient juste après. Windows seulement."""
+
+    BELOW_NORMAL, NORMAL = 0x00004000, 0x00000020
+    # 29/12 (journal d'un joueur LMU : 50 s, puis 125 s pour comprendre une phrase) : avec le jeu à fond, la
+    # priorité basse affamait la reconnaissance. Au-delà de quelques secondes, la priorité normale revient.
+    PATIENCE = 4.0
+
+    def __enter__(self):
+        self.h = self.old = None
+        self._done = threading.Event()
+        if sys.platform == "win32":
+            try:
+                import ctypes
+
+                k = ctypes.windll.kernel32
+                self.h = k.GetCurrentProcess()
+                self.old = k.GetPriorityClass(self.h)
+                k.SetPriorityClass(self.h, self.BELOW_NORMAL)
+                threading.Thread(target=self._watch, daemon=True).start()
+            except Exception:
+                self.h = None
+        return self
+
+    def _watch(self) -> None:
+        if not self._done.wait(self.PATIENCE) and self.h is not None:
+            try:
+                import ctypes
+
+                ctypes.windll.kernel32.SetPriorityClass(self.h, self.old or self.NORMAL)
+                print("  (reconnaissance lente : priorité normale rendue pour finir la phrase)")
+            except Exception:
+                pass
+
+    def __exit__(self, *exc) -> bool:
+        self._done.set()
+        if self.h is not None:
+            try:
+                import ctypes
+
+                ctypes.windll.kernel32.SetPriorityClass(self.h, self.old or self.NORMAL)
+            except Exception:
+                pass
+        return False
+
+
 PROMPT_EN = (
     "Race car radio. Fuel, consumption, energy, tyres, wear, pit, box, stop, "
     "gap ahead, behind, position, weather, rain, laps left, lap time."
@@ -36,7 +85,8 @@ PROMPT = (
     "Radio d'ingénieur de course, Le Mans Ultimate. Questions du pilote : combien il me reste d'essence ? "
     "C'est quoi la météo ? Il va pleuvoir ? Est-ce qu'il remonte derrière ? P6 revient ? Je reprends du temps devant ? "
     "Dans quel secteur je perds du temps ? L'état de mes pneus ? Quand est-ce que je rentre au stand ? Prépare l'arrêt. "
-    "Répare la carrosserie. Dégâts, écart, position, classement, tours restants, chrono, meilleur tour, pénalité, setup, "
+    "Répare la carrosserie. Prépare le carburant. Écart avec P11. Pourcentage de dégâts. Temps restant en qualif. "
+    "Dégâts, écart, position, classement, tours restants, chrono, meilleur tour, pénalité, setup, "
     "sous-virage, survirage, répète, silence. ELMS, WEC, LMP2, Hypercar, GT3."
 )
 
@@ -118,7 +168,7 @@ def key_name(vk: int) -> str:
     return f"Touche {vk}"
 
 
-SHORTCUTS = ("spotter", "radio", "quiet")  # raccourcis : couper/allumer le spotter, la radio, le mode silence
+SHORTCUTS = ("spotter", "radio", "quiet", "overlays")  # raccourcis : spotter, radio, mode silence, cacher les overlays
 
 
 # Phrases que Whisper « entend » dans un silence ou un bruit (apprises sur des sous-titres de vidéos) :
@@ -232,14 +282,17 @@ class Radio:
         except Exception:
             pass
         try:
+            # 23/12 : pas d'attente active des cœurs entre deux calculs (ils restaient à 100 % pour rien, le jeu perdait
+            # des images par seconde) ; à poser avant que la reconnaissance ne charge sa bibliothèque de calcul
+            os.environ.setdefault("KMP_BLOCKTIME", "0")
+            os.environ.setdefault("OMP_WAIT_POLICY", "PASSIVE")
             from faster_whisper import WhisperModel
 
-            model = "medium" if self.cfg.get("asr") == "precise" else WHISPER_MODEL
+            # 23/12 : un seul réglage (Laurent : « moins de complications »). Le mode « précis » (medium) mettait
+            # 2 à 3 fois plus de temps et de processeur : en course, des phrases comprises en 15 à 20 s.
+            model = WHISPER_MODEL
             self.asr_loading = True
-            print(
-                f"  Reconnaissance vocale ({'précise' if model == 'medium' else 'rapide'}) : chargement "
-                f"(la 1re fois télécharge ~{'1,5 Go' if model == 'medium' else '480 Mo'})…"
-            )
+            print("  Reconnaissance vocale : chargement (la 1re fois télécharge ~480 Mo)…")
             root = LOCAL / "models" / "whisper"
             try:
                 # modèle fourni par l'installateur, déjà téléchargé, ou téléchargé ici avec la progression visible
@@ -341,14 +394,6 @@ class Radio:
         print()
         return plain
 
-    def set_asr(self, mode: str) -> None:
-        """Change la reconnaissance (rapide = small, précise = medium) ; l'ancienne reste active pendant le chargement."""
-        self.cfg["asr"] = "precise" if mode == "precise" else "fast"
-        save_config(self.cfg)
-        want = "medium" if self.cfg["asr"] == "precise" else WHISPER_MODEL
-        if getattr(self, "asr_model", None) != want and not getattr(self, "asr_loading", False):
-            threading.Thread(target=self._load_whisper, daemon=True).start()
-
     def _check_clip(self, audio) -> None:
         """Micro qui sature (son écrêté à 100 %) : la reconnaissance se trompe beaucoup plus. On prévient, une fois."""
         try:
@@ -391,15 +436,16 @@ class Radio:
                 audio = (audio * (0.7 / peak)).astype(audio.dtype)  # micro trop bas : on remonte le volume
         except Exception:
             pass
-        segs, _ = self._whisper.transcribe(
-            audio,
-            language=i18n.LANG,
-            beam_size=3,
-            initial_prompt=PROMPTS.get(i18n.LANG) or (PROMPT_EN if i18n.en() else PROMPT),
-            condition_on_previous_text=False,
-            vad_filter=False,
-        )
-        text = " ".join(s.text.strip() for s in segs).strip()
+        with GameFirst():  # le jeu passe avant la reconnaissance (23/12 : chutes d'images/s dès qu'on parlait)
+            segs, _ = self._whisper.transcribe(
+                audio,
+                language=i18n.LANG,
+                beam_size=3,
+                initial_prompt=PROMPTS.get(i18n.LANG) or (PROMPT_EN if i18n.en() else PROMPT),
+                condition_on_previous_text=False,
+                vad_filter=False,
+            )
+            text = " ".join(s.text.strip() for s in segs).strip()
         self._keep_clip(audio, text)
         if HALLU.search(text):
             print(f"  (phrase inventée par la reconnaissance sur un bruit, ignorée : {text})")
@@ -481,16 +527,24 @@ class Radio:
         # 2 voies si le micro en a : certains casques / micros USB mettent la voix sur la 2e (on gardait la 1re = silence)
         ch = 2 if info.get("max_input_channels", 1) >= 2 else 1
         print(f"  Écoute sur le micro : {name} ({ch} voie{'s' if ch > 1 else ''})")
-        self._rec = sd.InputStream(samplerate=RATE, channels=ch, dtype="float32", callback=cb, device=dev)
-        self._rec.start()
+        from voice import PA_LOCK
+
+        with PA_LOCK:  # jamais en même temps qu'un son qui démarre ou s'arrête (23/12 : plantage)
+            self._rec = sd.InputStream(samplerate=RATE, channels=ch, dtype="float32", callback=cb, device=dev)
+            self._rec.start()
 
     def _stop_rec(self):
         import numpy as np
 
         if self._rec is None:
             return None
-        self._rec.stop()
-        self._rec.close()
+        from voice import PA_LOCK
+
+        with PA_LOCK:
+            try:
+                self._rec.stop()
+            finally:
+                self._rec.close()
         self._rec = None
         if not self._frames:
             return None
@@ -546,6 +600,22 @@ class Radio:
 
     # ------------------------------------------------------------- bouton
     def _init_pygame(self) -> bool:
+        if sys.platform == "win32":
+            # Surtout pas SDL sous Windows : il prend les volants en accès exclusif et le jeu perd le retour de force.
+            import joyin
+
+            ji = joyin.Reader()
+            ji.ready.wait(3)
+            if ji.ok:
+                for _ in range(20):  # les volants déjà branchés s'annoncent juste après
+                    if ji.devices:
+                        break
+                    time.sleep(0.1)
+                n = len(ji.devices)
+                print(f"  Boutons du volant : lecture partagée, {n} périphérique(s) (le jeu garde le retour de force).")
+                self._ji = ji
+                return True
+            print("  Boutons du volant : lecture partagée impossible, ancienne méthode (SDL).")
         try:
             os.environ["SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS"] = "1"
             os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
@@ -560,13 +630,21 @@ class Radio:
             return False
 
     def _refresh_joys(self) -> None:
+        b = self.cfg.get("ptt") or {}
+        ji = getattr(self, "_ji", None)
+        if ji is not None:
+            import joyin
+
+            for guid, btn in ji.pop_edges():
+                # appui même très bref sur le bouton radio (le mode « appuyer une fois » ne doit rien rater)
+                if b.get("type") == "joy" and btn == b.get("button") and joyin.same_device(b.get("guid"), guid):
+                    self._ptt_edge = True
+            return
         pg = self._pg
         if pg is None:
             return
-        b = self.cfg.get("ptt") or {}
         for ev in pg.event.get():
             if ev.type == pg.JOYBUTTONDOWN and b.get("type") != "key":
-                # appui même très bref sur le bouton radio (le mode « appuyer une fois » ne doit rien rater)
                 j = self._joys.get(getattr(ev, "instance_id", None))
                 try:
                     if j is not None and j.get_guid() == b.get("guid") and ev.button == b.get("button"):
@@ -581,6 +659,9 @@ class Radio:
                 self._joys.pop(ev.instance_id, None)
 
     def _joy_buttons(self) -> list[tuple]:
+        ji = getattr(self, "_ji", None)
+        if ji is not None:
+            return ji.pressed()
         out = []
         for j in self._joys.values():
             try:
@@ -611,15 +692,23 @@ class Radio:
             if not annonces.get("bip"):
                 return
             import numpy as np
-            import sounddevice as sd
 
             sr = 22050
             t = np.arange(int(sr * 0.07)) / sr
             tone = lambda f: 0.22 * np.sin(2 * np.pi * f * t) * np.minimum(1, np.minimum(t, t[::-1]) / 0.008)
             beep = np.concatenate([tone(1250), np.zeros(int(sr * 0.025)), tone(1650)]).astype("float32")
-            from voice import output_index
+            from voice import output_index, play_stream
 
-            sd.play(beep, sr, device=output_index(self.cfg.get("out_name")))  # sans attendre ; même sortie que la voix
+            # 23/12 : dans son propre flux et son propre fil (sd.play coupait le flux de la voix : Apex se fermait)
+            dev = output_index(self.cfg.get("out_name"))  # même sortie que la voix
+            threading.Thread(target=self._bip_play, args=(play_stream, beep, sr, dev), daemon=True).start()
+        except Exception as e:
+            print(f"  [bip] {e!r}")
+
+    @staticmethod
+    def _bip_play(play, beep, sr, dev) -> None:
+        try:
+            play(beep, sr, dev, latency="low")
         except Exception as e:
             print(f"  [bip] {e!r}")
 
@@ -647,6 +736,9 @@ class Radio:
             return bool(ctypes.windll.user32.GetAsyncKeyState(b["vk"]) & 0x8000)
         # Certains volants (ex. Fanatec) apparaissent deux fois dans Windows avec le même identifiant,
         # et un seul des deux envoie les boutons : on regarde donc tous les périphériques qui correspondent.
+        ji = getattr(self, "_ji", None)
+        if ji is not None:
+            return ji.is_pressed(b.get("guid"), b["button"])
         for j in self._joys.values():
             try:
                 if j.get_guid() == b["guid"] and b["button"] < j.get_numbuttons() and j.get_button(b["button"]):

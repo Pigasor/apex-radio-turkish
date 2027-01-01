@@ -2,7 +2,7 @@
 
 Lancé par le workflow « Installateur Windows » :
 - après la publication sur `main` → #annonces-news (secret DISCORD_WEBHOOK) ;
-- avec `--early`, pour une version de test → #accès-anticipé, réservé aux membres Pit Wall et Écurie
+- avec `--early`, pour une version de test → #versions-test (rôle Testeur, gratuit, + Pit Wall et Écurie ; 25/12)
   (secret DISCORD_WEBHOOK_EARLY).
 Le texte vient de installer/release-notes.md (la section « 🆕 <version> »), donc rien à écrire en plus.
 Les liens des webhooks sont des secrets GitHub : sans eux, on ne fait rien.
@@ -69,10 +69,10 @@ def main() -> int:
         embeds.append({"title": f"🇬🇧 What's new in {version}", "description": clip(en, 3900), "color": 0x00E5FF, "url": url})
     if early:
         content = (
-            f"🧪 **Accès anticipé : Apex Radio {version} (version de test) / Early access: Apex Radio {version} (test build)**\n"
-            f"Merci pour ton soutien ! Tu l'as avant tout le monde / Thanks for your support, you get it before everyone else.\n"
+            f"🧪 **Version de test : Apex Radio {version} / Test build: Apex Radio {version}**\n"
+            f"Merci de la tester avant tout le monde : elle peut encore avoir des bugs / Thanks for testing it before everyone else: it may still have bugs.\n"
             f"👉 {url}  (ApexRadio-Setup-{version}.exe, en bas de la page / at the bottom of the page)\n"
-            "Un souci ou une idée ? Dis-le ici / Any issue or idea? Tell us here. 🏁"
+            "Un bug ou une idée ? Dis-le ici, avec ton journal si possible / A bug or an idea? Tell us here, with your log if you can. 🏁"
         )
     else:
         content = (

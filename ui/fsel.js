@@ -4,11 +4,12 @@
 (function () {
   const css = `
   .fsel{position:relative;display:inline-flex;align-items:center;gap:8px;max-width:100%;cursor:pointer;user-select:none;
-    font:inherit;font-size:13px;color:var(--text,#E8EDF5);background:var(--bg,#06070B);border:1px solid var(--line2,#1E2A38);
+    font:inherit;font-size:13px;color:#F2F6FC;background:#16233A;border:1px solid #3F5878;
     border-radius:8px;padding:6px 26px 6px 8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
-  .fsel.flat{border-color:transparent;background:transparent;padding:2px 22px 2px 4px}
+  .fsel.flat{padding:4px 24px 4px 8px}
+  .fsel:hover{border-color:var(--accent,#00E5FF)}
   .fsel:after{content:"";position:absolute;right:9px;top:50%;width:6px;height:6px;margin-top:-5px;border-right:2px solid currentColor;
-    border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.7}
+    border-bottom:2px solid currentColor;transform:rotate(45deg);opacity:.9;color:var(--accent,#00E5FF)}
   .fsel:focus{outline:1px solid rgba(var(--accent-rgb,0,229,255),.7);outline-offset:1px}
   .fsel[aria-disabled=true]{opacity:.5;cursor:default}
   .fsel-grp{padding:8px 12px 4px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.55;pointer-events:none}

@@ -11,14 +11,14 @@ Ce que fait l'appli :
 - lit essence, énergie virtuelle, pneus, tours, écarts, météo en direct
 - calcule la conso par tour, l'autonomie, le nombre d'arrêts
 - dit à quel tour rentrer, combien d'essence / d'énergie remettre, pneus ou pas
-- annonces radio À VOIX HAUTE (effet radio), plusieurs voix au choix : Jessica, Pierre, Siwis (menu 🎙️)
+- annonces radio À VOIX HAUTE (effet radio), plusieurs voix au choix : Estelle, Paul, Siwis (menu 🎙️)
   Boutons en haut du tableau de bord : "Tester la voix" et "Radio : ON/OFF".
   Le premier lancement installe la voix (1 à 3 minutes, ~80 Mo).
 
 BOUTON RADIO (étape 3)
 - Dans le tableau de bord, clique "Choisir le bouton radio" puis appuie sur le bouton
   de ton volant (ou une touche du clavier). C'est retenu pour la suite.
-- Garde le bouton appuyé, pose ta question, relâche : Jessica répond.
+- Garde le bouton appuyé, pose ta question, relâche : l'ingé répond.
 - Exemples : "combien d'essence ?", "je rentre quand ?", "les pneus ?",
   "l'écart devant ?", "ma position ?", "la météo ?", "combien de tours ?", "point complet".
 - Le 1er lancement télécharge la reconnaissance vocale (~480 Mo), une seule fois.
@@ -52,13 +52,13 @@ NOUVEAUTÉS
 - Débriefs : bouton DÉBRIEFS en haut ; un rapport par session dans le dossier debriefs.
 
 NOUVEAUTÉS (novembre)
-- Essence de départ : en essais, Jessica mesure ta conso. Dans l'atelier (mode COURSE), indique la durée
+- Essence de départ : en essais, l'ingé mesure ta conso. Dans l'atelier (mode COURSE), indique la durée
   de la course : l'essence exacte est proposée pour ton fichier "APEX ... Course" (étiquette ESSENCE).
 - Réglages faits en piste (freins, TC) : proposés dans l'atelier pour les garder (étiquette FAIT EN PISTE).
 - Delta en direct (case Consigne) : vert = plus rapide que ton record (ou ton meilleur tour du jour).
-  En qualif / essais, Jessica dit en fin de tour où tu as gagné ou perdu (secteurs).
+  En qualif / essais, l'ingé dit en fin de tour où tu as gagné ou perdu (secteurs).
 - Pénalités : annoncées avec les tours restants pour les purger, bandeau rouge à l'écran.
-- Undercut / overcut : quand la voiture devant ou derrière s'arrête, Jessica te dit quoi faire.
+- Undercut / overcut : quand la voiture devant ou derrière s'arrête, l'ingé te dit quoi faire.
 - Rythme : tous les 5 tours propres, rythme moyen, régularité et usure. Tableau dans les débriefs.
 - RECORDS : petit graphique de progression (meilleur tour de chaque session).
 - Commandes radio : "silence" (seulement l'urgent), "reparle", "répète". Bouton Silence en haut.

@@ -1,0 +1,24 @@
+name: Module rFactor 2
+# Compile rFactor2SharedMemoryMapPlugin64.dll (The Iron Wolf, GPL v3) depuis plugins/rf2/source, pour vérifier.
+# L'installateur Windows le compile aussi et le range dans plugins/rf2 de l'appli.
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compiler
+        shell: cmd
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
+          cd plugins\rf2\source
+          cl /nologo /LD /O2 /MT /EHsc /fp:fast /W1 /DWIN32 /DNDEBUG /D_WINDOWS /D_USRDLL /DINTERNALSPLUGIN_EXPORTS /D_CRT_SECURE_NO_DEPRECATE /IInclude Source\DirectMemoryReader.cpp Source\rFactor2SharedMemoryMap.cpp Source\Utils.cpp Source\ISIInternalsDump.cpp /Fe:rFactor2SharedMemoryMapPlugin64.dll /link psapi.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          dumpbin /exports rFactor2SharedMemoryMapPlugin64.dll
+          dir rFactor2SharedMemoryMapPlugin64.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rf2-plugin
+          path: plugins/rf2/source/rFactor2SharedMemoryMapPlugin64.dll

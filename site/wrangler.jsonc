@@ -1,0 +1,19 @@
+// Site Apex Radio sur Cloudflare (Worker + base D1 + pages fixes du dossier public/).
+// La base D1 est créée toute seule au premier déploiement (pas d'identifiant à mettre ici).
+// Réglages à mettre dans le tableau de bord Cloudflare, jamais ici : DISCORD_CLIENT_SECRET (secret), ADMIN_IDS.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "apex-radio",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [{ "binding": "DB", "database_name": "apex-radio" }],
+  "workers_dev": true, // adresse gratuite : https://apex-radio.lolotuner.workers.dev
+  "preview_urls": false,
+  // identifiant public de l'application Discord « Apex Radio » (la clé secrète, elle, est seulement dans Cloudflare)
+  "vars": { "DISCORD_CLIENT_ID": "1585550828431999038" },
+  "keep_vars": true,
+  // défi de la semaine : chaque lundi à 0 h 05 UTC (1 h 05 à Paris l'hiver), podium, nouveau défi, annonce Discord
+  "triggers": { "crons": ["5 0 * * MON"] },
+  "observability": { "enabled": true }
+}

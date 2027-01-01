@@ -99,6 +99,10 @@ LABELS = {
     "DiffPreloadSetting": "Précharge du différentiel",
     "WaterRadiatorSetting": "Radiateur eau",
     "OilRadiatorSetting": "Radiateur huile",
+    "Front3rdSpringSetting": "Ressort du 3e élément avant",
+    "Rear3rdSpringSetting": "Ressort du 3e élément arrière",
+    "Front3rdPackerSetting": "Butée du 3e élément avant",
+    "Rear3rdPackerSetting": "Butée du 3e élément arrière",
 }
 SECTION_FR = {"FRONTLEFT": "AVG", "FRONTRIGHT": "AVD", "REARLEFT": "ARG", "REARRIGHT": "ARD"}
 LABELS_EN = {
@@ -130,6 +134,10 @@ LABELS_EN = {
     "DiffPreloadSetting": "Diff preload",
     "WaterRadiatorSetting": "Water radiator",
     "OilRadiatorSetting": "Oil radiator",
+    "Front3rdSpringSetting": "Front third spring",
+    "Rear3rdSpringSetting": "Rear third spring",
+    "Front3rdPackerSetting": "Front third packer",
+    "Rear3rdPackerSetting": "Rear third packer",
 }
 SECTION_EN = {"FRONTLEFT": "FL", "FRONTRIGHT": "FR", "REARLEFT": "RL", "REARRIGHT": "RR"}
 
@@ -734,6 +742,8 @@ class Workshop:
         if disp.startswith("APEX"):
             disp = known.get(idx, f"cran {idx}")
         new = idx + delta
+        if re.fullmatch(r"\s*(n/?a|-+|—)\s*", disp or "", re.I):
+            return None  # 27/12 : « Aileron arrière de N/A à +1 cran » (Peugeot 9X8) : pas réglable, même si le garage donne une plage
         game = game_limits(setup.vehicle)
         if game is not None:
             # voiture relevée dans le garage de LMU : on connaît la VRAIE plage, plus besoin de deviner
@@ -763,6 +773,8 @@ class Workshop:
             return None
         if "AntiSway" in key and new == 0 and idx > 0:
             return None  # cran 0 = barre « Detached » (débranchée) : ce n'est pas « un cran plus souple »
+        if re.search(r"d[eé]tach", disp or "", re.I):
+            return None  # élément débranché (3e ressort « Détaché ») : le brancher n'est pas « un cran », on n'y touche pas
         if re.search(r"d[eé]tach", known.get(new, ""), re.I):
             return None
         to_disp, est = known.get(new), False
@@ -894,9 +906,14 @@ class Workshop:
                                 "why": L(f"{why} ({dec(f'{bf:.1f}')} % à l'avant)", f"{why} ({bf:.1f} % front)"),
                             }
                         )
-        for k, key in (("tc", "TractionControlMapSetting"), ("abs", "AntilockBrakeSystemMapSetting")):
+        for k, key in (
+            ("tc", "TractionControlMapSetting"),
+            ("abs", "AntilockBrakeSystemMapSetting"),
+            ("tccut", "TCPowerCutMapSetting"),
+            ("tcslip", "TCSlipAngleMapSetting"),
+        ):
             v, cur = live.get(k), s.get("CONTROLS", key)
-            if not v or not cur:
+            if v is None or (not v and k in ("tc", "abs")) or not cur:
                 continue
             idx, disp, _ = cur
             if _num(disp) is None or int(_num(disp)) != idx or v == idx:
@@ -1060,6 +1077,9 @@ class Workshop:
         prio = {"blocage": 0, "survirage": 1, "sous-virage": 2, "patinage": 3, "surbraquage": 9}
         coast, power = +1, +1  # différentiel : index↑ = plus de blocage (affichage pas fiable pour le deviner)
         less_pressure = -self._direction(s, "CONTROLS", "BrakePressureSetting", +1)
+        # hauteur de caisse : sens « plus haut » (assiette pour l'aéro, garde au sol)
+        up_f = self._direction(s, "FRONTLEFT", "RideHeightSetting", +1)
+        up_r = self._direction(s, "REARLEFT", "RideHeightSetting", +1)
         balance = 0
         for (k, w), g in sorted(groups.items(), key=lambda kv: (-kv[1]["n"], prio.get(kv[0][0], 5))):
             if balance >= MAX_BALANCE:
@@ -1110,8 +1130,10 @@ class Workshop:
                         ("CONTROLS", "RearBrakeSetting", -bias_dir),
                     ]
                 elif w == "milieu":
+                    # virages rapides : l'aéro d'abord (aileron avant, puis arrière un cran plus haut = plus d'assiette,
+                    # l'appui passe vers l'avant) ; virages lents : la mécanique d'abord
                     cands = (
-                        [("FRONTWING", "FWSetting", +1), ("SUSPENSION", "FrontAntiSwaySetting", -1)]
+                        [("FRONTWING", "FWSetting", +1), ("R*", "RideHeightSetting", up_r), ("SUSPENSION", "FrontAntiSwaySetting", -1)]
                         if fast
                         else [("SUSPENSION", "FrontAntiSwaySetting", -1), ("FRONTWING", "FWSetting", +1)]
                     )
@@ -1140,8 +1162,9 @@ class Workshop:
                         ("SUSPENSION", "RearToeInSetting", +1),
                     ]
                 elif w == "milieu":
+                    # virages rapides : aileron arrière, puis avant un cran plus haut (moins d'assiette, l'appui recule)
                     cands = (
-                        [("REARWING", "RWSetting", +1), ("SUSPENSION", "RearAntiSwaySetting", -1)]
+                        [("REARWING", "RWSetting", +1), ("F*", "RideHeightSetting", up_f), ("SUSPENSION", "RearAntiSwaySetting", -1)]
                         if fast
                         else [("SUSPENSION", "RearAntiSwaySetting", -1), ("REARWING", "RWSetting", +1)]
                     )
@@ -1198,19 +1221,79 @@ class Workshop:
                 elif 0 < t < cold:
                     add("BODYAERO", key, +1, L(f"moteur trop froid ({what} {t:.0f} °C)", f"engine too cold ({what} {t:.0f} °C)"))
 
+        # 4) amortisseurs rapides et butées (suspension.py) : un cran plus souple, les deux roues de l'essieu ensemble
+        SUSP = {
+            "fast_bump_soft": (
+                "FastBumpSetting",
+                L("vibreurs mal encaissés, la voiture saute", "kerbs badly absorbed, the car is jumping"),
+            ),
+            "fast_rebound_soft": (
+                "FastReboundSetting",
+                L("la roue décolle après les bosses et les vibreurs", "the wheel lifts off after bumps and kerbs"),
+            ),
+            "packer_less": (
+                "PackerSetting",
+                L("la suspension talonne sur sa butée", "the suspension is hitting its bump stop"),
+            ),
+        }
+        for kind, axle in findings:
+            if kind not in SUSP or axle not in {"F", "R"}:
+                continue
+            key, why = SUSP[kind]
+            ax = L("avant", "front") if axle == "F" else L("arrière", "rear")
+            sec = "FRONTLEFT" if axle == "F" else "REARLEFT"
+            add_axle(axle, key, -self._direction(s, sec, key, +1), f"{why} ({ax})")
+        findings = [f for f in findings if f[0] not in SUSP]
+
+        # 5) garde au sol (suspension.py), par essieu : le fond touche, ou la voiture est plus haute qu'il ne faut
+        ride = {(k, a) for k, a in findings if k in {"ride_up", "ride_up_fast", "ride_down"}}
+        for kind, axle in sorted(ride):
+            if axle not in {"F", "R"}:
+                continue
+            ax = L("avant", "front") if axle == "F" else L("arrière", "rear")
+            up = up_f if axle == "F" else up_r
+            pre = "Front" if axle == "F" else "Rear"
+            spring, packer = pre + "3rdSpringSetting", pre + "3rdPackerSetting"  # 3e élément (prototypes)
+            other = "R" if axle == "F" else "F"
+            before = len(changes)
+            if kind == "ride_up_fast":
+                # à haute vitesse c'est l'appui qui écrase la voiture : on tient d'abord la caisse avec le 3e élément
+                # (prototypes), sinon on remonte cet essieu
+                why = L(
+                    f"le fond touche à l'{ax} à haute vitesse (appui)", f"the floor hits the ground at the {ax} at high speed (downforce)"
+                )
+                for k in (spring, packer):
+                    if len(changes) == before:
+                        add("SUSPENSION", k, self._direction(s, "SUSPENSION", k, +1), why)
+                if len(changes) == before:
+                    add_axle(axle, "RideHeightSetting", up, why)
+            elif kind == "ride_up":
+                why = L(f"le fond touche à l'{ax} (bosses, vibreurs)", f"the floor hits the ground at the {ax} (bumps, kerbs)")
+                add_axle(axle, "RideHeightSetting", up, why)
+                if len(changes) == before:
+                    add("SUSPENSION", packer, self._direction(s, "SUSPENSION", packer, +1), why)
+            elif ("ride_down", other) in ride:
+                # les deux essieux ensemble : plus d'appui sans changer l'équilibre ; à essayer (annulé si plus lent)
+                add_axle(
+                    axle,
+                    "RideHeightSetting",
+                    -up,
+                    L(
+                        "à essayer : le fond reste à plus de 25 mm du sol, un cran plus bas donne plus d'appui",
+                        "worth a try: the floor stays over 25 mm off the ground, one click lower gives more downforce",
+                    ),
+                )
+        findings = [f for f in findings if f[0] not in {"ride_up", "ride_up_fast", "ride_down"}]
+
         sym = (s.get("GENERAL", "Symmetric") or (0,))[0] == 1
         names = L("avant gauche|avant droit|arrière gauche|arrière droit", "front left|front right|rear left|rear right").split("|")
         for kind, i in findings:
-            wheels = [i] if i is not None else []
-            if sym and i is not None:
-                wheels = [i, i ^ 1]  # même réglage des deux côtés
+            if not isinstance(i, int) or not 0 <= i < 4:
+                continue  # constatations de pneu seulement (roue 0 à 3)
+            wheels = [i, i ^ 1] if sym else [i]  # symétrique : même réglage des deux côtés
             for wi in wheels:
                 sec = WHEEL_SECTIONS[wi]
-                why = (
-                    L(f"températures du pneu {names[i]}", f"{names[i]} tyre temperatures")
-                    if i is not None
-                    else L("fond plat qui touche", "floor bottoming")
-                )
+                why = L(f"températures du pneu {names[i]}", f"{names[i]} tyre temperatures")
                 if kind in ("camber_less", "camber_more"):
                     # valeur affichée négative : "moins de carrossage" = valeur qui monte vers 0
                     d = self._direction(s, sec, "CamberSetting", +1)
@@ -1218,22 +1301,102 @@ class Workshop:
                 elif kind in ("pressure_down", "pressure_up"):
                     d = self._direction(s, sec, "PressureSetting", +1)
                     add(sec, "PressureSetting", -d if kind == "pressure_down" else d, why)
-            if kind == "ride_up":
-                for sec in WHEEL_SECTIONS:
-                    d = self._direction(s, sec, "RideHeightSetting", +1)
-                    add(sec, "RideHeightSetting", d, L("fond plat qui touche", "floor bottoming"))
 
         return {**st, "vehicle": s.vehicle, "changes": changes, "error": None}
 
     # ----------------------------------------------------------- création
-    def create(self, track: str, changes: list[dict]) -> dict:
+    # ---------------------------------------------------------------- variantes et conseils mis de côté (17/12)
+    @staticmethod
+    def _clean_variant(name: str) -> str | None:
+        """Nom choisi pour une variante -> « APEX <nom>.svm » (toujours APEX : on ne touche jamais aux setups du pilote)."""
+        n = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", str(name or "")).strip().removesuffix(".svm").strip()
+        n = re.sub(r"^APEX\s+", "", n, flags=re.I).strip()
+        n = re.sub(r"\s+", " ", n)[:80].strip(" .")
+        return f"APEX {n}.svm" if n else None
+
+    def variant_name(self, track: str) -> str:
+        """Nom proposé pour « enregistrer dans un autre fichier » : « Oreca 07 Interlagos WEC Essai 1 »."""
+        st = self.state(track)
+        if not st.get("folder"):
+            return ""
+        try:
+            base = Setup(self.dir / st["folder"] / st["current"]) if st.get("current") else None
+        except Exception:
+            base = None
+        stem = self.apex_name(st["folder"], base).removesuffix(".svm").removeprefix("APEX ")
+        stem = re.sub(rf"\s+{re.escape(self.mode)}$", "", stem) if self.mode else stem
+        k = 1
+        while (self.dir / st["folder"] / f"APEX {stem} Essai {k}.svm").exists():
+            k += 1
+        return f"{stem} Essai {k}"
+
+    def park(self, track: str, changes: list[dict]) -> None:
+        """Conseils proposés mais pas appliqués : gardés pour plus tard (on retient le sens du changement)."""
+        st = self.state(track)
+        if not st.get("folder"):
+            return
+        h = self.history.setdefault(self._hkey(st["folder"]), {"versions": [], "results": {}})
+        pk = h.setdefault("parked", {})
+        for c in changes:
+            if c.get("live") or c.get("fuel") or c.get("from") is None or c.get("to") is None or c["to"] == c["from"]:
+                continue  # réglage déjà fait en piste, ou essence : rien à garder
+            pk[f"{c['section']}|{c['key']}"] = {
+                "section": c["section"],
+                "key": c["key"],
+                "label": c.get("label") or label(c["section"], c["key"]),
+                "delta": int(c["to"]) - int(c["from"]),
+                "why": c.get("why", ""),
+                "date": time.strftime("%d/%m/%Y %H:%M"),
+            }
+        self._save()
+
+    def _unpark(self, h: dict, changes: list[dict]) -> None:
+        pk = h.get("parked") or {}
+        for c in changes:
+            pk.pop(f"{c['section']}|{c['key']}", None)
+
+    def parked(self, track: str) -> list[dict]:
+        """Conseils mis de côté, recalculés sur le setup en cours (sa valeur a pu changer depuis)."""
+        st = self.state(track)
+        if not st.get("folder") or not st.get("current"):
+            return []
+        h = self.history.get(self._hkey(st["folder"]), {})
+        try:
+            base = Setup(self.dir / st["folder"] / st["current"])
+        except Exception:
+            return []
+        out = []
+        for k, p in (h.get("parked") or {}).items():
+            c = self._step(base, p["section"], p["key"], p["delta"])
+            if c:
+                out.append({**c, "why": p.get("why", ""), "date": p.get("date", ""), "pkey": k})
+        return out
+
+    def drop_parked(self, track: str, keys: list[str]) -> None:
+        st = self.state(track)
+        h = self.history.get(self._hkey(st.get("folder")), {})
+        for k in keys or []:
+            (h.get("parked") or {}).pop(k, None)
+        self._save()
+
+    def apply_parked(self, track: str, keys: list[str], as_name: str | None = None) -> dict:
+        chosen = [c for c in self.parked(track) if c["pkey"] in set(keys or [])]
+        if not chosen:
+            return {"error": L("Coche d'abord un conseil.", "Tick a suggestion first.")}
+        return self.create(track, chosen, as_name=as_name)
+
+    def create(self, track: str, changes: list[dict], as_name: str | None = None) -> dict:
         """Met à jour LE fichier "APEX <circuit>.svm" (un seul par circuit).
-        Chaque version est aussi copiée dans setup_backups/ pour pouvoir revenir en arrière."""
+        Chaque version est aussi copiée dans setup_backups/ pour pouvoir revenir en arrière.
+        `as_name` : enregistrer plutôt dans un autre fichier (« APEX <nom>.svm »), sans toucher au fichier APEX
+        habituel ni à ses versions (17/12, demande de Laurent : garder le setup de base et essayer une variante)."""
         st = self.state(track)
         if not st["folder"] or not st["current"] or not changes:
             return {"error": L("Rien à créer.", "Nothing to create.")}
         folder = self.dir / st["folder"]
         base = Setup(folder / st["current"])
+        if as_name is not None:
+            return self._create_variant(st, base, changes, as_name)
         name = self.apex_name(st["folder"], base)
         apex = folder / name
         if apex.exists() and not Setup(apex).is_apex():
@@ -1302,6 +1465,7 @@ class Workshop:
             }
         )
         h["current"], h["apex_file"], h["apex_label"] = name, name, f"v{n}"
+        self._unpark(h, changes)
         self._prune(h)
         self._save()
         self.scan(force=True)
@@ -1311,6 +1475,39 @@ class Workshop:
             "error": None,
             "converted": (series_tag(setup_class(base.vehicle)), self.tag()) if conv else None,
         }
+
+    def _create_variant(self, st: dict, base: "Setup", changes: list[dict], as_name: str) -> dict:
+        name = self._clean_variant(as_name)
+        if not name:
+            return {"error": L("Donne un nom au fichier.", "Give the file a name.")}
+        folder = self.dir / st["folder"]
+        dest = folder / name
+        if dest.exists() and not Setup(dest).is_apex():
+            return {
+                "error": L(
+                    f"Un fichier « {name} » existe déjà et n'a pas été créé par Apex Radio : je n'y touche pas.",
+                    f"A file \"{name}\" already exists and wasn't created by Apex Radio: I won't touch it.",
+                )
+            }
+        note = "Apex Radio variante (depuis %s) : %s" % (
+            st["current"],
+            "; ".join(f"{c['label']} {c['from_disp']} -> {c['to_disp']}" for c in changes),
+        )
+        try:
+            base.write_copy(dest, changes, note[:500], overwrite=dest.exists(), vehicle=self.target_vehicle(base))
+        except PermissionError:
+            return {
+                "error": L("Windows refuse l'écriture dans le dossier des setups.", "Windows won't allow writing to the setups folder.")
+            }
+        h = self.history.setdefault(self._hkey(st["folder"]), {"versions": [], "results": {}})
+        h.setdefault("variants", []).append(
+            {"file": name, "base": st["current"], "date": time.strftime("%d/%m/%Y %H:%M"), "changes": [c.get("label") for c in changes]}
+        )
+        h["variants"] = h["variants"][-20:]
+        self._unpark(h, changes)
+        self._save()
+        self.scan(force=True)
+        return {"file": name, "version": L("autre fichier", "separate file"), "error": None, "variant": True, "converted": None}
 
     KEEP = 3  # versions APEX gardées en plus de la v1 (ton setup de départ, jamais effacé)
 

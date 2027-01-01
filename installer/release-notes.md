@@ -1,19 +1,16 @@
 ⬇️ **İndir: bu sayfanın altındaki Assets bölümünden `ApexRadio-Setup-…exe` dosyası.**
 
-## 🇹🇷 1.5.3-tr2
-- Assetto Corsa EVO'da mavi bayrak: telsiz anonsu ve Stream Deck Apex ekranı.
-- Son turda (süre 0'dayken) artık yakıt tavsiyesi yok.
-
-## 🇹🇷 Apex Radio 1.5.3, Türkçe — 1.5.3-tr
-- **Yeni oyunlar**: Le Mans Ultimate'a ek olarak Assetto Corsa EVO ve Automobilista 2.
-- **Stint planlayıcısı (STİNTLER)**: takım dayanıklılık yarışları için pilot sırası, stint süreleri, pit duvarı ekranı; Apex pilot değişimlerini anons eder.
-- **Turlarımı karşılaştır**: iki turu hız, gaz, fren, fark ve harita üzerinde karşılaştır; .apexlap dosyalarıyla başka pilotların turları.
-- **Sürüş koçu**: viraj viraj öneriler (frenaj, giriş, çıkış) ve en iyi turuna göre kaybedilen zaman.
-- **Takım arkadaşı modu**, **son hız** sorusu (« son hızım ne? »), tam ekran pist haritası, OBS yayın katmanı, takım Discord'u için webhook.
-- **Türkçe**: tüm yeni ekranlar, telsiz cümleleri ve sesli komutlar Türkçe. Ceren ve Kaan (Microsoft'un doğal sesleri, internet gerekir); internet yoksa çevrimdışı Kaan konuşur.
+## 🇹🇷 Apex Radio 1.5.11, Türkçe — 1.5.11-tr
+- **Oyun içi kaplamalar (overlay)**: telsiz, delta, göreli sıralama, yakıt, lastikler, sıralama, harita ve radar oyunun üstünde; ekranda taşı, boyutlandır.
+- **Yeni oyunlar**: iRacing, RaceRoom, ACC, rFactor 2 ve Assetto Corsa (2014).
+- **Kupalar** 🏆: Apex ile sürerek kazanılan bronz, gümüş ve altın kupalar.
+- **Rakiplerin stratejisi** (« öndeki araç ne zaman pite girer? ») ve **« şimdi pite girersem nerede çıkarım? »**.
+- **Pilot hafızası** (« bu pilotu tehlikeli olarak işaretle »), **OBS klipleri**, antrenmanda **frenaj noktası bip sesi**, **Discord durumu**, **renk körlüğü renkleri**.
+- **Daha az FPS düşüşü**, spotter ve bayraklar gecikmesiz; Türkçe spotter cümleleri de önceden hazır (Ceren / Kaan dahil).
+- **Türkçe**: yeni ekranlar, telsiz cümleleri ve sesli komutlar Türkçe.
 
 ## 🇹🇷 Kurulum
-1. Aşağıdaki **ApexRadio-Setup-1.5.3-tr2.exe** dosyasını indir ve çalıştır, ardından İleri'ye tıkla. Python ve tüm bileşenler dahil.
+1. Aşağıdaki **ApexRadio-Setup-1.5.11-tr.exe** dosyasını indir ve çalıştır, ardından İleri'ye tıkla. Python ve tüm bileşenler dahil.
 2. Windows "Windows bilgisayarınızı korudu" diyebilir (uygulama imzalı değil): **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla.
 3. Masaüstündeki **Apex Radio** kısayoluyla aç. Türkçe ses ve ses tanıma kurulumla gelir; ilk açılışta indirme yapılmaz.
 

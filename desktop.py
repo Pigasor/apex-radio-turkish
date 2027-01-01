@@ -99,6 +99,18 @@ def _set_icon(hwnd: int) -> None:
             u.SendMessageW(c_void_p(hwnd), 0x80, c_void_p(kind), c_void_p(h))  # WM_SETICON
 
 
+def windows_shutting_down() -> bool:
+    """Windows est en train de s'arrêter (ou de fermer la session) ?"""
+    if sys.platform != "win32":
+        return False
+    try:
+        import ctypes
+
+        return bool(ctypes.windll.user32.GetSystemMetrics(0x2000))  # SM_SHUTTINGDOWN
+    except Exception:
+        return False
+
+
 class AppWindow:
     """Fenêtre Apex Radio intégrée (pywebview)."""
 
@@ -139,8 +151,17 @@ class AppWindow:
             except Exception as e:
                 print(f"  Icône de fenêtre : {e}")
         self.ready = True
+        for fn in ON_SHOWN:
+            try:
+                fn()
+            except Exception as e:
+                print(f"  Au démarrage de la fenêtre : {e.__class__.__name__}: {e}")
 
     def _closing(self):
+        if windows_shutting_down():  # 23/12 : on ne garde pas la radio cachée (ça retenait l'arrêt du PC)
+            print("  Fin normale d'Apex : Windows s'arrête.")
+            threading.Timer(0.2, lambda: os._exit(0)).start()
+            return True
         if self.quitting or not self.hide_on_close:
             print("  Fenêtre fermée : arrêt d'Apex Radio.")
             threading.Timer(0.2, lambda: os._exit(0)).start()
@@ -181,6 +202,7 @@ class AppWindow:
 
 
 WINDOW: AppWindow | None = None
+ON_SHOWN: list = []  # fonctions appelées quand la fenêtre principale est ouverte (ex. overlays en jeu)
 
 
 def _post(url: str) -> None:

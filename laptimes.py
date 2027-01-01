@@ -25,9 +25,15 @@ from paths import DATA  # noqa: E402
 RECORDS = DATA / "records.json"
 TRACES = DATA / "traces"  # temps de passage du tour record (pour le delta en direct)
 BINS = 200
+# delta de l'overlay : par rapport au meilleur tour de la SÉANCE (comme dans les jeux, et comme la ligne MEILLEUR de
+# l'overlay), ou au RECORD de toujours sur ce circuit et cette voiture. 23/12, Laurent : « l'information n'est pas bonne »
+# (le delta était calculé sur le record alors que l'overlay affiche le meilleur de la séance). Réglé par app.py.
+DELTA_REF = "session"
 COMPARE_EVERY = 5  # annonce de comparaison tous les 5 tours
 MAX_SECTOR_GAP = 2.5  # au-delà, la comparaison n'a pas de sens (arrêt au stand, incident, trafic)
 NOTABLE = 0.25  # écart de secteur (s) jugé important
+RECORD_HOOKS: list = []  # appelés après l'enregistrement d'un nouveau record perso (envoi au site, siteapex.kick)
+LAP_HOOKS: list = []  # appelés avec (snap, tour, secteurs) après chaque tour valide sur le sec (défi de la semaine)
 
 
 def fmt_lap(t: float | None) -> str:
@@ -35,6 +41,25 @@ def fmt_lap(t: float | None) -> str:
         return "–"
     m, r = divmod(t, 60)
     return f"{int(m)}:{r:06.3f}"
+
+
+def _pb_mood() -> str:
+    """Hors course, un mot selon la personnalité de l'ingé après un record perso (rien pour l'ingé pro)."""
+    from phrases import persona
+
+    m = persona(
+        "pb",
+        [],
+        chaleureux=[
+            ("Bravo, c'est magnifique !", "Well done, that's beautiful!"),
+            ("Superbe, tu progresses !", "Superb, you're improving!"),
+        ],
+        taquin=[
+            ("Le chrono n'en revient pas.", "The stopwatch can't believe it."),
+            ("On va devoir racheter un chrono.", "We'll need a new stopwatch."),
+        ],
+    )
+    return " " + m if m else ""
 
 
 def _say_lap(t: float) -> str:
@@ -78,6 +103,13 @@ def _dixiemes(x: float) -> str:
     return tr(f"{d} dixième{'s' if d > 1 else ''}", f"{d} tenth{'s' if d > 1 else ''}")
 
 
+def close_to_best(lap: float, best: float) -> bool:
+    """29/12 (journal d'un joueur : « 7 minute 1,64, à 338,5 secondes du record ») : en essais et en qualif, on ne
+    compare au record qu'un tour qui en est proche. Un tour avec un passage au garage, une sortie ou un tête-à-queue,
+    un vrai ingé n'en parle pas."""
+    return best <= lap <= best + max(5.0, 0.06 * best)
+
+
 class LapTimes:
     def __init__(self) -> None:
         try:
@@ -90,8 +122,10 @@ class LapTimes:
         self._lap_count = 0
         self.last = {}  # dernière analyse pour l'UI / les questions
         self.trace = [None] * BINS  # tour en cours : temps de passage par case
-        self.ref = None  # tour de référence (record, sinon meilleur tour de la session)
+        self.ref = None  # tour de référence choisi (DELTA_REF), sinon l'autre
         self.ref_kind = ""
+        self.rec_ref = None  # temps de passage du record (fichier traces)
+        self.ses_ref = None  # temps de passage du meilleur tour de la séance
         self.ref_key = None
         self.session_best = None
         self.delta = None
@@ -113,15 +147,25 @@ class LapTimes:
         return TRACES / (re.sub(r"[^A-Za-z0-9_-]+", "_", key).strip("_") + ".json")
 
     def _load_ref(self, s: Snapshot) -> None:
+        self._migrate(s)
         key = self.key(s)
         if key == self.ref_key:
             return
         self.ref_key, self.ref, self.ref_kind, self.session_best = key, None, "", None
+        self.rec_ref = self.ses_ref = None
         try:
-            self.ref = json.loads(self._trace_file(key).read_text(encoding="utf-8"))["t"]
-            self.ref_kind = "record"
+            self.rec_ref = json.loads(self._trace_file(key).read_text(encoding="utf-8"))["t"]
         except Exception:
             pass
+        self._pick_ref()
+
+    def _pick_ref(self) -> None:
+        """Référence du delta selon le réglage ; l'autre en secours (pas encore de tour dans la séance, pas de record)."""
+        if DELTA_REF == "record":
+            pick = [(self.rec_ref, "record"), (self.ses_ref, "session")]
+        else:
+            pick = [(self.ses_ref, "session"), (self.rec_ref, "record")]
+        self.ref, self.ref_kind = next(((r, k) for r, k in pick if r), (None, ""))
 
     @staticmethod
     def _at(tr: list, f: float) -> float | None:
@@ -140,6 +184,7 @@ class LapTimes:
         if s.lap_time is None or s.in_pits:
             self.delta = None
             return
+        self._pick_ref()  # le réglage a pu changer
         i = min(BINS - 1, int(s.lap_frac * BINS))
         if self.trace[i] is None:
             self.trace[i] = s.lap_time
@@ -163,17 +208,45 @@ class LapTimes:
         if is_record:
             TRACES.mkdir(parents=True, exist_ok=True)
             self._trace_file(self.key(s)).write_text(json.dumps({"lap": lap, "t": [round(x, 3) for x in tr]}), encoding="utf-8")
-            self.ref, self.ref_kind = tr, "record"
-        elif self.ref_kind != "record" and (self.session_best is None or lap < self.session_best):
-            self.ref, self.ref_kind = tr, "session"
+            self.rec_ref = tr
         if self.session_best is None or lap < self.session_best:
             self.session_best = lap
+            self.ses_ref = tr
+        self._pick_ref()
 
     def key(self, s: Snapshot) -> str:
-        # au mouillé, records et tour de référence à part : on ne compare pas un tour sous la pluie au record du sec
+        # un record par circuit, catégorie ET voiture : une Ferrari qu'on ne conduit jamais n'est pas comparée au
+        # record fait en Toyota. Au mouillé, à part : on ne compare pas un tour sous la pluie au record du sec.
+        cls = s.car_class or "Inconnue"
+        model = (getattr(s, "car_model", "") or s.car or "").replace(" | ", " ").strip()
+        return f"{s.track} | {cls}" + (f" | {model}" if model and model != cls else "") + conditions.tag(self._wet_lap)
+
+    def _old_key(self, s: Snapshot) -> str:
+        """Clé des versions d'avant (circuit + catégorie seulement)."""
         return f"{s.track} | {s.car_class or 'Inconnue'}" + conditions.tag(self._wet_lap)
 
+    def _migrate(self, s: Snapshot) -> None:
+        """Ancien record « circuit + catégorie » : on le garde pour cette voiture seulement s'il a été fait avec elle."""
+        key, old = self.key(s), self._old_key(s)
+        if key == old or key in self.records or old not in self.records:
+            return
+        rec = self.records[old]
+        if not s.car or rec.get("car") != s.car:
+            return
+        self.records[key] = self.records.pop(old)
+        try:
+            src = self._trace_file(old)
+            if src.exists():
+                src.replace(self._trace_file(key))
+        except OSError:
+            pass
+        try:
+            self._save()
+        except OSError:
+            pass
+
     def record(self, s: Snapshot) -> dict | None:
+        self._migrate(s)
         return self.records.get(self.key(s))
 
     def _save(self) -> None:
@@ -198,6 +271,10 @@ class LapTimes:
         self._tl = tl
         if not s.lap_invalid or self._invalid or s.in_pits or getattr(self, "_told", False):
             return
+        phase = getattr(s, "game_phase", 0) or 0
+        if getattr(s, "session", "") == "course" and (0 < phase < 5 or (phase != 5 and not getattr(s, "laps_done", 0))):
+            return  # avant le feu vert (grille, tour de formation) : AC EVO marque le tour invalide, 21/12 et 26/12
+
         now = time.monotonic()
         if now - getattr(self, "_lap_t0", 0.0) < 2.0:  # début de tour : l'info du tour d'avant traîne parfois
             return
@@ -325,7 +402,8 @@ class LapTimes:
         valid = not invalid and not in_pits
 
         # --- record perso (pas sur un tour mi-sec mi-mouillé : il ne vaut ni pour l'un ni pour l'autre)
-        if valid and not self._mixed and (rec is None or lap < rec["lap"]):
+        new_record = valid and not self._mixed and (rec is None or lap < rec["lap"])
+        if new_record:
             old = rec["lap"] if rec else None
             new = {
                 "lap": lap,
@@ -337,33 +415,56 @@ class LapTimes:
             self.records[self.key(s)] = new
             rec = new
             if old:
+                try:  # journal des événements (montage vidéo, clips OBS)
+                    import evenements
+
+                    evenements.noter("record", temps=round(lap, 3))
+                except Exception:
+                    pass
                 say(
                     None,
-                    tr(
-                        f"Nouveau record perso ici ! {_say_lap(lap)}, tu gagnes {_dixiemes(old - lap)}.",
-                        f"New personal best here! {_say_lap(lap)}, {_dixiemes(old - lap)} quicker.",
+                    (
+                        # en course, court comme à la radio pro : « Record perso, 1 minute 29,67. »
+                        tr(f"Record perso, {_say_lap(lap)}.", f"Personal best, {_say_lap(lap)}.")
+                        if s.session == "course"
+                        else tr(
+                            f"Nouveau record perso ici ! {_say_lap(lap)}, tu gagnes {_dixiemes(old - lap)}.",
+                            f"New personal best here! {_say_lap(lap)}, {_dixiemes(old - lap)} quicker.",
+                        )
+                        + _pb_mood()
                     )
                     + (self._sector_bits(vs_old) if s.session != "course" and talk else ""),
                     elapsed=et,
                 )
             elif self._lap_count > 1 and talk:
-                say(
-                    None,
-                    tr(
-                        f"Premier chrono de référence sur piste mouillée : {_say_lap(lap)}."
-                        if self._wet_lap
-                        else f"Premier chrono de référence sur ce circuit : {_say_lap(lap)}.",
-                        f"First wet-track reference lap: {_say_lap(lap)}."
-                        if self._wet_lap
-                        else f"First reference lap on this track: {_say_lap(lap)}.",
-                    ),
-                    elapsed=et,
-                )
+                # 24/12 (Yoshitaka, appli en italien) : avec la condition à l'intérieur de tr(), ces deux phrases
+                # n'étaient jamais arrivées dans les traductions (restaient en français) : un tr() chacune.
+                t = _say_lap(lap)
+                if self._wet_lap:
+                    msg = tr(f"Premier chrono de référence sur piste mouillée : {t}.", f"First wet-track reference lap: {t}.")
+                else:
+                    msg = tr(
+                        f"Premier chrono de référence avec cette voiture sur ce circuit : {t}.",
+                        f"First reference lap with this car on this track: {t}.",
+                    )
+                say(None, msg, elapsed=et)
         if valid and sec and rec and not self._mixed:
             best = rec.get("best_sectors") or sec
             rec["best_sectors"] = [min(a, b) for a, b in zip(best, sec)]
         if valid:
             self._save()
+        if valid and not self._mixed and not self._wet_lap:
+            for hook in LAP_HOOKS:
+                try:
+                    hook(s, lap, sec)
+                except Exception:
+                    pass
+        if new_record:
+            for hook in RECORD_HOOKS:
+                try:
+                    hook()
+                except Exception:
+                    pass
 
         # --- comparaison devant / derrière
         d_ahead = self.compare(sec, s.ahead) if valid else None
@@ -383,7 +484,7 @@ class LapTimes:
             say(None, tr("Tour invalidé, attention aux limites de piste.", "Lap invalidated, watch the track limits."), elapsed=et)
         elif not talk or self._mixed:
             pass  # pas d'annonce voulue dans cette séance, ou tour mixte sec / mouillé (comparer n'aurait pas de sens)
-        elif valid and s.session in ("qualif", "essais", "warmup") and rec0 and lap >= rec0["lap"] and vs_old:
+        elif valid and s.session in ("qualif", "essais", "warmup") and rec0 and close_to_best(lap, rec0["lap"]) and vs_old:
             # qualif / essais : où tu as gagné et perdu par rapport à ton record
             say(
                 None,

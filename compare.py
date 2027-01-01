@@ -135,7 +135,9 @@ def export(name: str, k: str, driver: str) -> dict:
     # le temps en premier : Discord coupe les noms de fichier trop longs
     fn = f"{chrono} - {_safe(out['driver'])} - {_safe(out['track'])} - {_safe(out['car'])}.apexlap"
     pluie = L(" 🌧️ (pluie)", " 🌧️ (wet)") if out["wet"] else ""
-    jeu = {"acevo": "AC EVO", "ams2": "AMS2"}.get(out["game"] or "lmu", "LMU")
+    jeu = {"acevo": "AC EVO", "ams2": "AMS2", "r3e": "RaceRoom", "acc": "ACC", "rf2": "rFactor 2", "ac1": "AC1", "iracing": "iRacing"}.get(
+        out["game"] or "lmu", "LMU"
+    )
     texte = L(
         f"🏁 **{chrono.replace(chr(39), ':')}** · {out['track']}{pluie} · {out['car']} ({jeu}) · par {out['driver']}\n"
         f"Pour comparer : glisse le fichier dans la page « Comparer mes tours » d'Apex Radio.",
@@ -168,29 +170,37 @@ def import_lap(x: dict) -> dict:
         return {"ok": False, "error": "format"}
     from reflap import RefLap
 
-    key = f"{x.get('game') or 'lmu'} | {x['track']} | {x['car']}" + (" | pluie" if x.get("wet") else "")
-    f = LAPS / RefLap._file(key).name
-    try:
-        d = json.loads(f.read_text(encoding="utf-8"))
-    except Exception:
-        d = {
-            "key": key,
-            "game": x.get("game") or "lmu",
-            "track": x["track"],
-            "car": x["car"],
-            "best": None,
-            "recent": [],
-            "wet": bool(x.get("wet")),
-        }
+    game, wet = x.get("game") or "lmu", bool(x.get("wet"))
     item = {
         "lap": round(lap, 3),
         "date": str(x.get("date") or "")[:16],
         "L": float(x.get("L") or 0) or None,
         "driver": str(x.get("driver") or "?")[:40],
+        "car": str(x["car"])[:80],
         **arrs,
     }
-    sh = [s for s in (d.get("shared") or []) if not (s.get("driver") == item["driver"] and abs(s["lap"] - item["lap"]) < 0.001)]
-    d["shared"] = sorted(sh + [item], key=lambda s: s["lap"])[:MAX_SHARED]
+    # 15/12 : le tour d'un autre pilote, avec une autre livrée (« DKR Engineering » au lieu de « Custom Team »),
+    # restait seul dans son propre fichier : rien à comparer. On le range aussi avec TES tours du même circuit.
+    files = []
+    for g in sorted(LAPS.glob("*.json"), key=lambda q: q.stat().st_mtime, reverse=True):
+        try:
+            d = json.loads(g.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if (d.get("game") or "lmu") == game and d.get("track") == x["track"] and bool(d.get("wet")) == wet and d.get("best"):
+            files.append((g, d))
+    if not files:
+        key = f"{game} | {x['track']} | {x['car']}" + (" | pluie" if wet else "")
+        f = LAPS / RefLap._file(key).name
+        try:
+            d = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            d = {"key": key, "game": game, "track": x["track"], "car": x["car"], "best": None, "recent": [], "wet": wet}
+        files = [(f, d)]
     LAPS.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps(d, separators=(",", ":")), encoding="utf-8")
+    for f, d in files:
+        sh = [s for s in (d.get("shared") or []) if not (s.get("driver") == item["driver"] and abs(s["lap"] - item["lap"]) < 0.001)]
+        d["shared"] = sorted(sh + [item], key=lambda s: s["lap"])[:MAX_SHARED]
+        f.write_text(json.dumps(d, separators=(",", ":")), encoding="utf-8")
+    f = files[0][0]
     return {"ok": True, "id": f.stem, "track": x["track"], "car": x["car"]}

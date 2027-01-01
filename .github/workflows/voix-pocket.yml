@@ -1,0 +1,80 @@
+# Fabrique les fichiers des voix Estelle et Paul (Pocket TTS de Kyutai, modèle français 6 couches, CC BY 4.0) et les
+# joint à la pré-version « voix-pocket-1 » (jamais « latest » : le bandeau de mise à jour ne la voit pas).
+# Tout est refait ici à partir des poids publiés par Kyutai sur Hugging Face : rien ne vient d'ailleurs.
+name: Voix Pocket (fichiers)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  voix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Outils (PyTorch CPU, pocket-tts, onnx)
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "torch==2.16.0" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "pocket-tts==4.0.1" "onnx==1.24.0" "onnxruntime==1.29.0" "tokenizers==0.23.3" "huggingface_hub==2.7.0" "numpy==2.5.3"  # versions qui ont servi à fabriquer les voix
+
+      - name: Conversion ONNX et int8
+        run: |
+          set -e
+          python tools/pocket_export.py out
+          python tools/pocket_to_init.py out/flow_main.onnx /tmp/flow_main.onnx
+          python tools/pocket_to_init.py out/flow_net.onnx /tmp/flow_net.onnx
+          python - <<'PY'
+          from onnxruntime.quantization import QuantType, quantize_dynamic
+          for n in ("flow_main", "flow_net"):
+              quantize_dynamic(f"/tmp/{n}.onnx", f"out/{n}_int8.onnx", weight_type=QuantType.QInt8, op_types_to_quantize=["MatMul", "Gemm"])
+          PY
+
+      - name: Tokenizer et voix (états de voix publiés par Kyutai)
+        run: |
+          set -e
+          mkdir -p out/voix
+          python - <<'PY'
+          import shutil
+          from huggingface_hub import hf_hub_download
+          import pocket
+          repo = "kyutai/pocket-tts-without-voice-cloning"
+          shutil.copy(hf_hub_download(repo, "languages/french/tokenizer.json", revision="8843db76457a91db32077edf8dfcd1c0e3e755fd"), "out/tokenizer.json")
+          for v in ("estelle", "paul"):
+              pocket.voice_from_safetensors(hf_hub_download(repo, f"languages/french/embeddings/{v}.safetensors"), f"out/voix/{v}.npz")
+          PY
+
+      - name: Essai (la voix parle)
+        run: |
+          python pocket.py out estelle "Box box, ce tour. Il te reste six tours d'essence." /tmp/essai.wav
+
+      - name: Pré-version voix-pocket-1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p assets
+          cp out/flow_main_int8.onnx out/flow_net_int8.onnx out/mimi_decoder.onnx out/text_embed.npy out/tokenizer.json assets/
+          cp out/voix/estelle.npz out/voix/paul.npz assets/
+          (cd assets && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          cat > notes.md <<'MD'
+          **Fichiers des voix Estelle et Paul (Pocket TTS)**
+
+          Modèle français de Pocket TTS par Kyutai (licence CC BY 4.0), converti pour Apex Radio. Apex Radio télécharge ces fichiers tout seul quand on choisit Estelle ou Paul : rien à installer à la main.
+
+          Voix : Estelle (enregistrement CC0), Paul (corpus VCTK, CC BY 4.0, University of Edinburgh).
+          MD
+          sed -i 's/^          //' notes.md
+          if gh release view voix-pocket-1 >/dev/null 2>&1; then
+            gh release upload voix-pocket-1 assets/* --clobber
+          else
+            gh release create voix-pocket-1 --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Voix Estelle et Paul (Pocket TTS)" --notes-file notes.md assets/*
+          fi

@@ -24,6 +24,7 @@ import traceback
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlparse
 
 from strategy import Engineer
 from telemetry import DemoSource, Snapshot
@@ -37,8 +38,10 @@ from i18n import L
 from questions import answer
 from laptimes import LapTimes
 from trackmap import TrackMap
+import behavior as _bh_mod
 from behavior import Behavior
 from setups import Workshop
+import acevo_setup
 from incidents import Incidents
 from lmu_probe import Probe
 import phrases
@@ -47,6 +50,8 @@ from reflap import RefLap
 import annonces
 from alerts import (
     Spotter,
+    Caution,
+    PaceCar,
     Traffic,
     GapTrend,
     TrackLimits,
@@ -61,6 +66,10 @@ from alerts import (
     PitLane,
 )
 import debrief
+import discordrpc
+import evenements
+import obsclips
+import pilotes
 from pitmenu import PitCrew
 from radio import save_config
 from radio import Radio
@@ -101,17 +110,33 @@ class State:
         import share
 
         share.CFG = self.radio.cfg  # webhook de l'équipe (⚙️ Discord)
+        import siteapex
+
+        siteapex.CFG = self.radio.cfg  # site Apex : envoyer ses records (⚙️ Réglages)
         i18n.set_lang(self.radio.cfg.get("lang") or system_lang())  # avant la voix : elle charge le modèle de la bonne langue
         voices.CHOICE.update(self.radio.cfg.get("voices") or {})  # voix choisie pour chaque langue
+        moved = voices.migrate_choice(voices.CHOICE)  # 21/12 : Jessica -> Estelle, Pierre -> Paul (voix retirées)
+        if moved:
+            self.radio.cfg["voices"] = dict(voices.CHOICE)
+            save_config(self.radio.cfg)
         self.voice = Voice()
+        if moved and voices.voice_lang() == "fr":
+            gone, new = moved
+            print(f"  Voix : {new} remplace {gone}")
+            self.voice.say(f"Nouvelle voix d'ingénieur : {new} remplace {gone}. Bonne course !", urgent=True)
         self.radio.on_press = self.voice.hush
         self.radio.on_hold = self.voice.set_hold
         self.radio.on_warn = lambda t: self.voice.say(t)
         self.workshop = None
+        self.acevo_ws = None  # atelier setup d'AC EVO (fichiers .carsetup)
         self.beh = None
         self.demo = False
         self.last_track = ""
         self.fuel = FuelBook()
+        import decouverte
+
+        # mode découverte : activé d'office pour une nouvelle installation, proposé une fois aux joueurs actuels
+        self.disc = decouverte.Decouverte()
 
     def track(self) -> str:
         return self.snap.track or self.last_track
@@ -151,13 +176,39 @@ class State:
             self.voice.say(L("Spotter activé.", "Spotter on.") if sp.enabled else L("Spotter coupé.", "Spotter off."), urgent=True)
 
     def on_shortcut(self, name: str) -> None:
-        {"spotter": self.toggle_spotter, "radio": self.toggle_voice, "quiet": self.toggle_quiet}[name]()
+        {"spotter": self.toggle_spotter, "radio": self.toggle_voice, "quiet": self.toggle_quiet, "overlays": self.toggle_overlays}[name]()
+
+    def toggle_overlays(self) -> None:
+        """Bouton du volant : cacher / montrer tous les overlays d'un coup (comme Ctrl+Maj+O), sans rien dire."""
+        ov = getattr(self, "ov", None)
+        if ov is not None:
+            ov.toggle_hidden()
 
     def on_question(self, text: str) -> None:
         from strategy import Plan
 
-        raw = answer(text, self.snap, self.plan or Plan())
         import time as _t
+
+        try:  # trophée « Bavard » : questions posées à l'ingé
+            import trophees
+
+            trophees.count("questions")
+        except Exception:
+            pass
+
+        disc_reply, prefix = (None, "")
+        try:
+            disc_reply, prefix = self.disc.heard(text)
+        except Exception:
+            traceback.print_exc()
+        if disc_reply:  # mode découverte : « qu'est-ce que tu sais faire ? », « arrête le tuto », oui / non…
+            if self.eng is not None:
+                self.eng.radio.appendleft({"t": self.snap.elapsed, "text": f"Toi : {text}", "urgent": False, "me": True, "w": _t.time()})
+                self.eng.radio.appendleft({"t": self.snap.elapsed, "text": disc_reply, "urgent": False, "w": _t.time()})
+            print(f"  [ingé] {disc_reply}")
+            self.voice.say(disc_reply, urgent=True)
+            return
+        raw = answer(text, self.snap, self.plan or Plan())
 
         lost = any(
             k in raw
@@ -176,12 +227,32 @@ class State:
             # tu as appuyé pour la faire taire, pas pour lui parler : pas de « je n'ai pas compris »
             print(f"  [ingé] (radio coupée par le pilote, « {text} » ignoré)")
             return
-        reply = phrases.dress(raw, answer=True)
+        # tuto : « Nickel ! » remplace la petite phrase d'accueil (pas de « Nickel ! Reçu, cinq sur cinq. », 22/12)
+        reply = prefix + raw if prefix else phrases.dress(raw, answer=True)
         if self.eng is not None:
-            self.eng.radio.appendleft({"t": self.snap.elapsed, "text": f"Toi : {text}", "urgent": False, "me": True})
-            self.eng.radio.appendleft({"t": self.snap.elapsed, "text": reply, "urgent": False})
+            self.eng.radio.appendleft({"t": self.snap.elapsed, "text": f"Toi : {text}", "urgent": False, "me": True, "w": _t.time()})
+            self.eng.radio.appendleft({"t": self.snap.elapsed, "text": reply, "urgent": False, "w": _t.time()})
         print(f"  [ingé] {reply}")
         self.voice.say(reply, urgent=True)
+
+
+def disc_tick(state, snap, plan, eng, beh, say) -> None:
+    """Tuto : dit l'étape suivante quand la radio se tait. Pendant le tuto, le reste de la radio se tait (sauf l'urgent)."""
+    d = state.disc
+    v = state.voice
+    ov = getattr(state, "ov", None)
+    if ov and any(x is True for x in (getattr(ov, "cfg", None) or {}).values()):
+        d.page("overlay")
+    quiet = v.enabled and v._q.empty() and getattr(v, "_busy", None) is None
+    text = d.tick(snap, quiet=quiet)
+    if getattr(d, "wake", False):
+        d.wake = False
+        v.quiet = False
+    eng.tuto_only = d.muting(getattr(snap, "game", "lmu") or "lmu")
+    if text:
+        eng.radio.appendleft({"t": snap.elapsed, "text": text, "urgent": False, "w": time.time()})
+        print(f"  [tuto] {text}")
+        v.say(text, urgent=True)
 
 
 def make_source(demo: bool):
@@ -193,6 +264,12 @@ def make_source(demo: bool):
     from telemetry import AutoSource
 
     return AutoSource()  # Le Mans Ultimate ou Assetto Corsa EVO, selon le jeu lancé
+
+
+def _spoken_label(label: str) -> str:
+    """« Barre antiroulis avant » → « barre antiroulis avant » (mais « ABS », « TC Cut » restent) : au milieu d'une phrase."""
+    label = str(label or "").strip()
+    return label[0].lower() + label[1:] if len(label) > 1 and label[1].islower() else label
 
 
 def loop(state: State, demo: bool) -> None:
@@ -209,9 +286,17 @@ def loop(state: State, demo: bool) -> None:
     beh.say = lambda key, text, **kw: eng.say(key, text, elapsed=state.snap.elapsed)
     questions.BEHAVIOR = beh
     reflap = RefLap(beh)
+    state.reflap = reflap  # overlay « inputs » : courbes du tour de référence
+    reflap.brake_beep = bool(state.radio.cfg.get("brake_beep"))  # bip au point de freinage en essais : coupé par défaut
+    reflap.beep = state.voice.brake_beep
     from suspension import SuspLog
 
-    susp = SuspLog(beh)  # relevé suspension / garde au sol dans le journal (fiche 7, étape 0 : aucun conseil)
+    from pitwall import Pitwall
+
+    pitwall = Pitwall()  # mode pitwall : classement détaillé de tous les concurrents
+    state.pitwall = pitwall
+    susp = SuspLog(beh)  # relevé suspension / garde au sol dans le journal + conseils amortisseurs rapides / butées
+    beh.susp = susp
     questions.REFLAP = reflap
     import relais
 
@@ -227,7 +312,17 @@ def loop(state: State, demo: bool) -> None:
     spotter = Spotter(state.voice)
     spotter.enabled = state.radio.cfg.get("spotter", True)
     state.spotter = spotter
+    from radar import Radar
+
+    radar = Radar()  # overlay radar : positions et sens des voitures autour de toi
+    state.radar = radar
+    if getattr(state, "ov", None):
+        state.ov.radar = radar
     traffic, trend, limits, damage = Traffic(beh), GapTrend(), TrackLimits(beh), Damage()
+    caution, pacecar = Caution(), PaceCar()  # neutralisations et pace car (iRacing)
+    from alerts import LastLap
+
+    lastlap = LastLap()  # « Dernier tour ! » au passage de la ligne
     pitlane = PitLane()
     warmup, carinfo, places, morale = WarmUp(), CarInfo(), Places(), Morale()
     set_encourage(state.radio.cfg.get("encourage", "normal"))
@@ -239,10 +334,21 @@ def loop(state: State, demo: bool) -> None:
 
     _bh.set_coach(state.radio.cfg.get("coaching", True))
     _bh.set_coach_race(state.radio.cfg.get("coach_race", True))
-    phrases.set_tone(state.radio.cfg.get("tone", "radio"))
+    tone = state.radio.cfg.get("tone", "radio")
+    state.radio.cfg["tone"] = phrases.ALIASES.get(tone, tone)  # « detente » (avant le 24/12) -> « chaleureux »
+    phrases.set_tone(state.radio.cfg["tone"])
+    discordrpc.PRESENCE.set_on(bool(state.radio.cfg.get("discord_status")))  # statut Discord : coupé par défaut
+    obsclips.CLIPS.configure(  # clips OBS aux moments forts : coupés par défaut
+        bool(state.radio.cfg.get("obs_on")), state.radio.cfg.get("obs_port") or obsclips.PORT, state.radio.cfg.get("obs_password") or ""
+    )
+    if obsclips.CLIPS.event not in evenements.ECOUTEURS:
+        evenements.ECOUTEURS.append(obsclips.CLIPS.event)
+    if pilotes.PILOTES.on_event not in evenements.ECOUTEURS:
+        evenements.ECOUTEURS.append(pilotes.PILOTES.on_event)  # contact : on retient qui t'a touché (« note ce pilote »)
     phrases.set_driver(state.radio.cfg.get("driver_name", ""))
     weather = Weather(demo)
     recorder = debrief.Recorder()
+    debrief.COSTLY = reflap.costly  # débrief : les virages où tu perds le plus sur la séance
     session_end = {"key": None, "prompt": 0}
     crew = PitCrew(state.radio.cfg, demo)
     crew.say = say
@@ -250,6 +356,7 @@ def loop(state: State, demo: bool) -> None:
     pen, under, pace = Penalties(), Undercut(), Pace()
     state.pace = pace
     questions.PIT_ACTION = lambda: crew.prepare(state.snap, state.plan, asked=True)
+    questions.RATIO_INFO = lambda: crew.ratio_text(state.snap, state.plan)
 
     def set_repair(want: bool, full: bool = True) -> bool:
         """Le pilote dit « répare » / « pas de réparation » : prioritaire jusqu'au prochain arrêt."""
@@ -263,6 +370,8 @@ def loop(state: State, demo: bool) -> None:
 
     def setup_summary(sn) -> str | None:
         """Fin de session : on annonce exactement ce que l'atelier propose (pas des conseils qu'il ne peut pas appliquer)."""
+        if _bh_mod.FIXED:
+            return None  # 28/12 : setup fixe coché dans l'atelier, pas de propositions
         try:
             ws, tr = state.workshop, sn.track
             if not ws.state(tr).get("current"):
@@ -270,7 +379,7 @@ def loop(state: State, demo: bool) -> None:
             prop = ws.propose(
                 tr,
                 state.beh.issues,
-                state.beh.tyre_findings,
+                state.beh.setup_findings(),
                 state.beh.live_controls(tr),
                 state.fuel.suggest(tr, getattr(state.workshop, "mode", "Course")),
                 state.beh.brake_peaks,
@@ -282,20 +391,13 @@ def loop(state: State, demo: bool) -> None:
             return None
         bal = [c for c in prop["changes"] if not c.get("fuel") and not c.get("live")]
         if bal:
-            items = [
-                i18n.L(
-                    f"{c['label']} de {c['from_disp']} à {c['to_disp']}, pour {c['why']}",
-                    f"{c['label']} from {c['from_disp']} to {c['to_disp']}, for {c['why']}",
-                )
-                for c in bal[:3]
-            ]
+            # 30/12 (Laurent, Le Mans) : à la radio, « Barre antiroulis avant de cran 7 à D22 H-H », « de 4 à ≈ 3.0 » ne
+            # veulent rien dire à l'oreille. On dit le réglage et pourquoi ; les valeurs exactes sont dans l'atelier.
+            items = [i18n.L(f"{_spoken_label(c['label'])} pour {c['why']}", f"{_spoken_label(c['label'])} for {c['why']}") for c in bal[:3]]
             return (
                 i18n.L("Pour le setup, je te propose : ", "For the setup, I suggest: ")
                 + " ; ".join(items)
-                + i18n.L(
-                    ". C'est coché dans l'atelier setup : clique sur Créer, puis recharge le setup au garage.",
-                    ". It's ticked in the setup workshop: click Create, then reload the setup in the garage.",
-                )
+                + i18n.L(". Les valeurs sont dans l'atelier setup.", ". The values are in the setup workshop.")
             )
         if state.beh.issues:
             return i18n.L(
@@ -306,13 +408,88 @@ def loop(state: State, demo: bool) -> None:
             )
         return None
 
-    def apply_now() -> bool:
+    def setup_after() -> str | None:
+        """Au garage, après la séance : « qu'est-ce que tu changerais au setup » (23/12, tuto : la réponse était
+        « je n'ai pas encore de données »). Même conseil qu'au drapeau à damier ; l'atelier s'ouvre comme à ce moment-là."""
+        sn = state.snap
+        lmu = sn is not None and getattr(sn, "game", "lmu") == "lmu"
+        if _bh_mod.FIXED:
+            return i18n.L(
+                "Tu roules en setup fixe : je ne propose pas de changement de réglages, seulement des conseils de pilotage.",
+                "You're on a fixed setup: I don't suggest setup changes, only driving tips.",
+            )
+        msg = (setup_summary(sn) if lmu and sn.track else None) or state.beh.end_of_session()
+        if msg and lmu:
+            session_end["prompt"] += 1
+        return msg
+
+    questions.SETUP_AFTER = setup_after
+
+    def setup_create_voice() -> str:
+        """« Enregistre le setup » (28/12, demandé par un joueur) : comme le bouton Créer de l'atelier, avec tous les
+        conseils proposés (cochés par défaut dans l'atelier). Écrit seulement le fichier APEX, jamais le setup du joueur."""
+        ws, tr = state.workshop, state.track()
+        if _bh_mod.FIXED:
+            return i18n.L(
+                "Tu roules en setup fixe : je n'enregistre pas de setup. Décoche « Setup fixe » dans l'atelier si ce n'est plus le cas.",
+                "You're on a fixed setup: I don't save a setup. Untick \"Fixed setup\" in the workshop if that's no longer the case.",
+            )
+        if not ws.state(tr).get("current"):
+            return i18n.L(
+                "Dis-moi d'abord quel setup tu as chargé : atelier setup, étape 1. Ensuite je pourrai l'enregistrer.",
+                "First tell me which setup you loaded: setup workshop, step 1. Then I can save it.",
+            )
+        prop = ws.propose(
+            tr,
+            state.beh.issues,
+            state.beh.setup_findings(),
+            state.beh.live_controls(tr),
+            state.fuel.suggest(tr, getattr(ws, "mode", "Course")),
+            state.beh.brake_peaks,
+            state.beh.engine_peaks,
+        )
+        if prop.get("error"):
+            return prop["error"]
+        changes = prop.get("changes") or []
+        if not changes:
+            return i18n.L(
+                "Rien à changer au setup pour l'instant : je n'ai rien enregistré.",
+                "Nothing to change in the setup for now: I didn't save anything.",
+            )
+        if (getattr(state.beh, "laps_seen", 0) or 0) < 3 and not any(c.get("live") or c.get("fuel") for c in changes):
+            return i18n.L(
+                "Fais d'abord quelques tours propres, il m'en faut au moins 3 pour proposer un setup.",
+                "Do a few clean laps first, I need at least 3 to suggest a setup.",
+            )
+        keep = [f"{c['section']}|{c['key']}" for c in changes]
+        sig = (tr, ws.mode, tuple(sorted(keep)), None)
+        last = getattr(state, "_last_create", None)
+        if last and last[0] == sig and time.monotonic() - last[1] < 60 and last[2]:
+            out = dict(last[2])
+        else:
+            out = ws.create(tr, changes)
+            state._last_create = (sig, time.monotonic(), out if not out.get("error") else None)
+            if out.get("error"):
+                return out["error"]
+            state.beh.reset_analysis()
+        return i18n.L(
+            f"C'est fait : setup mis à jour, version {out['version'][1:]}. Recharge-le au garage, je refais l'analyse.",
+            f"Done: setup updated, version {out['version'][1:]}. Reload it in the garage, I'll redo the analysis.",
+        )
+
+    questions.SETUP_CREATE = setup_create_voice
+
+    def apply_now(only: str | None = None) -> bool:
         """Ordre du pilote pour le prochain arrêt : on règle le menu des stands tout de suite (sans attendre l'approche
         de l'arrêt), sans marquer l'arrêt comme préparé : la préparation automatique pourra encore ajuster l'essence."""
         sn = state.snap
         if sn is None or not sn.on_track or sn.in_pits or crew.mode == "off" or crew.busy:
             return False
-        crew.prepare(sn, state.plan, asked=True, mark_done=crew.done_for == sn.pit_stops)
+        import pitmenu
+
+        if not pitmenu.orders_open(sn):
+            return False  # 24/12 (tuto) : après le damier, rien ne bouge au menu : l'ingé ne dit plus « je corrige le menu »
+        crew.prepare(sn, state.plan, asked=True, mark_done=crew.done_for == sn.pit_stops, only=only)
         return True
 
     def set_no_fuel() -> bool:
@@ -326,7 +503,7 @@ def loop(state: State, demo: bool) -> None:
         """Le pilote dit « change juste les deux avant » / « garde les pneus » : valable pour le prochain arrêt."""
         order = (state.snap.pit_stops, tuple(wheels)) if state.snap is not None else None
         crew.tyres_for = eng.tyre_order = order
-        return apply_now()
+        return apply_now(only="tyres")
 
     questions.TYRES_SET = set_tyres
 
@@ -337,6 +514,15 @@ def loop(state: State, demo: bool) -> None:
         return apply_now()
 
     questions.AMOUNT_SET = set_amount
+    questions.AMOUNT_GET = lambda: crew.amount_for
+
+    def set_ratio(ratio: float, apply: bool = True) -> bool:
+        """« mets le ratio à 0,96 » : ratio d'essence voulu au prochain arrêt (le pilote décide)."""
+        crew.ratio_force = (state.snap.pit_stops, ratio) if state.snap is not None else None
+        return apply_now() if apply else True
+
+    questions.RATIO_SET = set_ratio
+    questions.TRAFFIC_INFO = lambda: traffic.info(state.snap)
 
     def set_compound(kind: str) -> bool:
         """« mets les pneus pluie » / « sors les slicks » : valable pour le prochain arrêt."""
@@ -368,6 +554,8 @@ def loop(state: State, demo: bool) -> None:
     questions.CANCEL_SET = cancel_orders
     questions.RACE_FUEL = lambda: state.fuel.brief(state.snap) if state.snap else None
     questions.BRIEFING = lambda: state.fuel.briefing(state.snap) if state.snap else None
+    state.fuel.corners_hint = reflap.last_time_text  # briefing : là où tu perdais le plus la dernière fois ici
+    state.fuel.drivers_hint = pilotes.PILOTES.briefing  # briefing : les pilotes notés dangereux dans le plateau
     state.fuel.weather = lambda s: questions._forecast_text(
         Weather.LAST.forecast if Weather.LAST else [], 0.0, s.time_left, i18n.L("Météo", "Weather")
     )
@@ -423,27 +611,39 @@ def loop(state: State, demo: bool) -> None:
         )
 
     threading.Thread(target=setup_sync, daemon=True).start()
-    import evenements
-
     evenements.ACTIF = not demo  # la démo n'écrit pas de journal de course
     ma_voiture = evenements.MaVoiture(beh)
     inc = Incidents(beh)
     inc.say = lambda key, text, urgent=False: eng.say(key, text, urgent=urgent, elapsed=state.snap.elapsed)
     state.voice.volume = float(state.radio.cfg.get("volume", 1.3))
+    voices.RADIO_EFFECT = bool(state.radio.cfg.get("radio_fx", False))  # effet radio (réglable, coupé par défaut)
     state.voice.out_name = state.radio.cfg.get("out_name")
     if demo:
         demo_dir = make_demo_setups()
         state.workshop = Workshop({**state.radio.cfg, "setups_dir": str(demo_dir), "setup_folder_for": {}})
+        # démo : des pilotes déjà notés et le temps perdu au stand déjà connu, en mémoire seulement (24/12)
+        pilotes.PILOTES.demo(DemoSource.NOTED)
+        import tactics as _tactics  # (nom à part : un « import tactics » ici masquerait le module dans toute la boucle)
+
+        _tactics.PITS.demo({"Circuit de démo|Hypercar": DemoSource.PIT, "Circuit de démo|LMGT3": 39.0})
     else:
         state.workshop = Workshop(state.radio.cfg)
         # dernière voiture connue : l'atelier montre le bon historique (ELMS / WEC) même jeu fermé
         state.workshop.car_class = state.radio.cfg.get("last_car_class", "")
         state.workshop.car = state.radio.cfg.get("last_car", "")
+        state.acevo_ws = acevo_setup.Workshop()
+        state.acevo_ws.car = state.radio.cfg.get("last_acevo_car", "")
+        state.acevo_ws.track = state.radio.cfg.get("last_acevo_track", "")
     state.workshop.scan(force=True)
+    _bh_mod.FIXED = bool(state.radio.cfg.get("setup_fixe"))  # 28/12 : case « Setup fixe » de l'atelier
     try:
-        import behavior as _bh_mod
-
         _bh_mod.CAN_TYRE = lambda kind, i: state.workshop.can_tyre(kind, i)  # pas de conseil pneu impossible
+
+        def _evo_at_limit(car: str, param: str) -> bool:
+            aw = state.acevo_ws  # AC EVO : setup chargé de cette voiture (pas de conseil au-delà de ses limites)
+            return bool(aw is not None and car and aw.car == car and acevo_setup.at_limit(aw.setup(), param))
+
+        _bh_mod.AT_LIMIT = _evo_at_limit
     except Exception:
         pass
     print(f"  Setups LMU : {state.workshop.dir} ({'trouvé' if state.workshop.ok() else 'introuvable'})")
@@ -457,17 +657,22 @@ def loop(state: State, demo: bool) -> None:
     def fast_loop():
         """Lecture rapide (50 fois/s) de la dynamique pour l'analyse du comportement."""
         k = 0
-        n_ok, t_rate = 0, time.monotonic()
+        n_ok, t_rate, k_rate = 0, time.monotonic(), -1
         while True:
             try:
                 m = source.fast_sample()
                 if m:
                     n_ok += 1
+                    state.fast, state.fast_t = m, time.monotonic()  # compteur des overlays, à jour 50 fois/s
                 if time.monotonic() - t_rate >= 60:
-                    if n_ok:  # diagnostic dans le journal : ~50/s attendu (moins = PC trop chargé)
-                        print(f"  Lecture rapide : {n_ok / (time.monotonic() - t_rate):.0f}/s")
+                    rate = n_ok / (time.monotonic() - t_rate)
+                    k_rate += 1
+                    # diagnostic dans le journal : ~50/s attendu (moins = PC trop chargé). Seulement au début, si ça
+                    # baisse, ou toutes les 15 min (10/12 : une ligne par minute noyait le journal, même hors course)
+                    if n_ok and (k_rate == 0 or rate < 35 or k_rate % 15 == 0):
+                        print(f"  Lecture rapide : {rate:.0f}/s")
                     sn = state.snap
-                    if sn.on_track and not sn.in_pits:  # pour vérifier les températures pneus face au jeu
+                    if sn.on_track and not sn.in_pits and max(sn.tyre_surface_temp or [-273]) > -270:  # pas iRacing (inconnues)
                         r = lambda v: "/".join(f"{x:.0f}" for x in v)
                         print(
                             f"  Pneus °C (AVG/AVD/ARG/ARD) surface {r(sn.tyre_surface_temp)} · couche {r(sn.tyre_inner_temp)}"
@@ -480,7 +685,11 @@ def loop(state: State, demo: bool) -> None:
                 reflap.feed(m, state.snap, say)
                 k += 1
                 if k % 2 == 0:
-                    spotter.feed(source.spot_sample())
+                    sm = source.spot_sample()
+                    spotter.feed(sm)
+                    ov = getattr(state, "ov", None)
+                    if ov and ov.cfg.get("radar"):
+                        radar.feed(sm)
             except Exception:
                 traceback.print_exc()
                 time.sleep(1)
@@ -490,6 +699,12 @@ def loop(state: State, demo: bool) -> None:
     while True:
         try:
             snap = source.read()
+            pitwall.feed(snap)
+            try:  # statut Discord et clips OBS (coupés par défaut)
+                discordrpc.PRESENCE.update(snap, GAME_NAMES.get(getattr(snap, "game", "lmu"), ""))
+                obsclips.CLIPS.update(snap)
+            except Exception:
+                pass
             damage.update(snap, say)
             plan = eng.update(snap)
             relay.update(snap, plan, say)
@@ -510,6 +725,7 @@ def loop(state: State, demo: bool) -> None:
             spotter.session = snap.session
             inc.update(snap)
             traffic.update(snap, plan, say)
+            pilotes.PILOTES.update(snap, say)  # pilotes notés : « attention, Dupont juste derrière »
             beh.game = getattr(snap, "game", "lmu")
             if snap.on_track and snap.track:
                 bkey = (beh.game, snap.track, snap.car)
@@ -517,6 +733,10 @@ def loop(state: State, demo: bool) -> None:
                     beh.new_session()
                 beh._key = bkey
             pitlane.update(snap, say)
+            lastlap.update(snap, say)
+            if getattr(snap, "game", "lmu") == "iracing":
+                caution.update(snap, plan, say)
+                pacecar.update(snap, say)
             trend.update(snap, say)
             limits.update(snap, say)
             warmup.update(snap, say)
@@ -530,6 +750,12 @@ def loop(state: State, demo: bool) -> None:
                 if state.radio.cfg.get("last_car_class") != snap.car_class or state.radio.cfg.get("last_car") != snap.car:
                     state.radio.cfg["last_car_class"], state.radio.cfg["last_car"] = snap.car_class, snap.car
                     save_config(state.radio.cfg)
+            aw = state.acevo_ws  # AC EVO : l'atelier cherche les setups de cette voiture sur ce circuit
+            if aw is not None and getattr(snap, "game", "") == "acevo" and snap.car and snap.track:
+                if (aw.car, aw.track) != (snap.car, snap.track):
+                    aw.car, aw.track = snap.car, snap.track
+                    state.radio.cfg["last_acevo_car"], state.radio.cfg["last_acevo_track"] = snap.car, snap.track
+                    save_config(state.radio.cfg)
             weather.update(snap, say)
             crew.update(snap, plan)
             pen.update(snap, say)
@@ -541,7 +767,12 @@ def loop(state: State, demo: bool) -> None:
             if snap.on_track and snap.done and session_end["key"] != key and snap.laps_done >= 3:
                 session_end["key"] = key
                 msg = (setup_summary(snap) if lmu else None) or beh.end_of_session()
+                # même résumé quelques secondes plus tard (la séance change de numéro au retour au garage) : on ne
+                # le répète pas (11/12 : « Pour le setup, je te propose… » dit deux fois à 12 s d'écart)
+                if msg and msg == session_end.get("said") and time.monotonic() - session_end.get("said_t", 0) < 600:
+                    msg = None
                 if msg:
+                    session_end["said"], session_end["said_t"] = msg, time.monotonic()
                     say(None, msg)
                     if lmu:  # l'atelier setup ne sert qu'à LMU : on ne l'ouvre pas pour AC EVO / iRacing
                         session_end["prompt"] += 1
@@ -551,6 +782,10 @@ def loop(state: State, demo: bool) -> None:
             state.snap, state.plan = snap, plan
             if snap.track:
                 state.last_track = snap.track
+            try:  # mode découverte : une fonction présentée au bon moment, au calme
+                disc_tick(state, snap, plan, eng, beh, say)
+            except Exception:
+                traceback.print_exc()
             if snap.session == "qualif" and lmu:
                 state.workshop.set_mode("Qualif")
             elif snap.session == "course" and lmu:
@@ -592,17 +827,31 @@ def loop(state: State, demo: bool) -> None:
                 "demo": demo,
                 "snap": asdict(snap),
                 "plan": asdict(plan),
+                "damage": damage_ui(snap, damage),
                 "radio": list(eng.radio),
                 "accent": state.radio.cfg.get("accent", "bleu"),
-                "encourage": state.radio.cfg.get("encourage", "normal"),
+                "daltonien": bool(state.radio.cfg.get("daltonien")),  # couleurs pour daltonien rouge-vert (25/12)
+                "usage": USAGE.get("v"),  # heures et courses avec Apex (carte « soutenir », 25/12)
+                "encourage": "discret" if state.radio.cfg.get("encourage") == "discret" else "normal",
                 "annonces": annonces.CFG,
                 "coaching": state.radio.cfg.get("coaching", True),
                 "coach_race": state.radio.cfg.get("coach_race", True),
+                "brake_beep": bool(state.radio.cfg.get("brake_beep")),
+                "pilotes_rev": pilotes.PILOTES.rev,  # la liste des pilotes notés a changé : la page la recharge
                 "tone": state.radio.cfg.get("tone", "radio"),
+                "obs": {
+                    "on": bool(state.radio.cfg.get("obs_on")),
+                    "port": state.radio.cfg.get("obs_port") or obsclips.PORT,
+                    "has_password": bool(state.radio.cfg.get("obs_password")),
+                    "status": obsclips.CLIPS.status_text() if state.radio.cfg.get("obs_on") else "",
+                },
+                "discord": {
+                    "ready": bool(discordrpc.APP_ID),
+                    "on": bool(state.radio.cfg.get("discord_status")),
+                    "status": discordrpc.PRESENCE.status,
+                },
                 "driver_name": state.radio.cfg.get("driver_name", ""),
                 "ptt_mode": state.radio.cfg.get("ptt_mode", "hold"),
-                "asr": state.radio.cfg.get("asr", "fast"),
-                "asr_loading": bool(getattr(state.radio, "asr_loading", False)),
                 "lmu_mode": state.radio.cfg.get("lmu_mode", "ask"),
                 "autolaunch_lmu": bool(state.radio.cfg.get("autolaunch_lmu")),
                 "game": state.radio.cfg.get("game", "lmu"),
@@ -610,6 +859,7 @@ def loop(state: State, demo: bool) -> None:
                     "on": state.voice.enabled,
                     "engine": state.voice.engine,
                     "volume": state.voice.volume,
+                    "fx": voices.RADIO_EFFECT,
                     "out": state.voice.out_name,
                     "quiet": state.voice.quiet,
                     "choice": voices.current_id(),
@@ -622,7 +872,9 @@ def loop(state: State, demo: bool) -> None:
                 "lang": i18n.LANG,
                 "langs": i18n.available(),
                 "update": UPD.ui(),
+                "crash": {"when": CRASH_INFO["when"]} if CRASH_INFO else None,
                 "share": {"webhook": bool(__import__("share").webhook())},
+                "site": __import__("siteapex").ui(),
                 "ptt": state.radio.info(),
                 "times": lt.ui(snap),
                 "map": state.map.info(),
@@ -719,6 +971,21 @@ def make_demo_setups() -> Path:
     return d.parent
 
 
+USAGE: dict = {}  # {"v": {"heures", "courses"}} : lu sur les trophées toutes les 10 minutes, dans un fil à part
+
+
+def _usage_loop() -> None:
+    import trophees
+
+    while True:
+        try:
+            st = trophees.stats()
+            USAGE["v"] = {"heures": int(st["secondes"] // 3600), "courses": int(st["courses"])}
+        except Exception:
+            pass
+        time.sleep(600)
+
+
 def make_handler(state: State):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -739,8 +1006,43 @@ def make_handler(state: State):
                 self.end_headers()
                 self.wfile.write(body)
                 return
-            if self.path.startswith("/debrief") or self.path.rstrip("/") in ("/records", "/relais"):
-                if self.path.rstrip("/") == "/relais":
+            try:  # mode découverte : pages ouvertes
+                pg = self.path.split("?")[0].rstrip("/")
+                name = (
+                    "debrief"
+                    if pg.startswith("/debrief")
+                    else {"/compare": "compare", "/relais": "relais", "/tel": "tel", "/phone": "tel", "/api/setup": "atelier"}.get(pg)
+                )
+                if name:
+                    state.disc.page(name)
+            except Exception:
+                pass
+            if self.path.split("?")[0] == "/api/pilotes":  # ⚙️ Réglages → Pilotes notés
+                body = json.dumps({"pilotes": pilotes.PILOTES.liste(), "rev": pilotes.PILOTES.rev}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.split("?")[0] == "/api/decouverte":
+                body = json.dumps(state.disc.info(getattr(state.snap, "game", "lmu") or "lmu")).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if self.path.startswith("/debrief") or self.path.rstrip("/") in ("/records", "/relais", "/aide", "/trophees"):
+                if self.path.rstrip("/") == "/trophees":
+                    import trophees
+
+                    body = trophees.page().encode()
+                elif self.path.rstrip("/") == "/aide":
+                    import aide
+
+                    body = aide.page().encode()
+                elif self.path.rstrip("/") == "/relais":
                     import relais
 
                     body = relais.page().encode()
@@ -770,10 +1072,14 @@ def make_handler(state: State):
                     tr = state.track()
                     fuel = state.fuel.suggest(tr, getattr(state.workshop, "mode", "Course"))
                     data = {
-                        **ws.propose(tr, beh.issues, beh.tyre_findings, beh.live_controls(tr), fuel, beh.brake_peaks, beh.engine_peaks),
+                        **ws.propose(tr, beh.issues, beh.setup_findings(), beh.live_controls(tr), fuel, beh.brake_peaks, beh.engine_peaks),
                         "folders": ws.folders(),
                         "analysis_laps": beh.laps_seen,
+                        "fixed": _bh_mod.FIXED,
                         "fuel": fuel,
+                        "parked": ws.parked(tr),
+                        "variant_name": ws.variant_name(tr),
+                        "acevo": acevo_info(state),
                     }
                 body = json.dumps(data, default=lambda o: None).encode()
                 self.send_response(200)
@@ -807,6 +1113,24 @@ def make_handler(state: State):
             elif self.path.startswith("/api/sd"):
                 # état résumé pour le plugin Stream Deck (léger, interrogé chaque seconde)
                 body, ctype = json.dumps(sd_state(state), default=lambda o: None).encode(), "application/json"
+            elif self.path.split("?")[0] == "/ov":  # overlays en jeu (petites fenêtres au-dessus du jeu)
+                body, ctype = (HERE / "ui" / "ov.html").read_bytes(), "text/html; charset=utf-8"
+            elif self.path.startswith("/api/overlays"):
+                ov = getattr(state, "ov", None)
+                body, ctype = json.dumps(ov.ui() if ov else {}).encode(), "application/json"
+            elif self.path.startswith("/api/ovref"):  # overlay « inputs » : le tour avec qui on se compare
+                import overlays
+
+                rl = getattr(state, "reflap", None)
+                body, ctype = json.dumps(overlays.ref_inputs(getattr(rl, "key", None))).encode(), "application/json"
+            elif self.path.startswith("/api/ov"):
+                q = parse_qs(urlparse(self.path).query)  # ?need=radar : page VR (OpenKneeboard), bloc pas coché sur l'écran
+                need = (q.get("need") or [None])[0]
+                body, ctype = json.dumps(ov_data(state, need), default=lambda o: None).encode(), "application/json"
+            elif self.path.startswith("/api/pitwall"):
+                pw = getattr(state, "pitwall", None)
+                data = pw.ui(state.snap) if pw is not None and getattr(state, "snap", None) is not None else {"classes": []}
+                body, ctype = json.dumps(data, default=lambda o: None).encode(), "application/json"
             elif self.path.startswith("/api/state"):
                 with state.lock:
                     body = state.payload
@@ -821,6 +1145,12 @@ def make_handler(state: State):
                 body, ctype = (HERE / "ui" / "fsel.js").read_bytes(), "text/javascript; charset=utf-8"
             elif self.path == "/favicon.ico":
                 body, ctype = (HERE / "apex.ico").read_bytes(), "image/x-icon"
+            elif self.path.startswith("/portraits/") and self.path.endswith(".webp"):  # portraits des ingés (voix)
+                f = voices.portrait(self.path[len("/portraits/") : -len(".webp")])
+                if f is None:
+                    self.send_error(404)
+                    return
+                body, ctype = f.read_bytes(), "image/webp"
             elif self.path.split("?")[0].rstrip("/") == "/compare":  # comparer deux tours (courbes + carte)
                 body, ctype = (HERE / "ui" / "compare.html").read_bytes(), "text/html; charset=utf-8"
             elif self.path.split("?")[0].startswith("/api/laps"):
@@ -834,6 +1164,8 @@ def make_handler(state: State):
                 body, ctype = json.dumps(data).encode(), "application/json"
             elif self.path.split("?")[0].rstrip("/") == "/overlay":  # overlay OBS pour les streamers (fond transparent)
                 body, ctype = (HERE / "ui" / "overlay.html").read_bytes(), "text/html; charset=utf-8"
+            elif self.path.rstrip("/") == "/pitwall":  # écran de l'ingénieur (2e écran, tablette)
+                body, ctype = (HERE / "ui" / "pitwall.html").read_bytes(), "text/html; charset=utf-8"
             elif self.path.rstrip("/") in ("/tel", "/phone"):
                 body, ctype = (HERE / "ui" / "tel.html").read_bytes(), "text/html; charset=utf-8"
             elif self.path in ("/", "/index.html"):
@@ -868,6 +1200,20 @@ def make_handler(state: State):
                 v.say(L("Radio en français.", "Radio in English."))
             elif self.path == "/api/voice/quiet":
                 state.toggle_quiet()
+            elif self.path.startswith("/api/overlays") and getattr(state, "ov", None):
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n) or b"{}") if n else {}
+                ov = state.ov
+                res = (
+                    ov.toggle_move() if self.path.endswith("/move") else ov.toggle_hidden() if self.path.endswith("/hide") else ov.set(req)
+                )
+                body = json.dumps(res).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             elif self.path == "/api/relais/export":
                 import relais
 
@@ -899,7 +1245,13 @@ def make_handler(state: State):
             elif self.path == "/api/setup/race":
                 n = int(self.headers.get("Content-Length") or 0)
                 req = json.loads(self.rfile.read(n) or b"{}")
-                state.fuel.set_race(state.track(), req.get("minutes"), req.get("laps"), req.get("mode") or "Course")
+                if "fixed" in req:  # 28/12 : case « Setup fixe » de l'atelier
+                    _bh_mod.FIXED = bool(req["fixed"])
+                    state.radio.cfg["setup_fixe"] = _bh_mod.FIXED
+                    if not state.demo:
+                        save_config(state.radio.cfg)
+                else:
+                    state.fuel.set_race(state.track(), req.get("minutes"), req.get("laps"), req.get("mode") or "Course")
             elif self.path == "/api/pit/mode":
                 n = int(self.headers.get("Content-Length") or 0)
                 mode = json.loads(self.rfile.read(n) or b"{}").get("mode")
@@ -914,6 +1266,20 @@ def make_handler(state: State):
                     crew.prepare(state.snap, state.plan, asked=True)
             elif self.path == "/api/spotter/toggle":
                 state.toggle_spotter()
+            elif self.path == "/api/spotter/test":  # « Écouter » dans les réglages : à gauche, puis à droite
+                n = int(self.headers.get("Content-Length") or 0)
+                mode = json.loads(self.rfile.read(n) or b"{}").get("mode")
+
+                def _demo(mode=mode):
+                    if mode == "bips":
+                        for side in ["left", "right", "both"]:
+                            state.voice.spot_beep(side)
+                            time.sleep(0.9)
+                    else:
+                        for t in (L("À gauche !", "Car left!"), L("À droite !", "Car right!")):
+                            state.voice.say(t, spot=True)
+
+                threading.Thread(target=_demo, daemon=True).start()
             elif self.path == "/api/show":
                 desktop.open_window(f"http://localhost:{PORT}")
             elif self.path == "/api/update/install":
@@ -927,10 +1293,17 @@ def make_handler(state: State):
                 print("  Arrêt demandé depuis le tableau de bord.")
                 threading.Timer(0.3, lambda: os._exit(0)).start()
                 return
+            elif self.path == "/api/voice/fx":  # effet radio oui / non
+                n = int(self.headers.get("Content-Length") or 0)
+                voices.RADIO_EFFECT = bool(json.loads(self.rfile.read(n) or b"{}").get("on", True))
+                state.radio.cfg["radio_fx"] = voices.RADIO_EFFECT
+                save_config(state.radio.cfg)
+                v._spot_cache.clear()
+                v.say(L("Radio check, voilà le son.", "Radio check, this is the sound."))
             elif self.path == "/api/voice/volume":
                 n = int(self.headers.get("Content-Length") or 0)
                 vol = float(json.loads(self.rfile.read(n) or b"{}").get("v", 1.3))
-                v.volume = max(0.6, min(1.6, vol))
+                v.volume = max(voices.VOL_MIN, min(voices.VOL_MAX, vol))
                 state.radio.cfg["volume"] = v.volume
                 save_config(state.radio.cfg)
                 v.say(L("Radio check, niveau du son.", "Radio check, volume level."))
@@ -946,6 +1319,8 @@ def make_handler(state: State):
                     self.send_response(409)
                     self.end_headers()
                     return
+            elif self.path == "/api/streamdeck":
+                install_streamdeck()
             elif self.path == "/api/lmu/launch":
                 launch_lmu(state.radio.cfg.get("lmu_mode", "ask"), state.radio.cfg.get("game", "lmu"))
             elif self.path == "/api/game":
@@ -962,9 +1337,6 @@ def make_handler(state: State):
                 n = int(self.headers.get("Content-Length") or 0)
                 state.radio.cfg["autolaunch_lmu"] = bool(json.loads(self.rfile.read(n) or b"{}").get("on"))
                 save_config(state.radio.cfg)
-            elif self.path == "/api/asr":
-                n = int(self.headers.get("Content-Length") or 0)
-                state.radio.set_asr(json.loads(self.rfile.read(n) or b"{}").get("mode", "fast"))
             elif self.path == "/api/pttmode":
                 n = int(self.headers.get("Content-Length") or 0)
                 m = json.loads(self.rfile.read(n) or b"{}").get("mode", "hold")
@@ -1012,6 +1384,20 @@ def make_handler(state: State):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            elif self.path == "/api/decouverte":  # mode découverte : on / off / recommencer (Réglages, carte Découvertes)
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n) or b"{}")
+                d = state.disc
+                if req.get("start") or req.get("reset"):
+                    d.start(reset=bool(req.get("reset")))
+                elif req.get("next"):
+                    d.skip()
+                elif req.get("page"):
+                    d.page(str(req["page"]))
+                elif req.get("later"):
+                    d.later()
+                elif req.get("stop") or req.get("on") is False:
+                    d.stop()
             elif self.path == "/api/coaching":
                 n = int(self.headers.get("Content-Length") or 0)
                 on = bool(json.loads(self.rfile.read(n) or b"{}").get("on", True))
@@ -1020,6 +1406,13 @@ def make_handler(state: State):
                 import behavior as _bh
 
                 _bh.set_coach(on)
+            elif self.path == "/api/brake_beep":
+                n = int(self.headers.get("Content-Length") or 0)
+                on = bool(json.loads(self.rfile.read(n) or b"{}").get("on"))
+                state.radio.cfg["brake_beep"] = on
+                save_config(state.radio.cfg)
+                if getattr(state, "reflap", None) is not None:
+                    state.reflap.brake_beep = on
             elif self.path == "/api/coach_race":
                 n = int(self.headers.get("Content-Length") or 0)
                 on = bool(json.loads(self.rfile.read(n) or b"{}").get("on", True))
@@ -1039,6 +1432,39 @@ def make_handler(state: State):
                     state.radio.cfg["encourage"] = lv
                     save_config(state.radio.cfg)
                     set_encourage(lv)
+            elif self.path == "/api/obs":
+                n = int(self.headers.get("Content-Length") or 0)
+                o = json.loads(self.rfile.read(n) or b"{}")
+                cfg = state.radio.cfg
+                cfg["obs_on"] = bool(o.get("on"))
+                try:
+                    port = int(o.get("port") or obsclips.PORT)
+                    cfg["obs_port"] = port if 0 < port < 65536 else obsclips.PORT
+                except (TypeError, ValueError):
+                    cfg["obs_port"] = obsclips.PORT
+                if o.get("password"):  # vide : on garde celui déjà enregistré (il n'est jamais renvoyé à la page)
+                    cfg["obs_password"] = str(o["password"])[:200]
+                save_config(cfg)
+                obsclips.CLIPS.configure(cfg["obs_on"], cfg["obs_port"], cfg.get("obs_password") or "")
+                if cfg["obs_on"]:
+                    obsclips.CLIPS.test()
+            elif self.path == "/api/pilotes":  # ajouter, changer ou oublier un pilote noté (note vide : oublié)
+                n = int(self.headers.get("Content-Length") or 0)
+                o = json.loads(self.rfile.read(n) or b"{}")
+                pilotes.PILOTES.set(str(o.get("nom") or ""), str(o.get("note") or "") or None)
+                body = json.dumps({"pilotes": pilotes.PILOTES.liste(), "rev": pilotes.PILOTES.rev}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            elif self.path == "/api/discord":
+                n = int(self.headers.get("Content-Length") or 0)
+                on = bool(json.loads(self.rfile.read(n) or b"{}").get("on"))
+                state.radio.cfg["discord_status"] = on
+                save_config(state.radio.cfg)
+                discordrpc.PRESENCE.set_on(on)
             elif self.path == "/api/tone":
                 n = int(self.headers.get("Content-Length") or 0)
                 tn = json.loads(self.rfile.read(n) or b"{}").get("tone", "radio")
@@ -1067,6 +1493,58 @@ def make_handler(state: State):
                 phrases.set_driver(nm)
                 if nm:
                     v.say(L(f"Bien reçu, {nm}.", f"Copy that, {nm}."))
+            elif self.path.startswith("/api/site/"):  # site Apex : relier son compte, envoyer ses records, un setup
+                import siteapex
+
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n) or b"{}") if n else {}
+                what = self.path.rsplit("/", 1)[-1]
+                origin = self.headers.get("Origin")
+                ws = state.workshop
+                if self.client_address[0] not in ("127.0.0.1", "::1") or (origin and origin.split("//", 1)[-1] != self.headers.get("Host")):
+                    out = {"ok": False, "why": "refused"}  # seulement depuis la fenêtre d'Apex, sur ce PC (pas une autre page web)
+                elif what == "relier":
+                    out = {"ok": siteapex.start_link()}
+                elif what == "annuler":
+                    siteapex.cancel_link()
+                    out = {"ok": True}
+                elif what == "delier":
+                    siteapex.unlink()
+                    out = {"ok": True}
+                elif what == "tours":
+                    siteapex.set_laps(bool(req.get("on")))
+                    out = {"ok": True}
+                elif what == "trophees":
+                    siteapex.set_trophies(bool(req.get("on")))
+                    out = {"ok": True}
+                elif what == "setup":
+                    import share
+
+                    f, _text = share.setup_file(ws, state.track(), state.acevo_ws)
+                    evo = state.track().endswith("(AC EVO)")
+                    out = (
+                        {"ok": False, "why": "no-track"}  # le jeu n'est pas lancé : Apex ne sait pas sur quel circuit tu es
+                        if not state.track()
+                        else siteapex.share_setup(
+                            f,
+                            state.track(),
+                            (state.acevo_ws.car if evo and state.acevo_ws else "") or getattr(ws, "model", "") or getattr(ws, "car", ""),
+                            str(req.get("titre") or ""),
+                            str(req.get("note") or ""),
+                            "" if evo else getattr(ws, "car_class", "") or "",
+                        )
+                        if f
+                        else {"ok": False, "why": "no-file"}
+                    )
+                else:
+                    out = {"ok": False}
+                body = json.dumps(out).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             elif self.path.startswith("/api/share/"):
                 import share
 
@@ -1089,19 +1567,28 @@ def make_handler(state: State):
                             )
                         )
                         out = {"ok": sent, "set": True, "why": why}
+                elif what == "trophees":  # image de la page Trophées : enregistrée, presse-papiers (Ctrl+V dans Discord), Explorateur
+                    import trophees
+
+                    f = trophees.save_image(req.get("png"))
+                    out = share_file(f) if f else {"ok": False}
                 elif what == "text":  # message de chronos / débrief : vers l'équipe
                     sent, why = share.post(str(req.get("text", ""))[:1900])
                     out = {"ok": sent, "why": why}
                 elif what == "setup":  # fichier setup : presse-papiers, ou équipe
-                    f, text = share.setup_file(state.workshop, state.track())
+                    f, text = share.setup_file(state.workshop, state.track(), state.acevo_ws)
                     if not f:
-                        out = {"ok": False, "why": "no-file"}
+                        out = {"ok": False, "why": "no-file" if state.track() else "no-track"}
                     elif req.get("team"):
                         sent, why = share.post(text, f)
                         out = {"ok": sent, "why": why, "file": f.name}
                     else:
                         out = {"ok": share.copy_file(f), "file": f.name, "text": text}
-                        share.open_discord("setups", "lmu")
+                        share.open_discord("setups", "acevo" if state.track().endswith("(AC EVO)") else "lmu")
+                    if out.get("ok"):
+                        import trophees
+
+                        trophees.count("partages")  # trophée « Partageur »
                 body = json.dumps(out).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -1109,6 +1596,18 @@ def make_handler(state: State):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            elif self.path == "/api/crash/send":  # bandeau après un plantage : le journal du lancement d'avant
+                info = CRASH_INFO or {}
+                res = share_file(Path(info["path"])) if info.get("path") else {"ok": False}
+                body = json.dumps(res).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            elif self.path == "/api/crash/hide":
+                hide_crash()
             elif self.path == "/api/journal":
                 body = json.dumps(send_journal()).encode()
                 self.send_response(200)
@@ -1117,6 +1616,10 @@ def make_handler(state: State):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            elif self.path == "/api/daltonien":  # ⚙️ Réglages → Langue et apparence → Couleurs pour daltonien
+                n = int(self.headers.get("Content-Length") or 0)
+                state.radio.cfg["daltonien"] = bool(json.loads(self.rfile.read(n) or b"{}").get("on"))
+                save_config(state.radio.cfg)
             elif self.path == "/api/accent":
                 n = int(self.headers.get("Content-Length") or 0)
                 a = json.loads(self.rfile.read(n) or b"{}").get("accent", "bleu")
@@ -1126,7 +1629,49 @@ def make_handler(state: State):
             elif self.path == "/api/shortcut/clear":
                 n = int(self.headers.get("Content-Length") or 0)
                 state.radio.clear_shortcut(json.loads(self.rfile.read(n) or b"{}").get("target", ""))
-            elif self.path in ("/api/setup/select", "/api/setup/create", "/api/setup/restore", "/api/setup/mode"):
+            elif self.path in {"/api/setup/acevo/select", "/api/setup/acevo/create", "/api/setup/acevo/limite"}:
+                n = int(self.headers.get("Content-Length") or 0)
+                req = json.loads(self.rfile.read(n) or b"{}")
+                aw = state.acevo_ws
+                if aw is None:
+                    out = {"ok": False, "error": L("L'atelier AC EVO n'est pas prêt.", "The AC EVO workshop isn't ready.")}
+                elif self.path.endswith("limite"):  # « le jeu ne l'a pas pris » : limite du réglage sur cette voiture
+                    try:
+                        out = aw.limit_hit(str(req.get("id") or ""), float(req.get("from")), float(req.get("to")))
+                    except (TypeError, ValueError):
+                        out = {"ok": False}
+                elif self.path.endswith("select"):
+                    prev = aw.current()
+                    try:
+                        aw.select(str(req.get("file") or ""))
+                        out = {"ok": True}
+                        if prev and prev != req.get("file"):
+                            state.beh.reset_analysis()  # autre setup : l'analyse repart de zéro pour juger celui-là
+                    except FileNotFoundError:
+                        out = {"ok": False, "error": L("Ce setup n'existe plus.", "This setup no longer exists.")}
+                else:
+                    out = aw.create(
+                        req.get("ids") or [], state.beh.issues, state.beh.setup_findings(), getattr(state.workshop, "mode", "Course")
+                    )
+                    if out.get("ok"):
+                        import trophees
+
+                        trophees.count("atelier")  # trophée « Atelier setup », comme les versions APEX de LMU
+                        state.beh.reset_analysis()
+                        name = out["file"][: -len(".carsetup")]
+                        state.eng.say(
+                            None,
+                            L(f"C'est enregistré dans {name}. Charge-le au garage.", f"Saved as {name}. Load it in the garage."),
+                            elapsed=state.snap.elapsed,
+                        )
+                body = json.dumps(out).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            elif self.path in ("/api/setup/select", "/api/setup/create", "/api/setup/restore", "/api/setup/mode", "/api/setup/parked"):
                 n = int(self.headers.get("Content-Length") or 0)
                 req = json.loads(self.rfile.read(n) or b"{}")
                 ws, tr = state.workshop, state.track()
@@ -1134,6 +1679,14 @@ def make_handler(state: State):
                     ws.set_mode(req["mode"])
                 if self.path.endswith("mode"):
                     out = {"error": None}
+                elif self.path.endswith("parked"):  # conseils mis de côté : appliquer ou oublier
+                    if req.get("drop"):
+                        ws.drop_parked(tr, req.get("keys") or [])
+                        out = {"error": None}
+                    else:
+                        out = ws.apply_parked(tr, req.get("keys") or [], req.get("as_name"))
+                        if not out.get("error"):
+                            state.beh.reset_analysis()
                 elif self.path.endswith("restore"):
                     out = ws.restore(tr, int(req.get("version") or 0))
                     if not out.get("error"):
@@ -1160,7 +1713,7 @@ def make_handler(state: State):
                     prop = ws.propose(
                         tr,
                         state.beh.issues,
-                        state.beh.tyre_findings,
+                        state.beh.setup_findings(),
                         state.beh.live_controls(tr),
                         state.fuel.suggest(tr, getattr(state.workshop, "mode", "Course")),
                         state.beh.brake_peaks,
@@ -1168,8 +1721,28 @@ def make_handler(state: State):
                     )
                     keep = set(req.get("keys") or [])
                     chosen = [c for c in prop["changes"] if f"{c['section']}|{c['key']}" in keep]
-                    out = ws.create(tr, chosen)
-                    if not out.get("error"):
+                    # 27/12 : « version 11 » puis « version 12 » 12 s après, la même chose (double clic sur Créer)
+                    sig = (tr, ws.mode, tuple(sorted(keep)), req.get("as_name"))
+                    last = getattr(state, "_last_create", None)
+                    if last and last[0] == sig and time.monotonic() - last[1] < 60 and last[2]:
+                        out = dict(last[2], again=True)
+                    else:
+                        out = ws.create(tr, chosen, as_name=req.get("as_name"))
+                        state._last_create = (sig, time.monotonic(), out if not out.get("error") else None)
+                    if out.get("again"):
+                        pass  # déjà créé il y a quelques secondes : on ne refait ni fichier ni annonce
+                    elif not out.get("error"):  # les conseils pas cochés : mis de côté pour plus tard
+                        ws.park(tr, [c for c in prop["changes"] if f"{c['section']}|{c['key']}" not in keep])
+                    if out.get("again") or out.get("error"):
+                        pass
+                    elif out.get("variant"):
+                        state.beh.reset_analysis()
+                        state.eng.say(
+                            None,
+                            L(f"C'est enregistré dans {out['file'][:-4]}.", f"Saved as {out['file'][:-4]}."),
+                            elapsed=state.snap.elapsed,
+                        )
+                    else:
                         state.beh.reset_analysis()
                         state.eng.say(
                             None,
@@ -1222,7 +1795,7 @@ def make_handler(state: State):
                     else:  # l'ancienne voix prévient ; la nouvelle se présentera une fois téléchargée
                         v.say(
                             L(
-                                f"Je télécharge la voix de {name}, {'elle' if voices.engineer_female() else 'il'} prend la radio dans une minute.",
+                                f"Je télécharge la voix {'d' + chr(39) if name[:1].lower() in 'aeiouyéèh' else 'de '}{name}, {'elle' if voices.engineer_female() else 'il'} prend la radio dans une minute.",
                                 f"Downloading {name}'s voice, it'll take over the radio in a minute.",
                             ),
                             urgent=True,
@@ -1316,6 +1889,18 @@ def find_running() -> int | None:
         if is_apex(port):
             return port
     return None
+
+
+def acevo_info(state) -> dict | None:
+    """L'atelier d'AC EVO (setups .carsetup) quand le circuit en cours (ou le dernier) est d'AC EVO, sinon None."""
+    aw = getattr(state, "acevo_ws", None)
+    tr = state.track() or ""
+    if aw is None or not tr.endswith("(AC EVO)"):
+        return None
+    try:
+        return aw.state(state.beh.issues, state.beh.setup_findings(), getattr(state.workshop, "mode", "Course"))
+    except Exception as e:  # un fichier abîmé ne doit pas casser la page de l'atelier
+        return {"ok": False, "game": "acevo", "error": str(e)[:200], "files": [], "values": [], "changes": []}
 
 
 def live_team(state) -> dict | None:
@@ -1484,8 +2069,65 @@ class _Tee:
 
 LMU_STEAM_ID = 2399420
 ACEVO_STEAM_ID = 3058630  # Assetto Corsa EVO
+
+
+STREAMDECK_PLUGIN = Path(__file__).resolve().parent / "streamdeck" / "Apex Radio Stream Deck.streamDeckPlugin"
+
+
+def install_streamdeck() -> bool:
+    """Ouvre le plugin Stream Deck livré avec Apex (21/12, Laurent : on ne savait pas où le télécharger) : le logiciel
+    Stream Deck l'installe tout seul. Sans le fichier (copie de travail, mode portable) : la page des versions."""
+    if sys.platform != "win32":
+        return False
+    try:
+        if STREAMDECK_PLUGIN.exists():
+            os.startfile(str(STREAMDECK_PLUGIN))
+        else:
+            os.startfile("https://github.com/ApexRadio/apex-radio/releases/latest")
+        return True
+    except OSError as e:
+        print(f"  Stream Deck : impossible d'ouvrir le plugin ({e})")
+        return False
+
+
+def damage_ui(snap, damage=None) -> dict | None:
+    """Schéma des dégâts du tableau de bord (20/12, demande d'un pilote) : 8 zones de carrosserie (ordre de l'overlay),
+    état en %, crevaisons, roues perdues, et pour LMU l'aéro et les suspensions lus dans l'écran Réparation."""
+    if not getattr(snap, "on_track", False):
+        return None
+    try:
+        import overlays
+
+        z = overlays.damage_zones(snap)
+        w = getattr(damage, "wear", None) or {}
+        susp = [v if isinstance(v, (int, float)) else None for v in (w.get("susp") or [])[:4]]
+        return {
+            "zones": z,
+            "pct": overlays.damage_pct(z),
+            "flat": list(getattr(snap, "flat", None) or [False] * 4),
+            "off": list(getattr(snap, "wheel_off", None) or [False] * 4),
+            "aero": w.get("aero"),
+            "susp": susp or None,
+        }
+    except Exception:
+        return None
+
+
 AMS2_STEAM_ID = 1066890  # Automobilista 2
-GAME_NAMES = {"lmu": "Le Mans Ultimate", "acevo": "Assetto Corsa EVO", "ams2": "Automobilista 2"}
+R3E_STEAM_ID = 211500  # RaceRoom Racing Experience
+ACC_STEAM_ID = 805550  # Assetto Corsa Competizione
+RF2_STEAM_ID = 365960  # rFactor 2
+AC1_STEAM_ID = 244210  # Assetto Corsa
+GAME_NAMES = {
+    "lmu": "Le Mans Ultimate",
+    "acevo": "Assetto Corsa EVO",
+    "ams2": "Automobilista 2",
+    "r3e": "RaceRoom",
+    "acc": "Assetto Corsa Competizione",
+    "rf2": "rFactor 2",
+    "ac1": "Assetto Corsa",
+    "iracing": "iRacing",
+}
 
 
 def _steam_exe() -> str | None:
@@ -1610,6 +2252,24 @@ def sd_state(state) -> dict:
     return out
 
 
+def launch_iracing() -> bool:
+    """Ouvre l'interface d'iRacing (installée hors Steam en général)."""
+    if sys.platform != "win32":
+        return False
+    import os
+    import subprocess
+
+    for root in (os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), os.environ.get("ProgramFiles", r"C:\Program Files")):
+        exe = Path(root) / "iRacing" / "ui" / "iRacingUI.exe"
+        if exe.exists():
+            try:
+                subprocess.Popen([str(exe)], cwd=str(exe.parent))
+                return True
+            except Exception:
+                pass
+    return launch_steam_game(266410, "iRacing")
+
+
 def launch_lmu(mode: str = "ask", game: str = "lmu") -> bool:
     """Lance Le Mans Ultimate par Steam. mode « ask » : steam.exe -applaunch (Steam propose ses options s'il y en a) ;
     « normal » / « vr » / « openxr » : on demande directement cette option à Steam (steam://launch/<id>/<type>)."""
@@ -1617,6 +2277,16 @@ def launch_lmu(mode: str = "ask", game: str = "lmu") -> bool:
         return launch_steam_game(ACEVO_STEAM_ID, "Assetto Corsa EVO")
     if game == "ams2":
         return launch_steam_game(AMS2_STEAM_ID, "Automobilista 2")
+    if game == "r3e":
+        return launch_steam_game(R3E_STEAM_ID, "RaceRoom")
+    if game == "acc":
+        return launch_steam_game(ACC_STEAM_ID, "Assetto Corsa Competizione")
+    if game == "rf2":
+        return launch_steam_game(RF2_STEAM_ID, "rFactor 2")
+    if game == "ac1":
+        return launch_steam_game(AC1_STEAM_ID, "Assetto Corsa")
+    if game == "iracing":
+        return launch_iracing()
     url = f"steam://rungameid/{LMU_STEAM_ID}"
     try:
         if sys.platform == "win32":
@@ -1686,16 +2356,117 @@ def _prune_journaux(keep: int = 20) -> None:
         pass
 
 
+# fins normales d'Apex (bouton Quitter, fenêtre fermée, icône, mise à jour, 2e lancement) : ce qu'elles écrivent au journal
+CLEAN_END = ("Arrêt demandé", "Fenêtre fermée", "Fin normale d'Apex", "Mise à jour : installation")
+CRASH_INFO: dict | None = None  # le lancement d'avant s'est arrêté net : bandeau « envoyer mon journal »
+
+
+def _boot_time() -> float | None:
+    """Heure du démarrage de Windows (None ailleurs)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+
+        k = ctypes.WinDLL("kernel32")  # à part : ne touche pas aux réglages ctypes des autres bibliothèques
+        k.GetTickCount64.restype = ctypes.c_uint64
+        return time.time() - k.GetTickCount64() / 1000.0
+    except Exception:
+        return None
+
+
+def _session_start() -> float | None:
+    """Heure d'ouverture de la session Windows (lancement de l'Explorateur), sinon du démarrage du PC.
+    Avec le démarrage rapide de Windows, le compteur depuis le démarrage ne repart pas de zéro à chaque allumage,
+    mais la session, elle, est rouverte : l'Explorateur est relancé."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        u, k = ctypes.WinDLL("user32"), ctypes.WinDLL("kernel32")
+        u.GetShellWindow.restype = wintypes.HWND
+        u.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        u.GetWindowThreadProcessId.restype = wintypes.DWORD
+        k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k.OpenProcess.restype = wintypes.HANDLE
+        k.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        k.GetProcessTimes.restype = wintypes.BOOL
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        pid = wintypes.DWORD(0)
+        hwnd = u.GetShellWindow()
+        if hwnd:
+            u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        h = k.OpenProcess(0x1000, False, pid.value) if pid.value else None  # PROCESS_QUERY_LIMITED_INFORMATION
+        if h:
+            try:
+                t = [wintypes.FILETIME() for _ in range(4)]
+                if k.GetProcessTimes(h, *(ctypes.byref(x) for x in t)):
+                    ft = (t[0].dwHighDateTime << 32) | t[0].dwLowDateTime
+                    if ft:
+                        return ft / 1e7 - 11644473600  # FILETIME (depuis 1601, par 100 ns) -> secondes depuis 1970
+            finally:
+                k.CloseHandle(h)
+    except Exception:
+        pass
+    return _boot_time()
+
+
+def _installed_time() -> float | None:
+    """Heure où les fichiers d'Apex ont été installés (ou mis à jour)."""
+    try:
+        return Path(__file__).stat().st_mtime
+    except OSError:
+        return None
+
+
+def previous_crash(path: Path, boot: float | None = None, updated: float | None = None) -> dict | None:
+    """23/12 : Apex s'était fermé deux fois tout seul pendant le tuto, sans rien dire, et il a fallu aller chercher le
+    journal. Le journal d'avant finit-il net (pas de fin normale) ? On ne dit rien si la session Windows a été rouverte
+    depuis (`boot` : PC éteint avec Apex ouvert, ce qui arrive souvent le soir : 3 journaux sur 4 jours chez Laurent),
+    ni si Apex a été mis à jour depuis (`updated` : l'installateur ferme Apex, et c'était l'ancienne version)."""
+    try:
+        st = path.stat()
+        if st.st_size <= 200:
+            return None
+        with open(path, "rb") as f:
+            f.seek(max(0, st.st_size - 6000))
+            tail = f.read().decode("utf-8", "replace")
+    except OSError:
+        return None
+    if any(m in tail for m in CLEAN_END):
+        return None  # fin normale (une exception attrapée ensuite peut aussi s'écrire en « Windows fatal exception »)
+    if updated is not None and st.st_mtime < updated:
+        return None
+    fatal = "Fatal Python error" in tail or "Windows fatal exception" in tail
+    if not fatal and boot is not None and st.st_mtime < boot:
+        return None  # le PC a été éteint ou redémarré avec Apex ouvert
+    return {"when": time.strftime("%Hh%M", time.localtime(st.st_mtime)), "mtime": st.st_mtime, "fatal": fatal}
+
+
+def hide_crash() -> None:
+    """Bandeau du plantage fermé (×) : on ne le remontre plus pendant ce lancement."""
+    global CRASH_INFO
+    CRASH_INFO = None
+
+
 def keep_previous_journal() -> None:
     """Au lancement, le journal précédent est gardé dans Documents/Apex Radio/journaux (avant, il était effacé :
-    il fallait l'envoyer avant de relancer Apex)."""
+    il fallait l'envoyer avant de relancer Apex). S'il s'est arrêté net, on propose de l'envoyer (CRASH_INFO)."""
+    global CRASH_INFO
     src = LOCAL / "journal.txt"
     try:
         if src.exists() and src.stat().st_size > 200:
+            crash = previous_crash(src, _session_start(), _installed_time())
             JOURNAUX.mkdir(parents=True, exist_ok=True)
             stamp = time.strftime("%Y-%m-%d %Hh%M", time.localtime(src.stat().st_mtime))
-            shutil.copyfile(src, JOURNAUX / f"journal Apex {stamp}.txt")
+            dst = JOURNAUX / f"journal Apex {stamp}.txt"
+            shutil.copyfile(src, dst)
             _prune_journaux()
+            if crash:
+                crash["path"] = str(dst)
+                CRASH_INFO = crash
     except OSError:
         pass
 
@@ -1712,6 +2483,11 @@ def send_journal() -> dict:
         _prune_journaux()
     except OSError as e:
         return {"ok": False, "error": e.__class__.__name__}
+    return share_file(dst)
+
+
+def share_file(dst: Path) -> dict:
+    """Met un fichier dans le presse-papiers (Ctrl+V dans Discord le colle comme un fichier) et le montre dans l'Explorateur."""
     clip = False
     if sys.platform == "win32":
         import subprocess
@@ -1732,6 +2508,69 @@ def send_journal() -> dict:
     return {"ok": True, "clip": clip, "path": str(dst)}
 
 
+def ov_data(state, need: str | None = None) -> dict:
+    """Données des overlays en jeu (/api/ov), tirées du dernier état envoyé au tableau de bord.
+    `need` : bloc demandé par une page VR (OpenKneeboard) ; on le calcule même s'il n'est pas coché pour l'écran."""
+    import overlays
+    from types import SimpleNamespace
+
+    with state.lock:
+        raw = state.payload
+    ov = getattr(state, "ov", None)
+    cfg = ov.cfg if ov else overlays.DEFAULT
+    vr = getattr(state, "_vr_need", None)
+    if vr is None:
+        vr = state._vr_need = {}
+    if need in overlays.BLOCKS:
+        vr[need] = time.monotonic()
+    live = [b for b, t in vr.items() if time.monotonic() - t < 5 and not cfg.get(b)]
+    if live:
+        cfg = {**cfg, **dict.fromkeys(live, True)}
+    # les petites pages interrogent Apex plusieurs fois par seconde : on ne relit l'état complet (gros JSON)
+    # qu'une fois par mise à jour (5 fois/s), pas à chaque demande (perte d'images par seconde, 07/12)
+    cache = getattr(state, "_ov_cache", None)
+    key = (id(raw), json.dumps(cfg, sort_keys=True))
+    if not cache or cache[0] != key:
+        try:
+            d = json.loads(raw or b"{}")
+        except ValueError:
+            d = {}
+        out = overlays.data(
+            # 21/12 : les suspensions (lues par Damage dans l'écran Réparation de LMU) ne sont pas dans « snap »
+            SimpleNamespace(**(d.get("snap") or {}), susp_dmg=(d.get("damage") or {}).get("susp")),
+            d.get("times") or {},
+            d.get("radio") or [],
+            cfg,
+            plan=d.get("plan") or {},
+            ref=getattr(questions.LAPTIMES, "ref", None),  # temps de passage du tour de référence : écarts du relatif
+        )
+        out.update({"accent": d.get("accent", "bleu"), "lang": d.get("lang", "fr"), "dalto": bool(d.get("daltonien"))})
+        if cfg.get("radar"):
+            import radar as _radar
+
+            out["_ci"] = _radar.class_info((d.get("snap") or {}).get("cars"))
+        state._ov_cache = cache = (key, out)
+    out = dict(cache[1])
+    ci = out.pop("_ci", None)
+    rd = getattr(state, "radar", None)
+    if cfg.get("radar"):
+        out["radar"] = rd.view(ci, cfg.get("radar_range", 30)) if rd else {"cars": [], "live": False}
+    out["moving"] = bool(ov and ov.moving)
+    mp = getattr(state, "map", None)
+    if mp is not None:  # la carte recharge son tracé quand on change de circuit (ou quand il s'apprend)
+        out["mapv"], out["mapt"] = mp.version, mp.track
+    d_ = getattr(state, "disc", None)
+    if d_ is not None and d_.on:
+        snap_ = getattr(state, "snap", None)
+        out["tuto"] = d_.info(getattr(snap_, "game", "lmu") or "lmu")
+    fast = getattr(state, "fast", None)
+    if out.get("dash") is not None and fast and time.monotonic() - getattr(state, "fast_t", 0) < 0.5:
+        out["dash"] = overlays.dash_fast(out["dash"], fast)  # compteur fluide (50 fois/s)
+    if out.get("inp") is not None and fast and time.monotonic() - getattr(state, "fast_t", 0) < 0.5:
+        out["inp"] = overlays.inputs_fast(out["inp"], fast)
+    return out
+
+
 def main() -> None:
     global PHONE_URL, PORT
     # une 2e fenêtre lancée pendant qu'Apex tourne ne doit pas effacer le journal de celui qui tourne
@@ -1743,7 +2582,15 @@ def main() -> None:
     log = open(LOCAL / "journal.txt", "w", encoding="utf-8")
     sys.stdout = _Tee(sys.stdout, log)
     sys.stderr = _Tee(sys.stderr, log)
+    try:  # 23/12 : si Apex se ferme d'un coup (plantage dans une bibliothèque), ce que faisait chaque fil va au journal
+        import faulthandler
+
+        faulthandler.enable(file=log, all_threads=True)
+    except Exception:
+        pass
     print(f"Python {sys.version.split()[0]} · {sys.platform}")
+    if CRASH_INFO:
+        print(f"  Le lancement d'avant s'est arrêté net vers {CRASH_INFO['when']} : journal gardé, bandeau « envoyer mon journal ».")
     # (1.2.10 mettait Apex en priorité « inférieure à la normale » : quand le jeu occupe le processeur, la lecture
     # rapide (spotter, analyse du setup) n'était plus assez souvent lue. On reste en priorité normale.)
     ensure_packages()
@@ -1789,9 +2636,34 @@ def main() -> None:
     if not args.demo:
         threading.Thread(target=autolaunch_lmu, args=(state,), daemon=True).start()
     UPD.start()
+    if not args.demo:  # site Apex : records à envoyer (si le joueur l'a choisi), vérification du compte relié
+        import laptimes
+        import siteapex
+
+        laptimes.RECORD_HOOKS.append(siteapex.kick)
+        import defi
+
+        laptimes.LAP_HOOKS.append(defi.on_lap)  # défi de la semaine (meilleur tour de la semaine sur le circuit tiré)
+        import debrief as _deb
+
+        def _trophees_plus_tard() -> None:  # au damier : une minute plus tard, le dernier tour est dans le débrief
+            t = threading.Timer(60, siteapex.kick)
+            t.daemon = True  # ne retient pas la fermeture d'Apex
+            t.start()
+
+        _deb.END_HOOKS.append(_trophees_plus_tard)
+        siteapex.start()
+        threading.Thread(target=_usage_loop, daemon=True, name="usage").start()
     url = f"http://localhost:{PORT}"
     print("=" * 56)
-    print(f"  APEX//RADIO {UPD.version} — " + ("MODE DÉMO" if args.demo else "Le Mans Ultimate / Assetto Corsa EVO / Automobilista 2"))
+    print(
+        f"  APEX//RADIO {UPD.version} — "
+        + (
+            "MODE DÉMO"
+            if args.demo
+            else "Le Mans Ultimate / Assetto Corsa EVO / Assetto Corsa / Automobilista 2 / RaceRoom / ACC / rFactor 2 / iRacing"
+        )
+    )
     print(f"  Tableau de bord : {url}")
     print(f"  Sur téléphone : {PHONE_URL}")
     print(f"  Tes données : {DATA}")
@@ -1809,6 +2681,24 @@ def main() -> None:
     if tray_ok:
         state.tray = tray
         tray.run(detached=True)  # icône près de l'horloge, à côté de la fenêtre
+    import overlays
+
+    def _save_ov(c: dict) -> None:
+        state.radio.cfg["overlays"] = c
+        save_config(state.radio.cfg)
+        import laptimes
+
+        laptimes.DELTA_REF = c.get("delta_ref", "session")  # delta de l'overlay : séance ou record
+
+    state.ov = overlays.Overlays(
+        url, state.radio.cfg.get("overlays"), _save_ov, lambda: (state.snap, list(state.eng.radio) if state.eng else [])
+    )
+    state.ov.radar = getattr(state, "radar", None)
+    state.ov.tuto = lambda: bool(getattr(state, "disc", None) and state.disc.on)
+    import laptimes
+
+    laptimes.DELTA_REF = state.ov.cfg.get("delta_ref", "session")
+    desktop.ON_SHOWN.append(state.ov.start)  # overlays : une fois la fenêtre Apex ouverte (boucle pywebview lancée)
     win = desktop.AppWindow(url, hide_on_close=tray_ok, on_hidden=tray.hint if tray_ok else None)
     if not args.no_browser and win.available():
         try:
@@ -1822,7 +2712,7 @@ def main() -> None:
     try:
         threading.Event().wait()  # la radio tourne jusqu'à « Quitter » (bouton ⏻ ou icône)
     except KeyboardInterrupt:
-        pass
+        print("  Fin normale d'Apex (Ctrl+C).")
 
 
 if __name__ == "__main__":

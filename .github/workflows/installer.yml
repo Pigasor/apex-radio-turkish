@@ -9,6 +9,10 @@ on:
         description: "Construire seulement le paquet Microsoft Store (pas d'installateur, pas de publication, pas d'annonce)"
         type: boolean
         default: false
+      sans_annonce:
+        description: "Ne pas annoncer sur Discord (version de test annoncée à la main dans un autre salon)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -34,7 +38,7 @@ jobs:
           # fichiers de l'appli
           $files = Get-ChildItem -File | Where-Object { $_.Name -notin @("Lancer.bat", "Demo.bat", "build_public.py", ".gitignore", ".gitattributes", "CLAUDE.md", "CHANGELOG.md", "STATUS.md", "justfile", "pyproject.toml", "uv.lock", ".python-version", ".git-blame-ignore-revs") }
           Copy-Item $files build\app\
-          Copy-Item -Recurse ui, vendor, traductions build\app\
+          Copy-Item -Recurse ui, vendor, traductions, ac1_app build\app\
           # lanceur ApexRadio.exe (compilateur C# de .NET Framework, présent sur Windows)
           $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           & $csc /nologo /codepage:65001 /target:winexe /optimize+ /win32icon:apex.ico /r:System.Windows.Forms.dll /out:build\app\ApexRadio.exe launcher\ApexRadio.cs
@@ -68,6 +72,41 @@ jobs:
           }
           Get-ChildItem -Recurse $m -File | ForEach-Object { "{0,12:N0}  {1}" -f $_.Length, $_.FullName }
           build\app\python\python.exe -c "from faster_whisper import WhisperModel; WhisperModel(r'build\app\bundled\whisper\small', device='cpu', compute_type='int8'); from piper import PiperVoice; PiperVoice.load(r'build\app\bundled\tr_TR-dfki-medium.onnx', config_path=r'build\app\bundled\tr_TR-dfki-medium.onnx.json'); print('modèles OK')"
+
+      - name: Module de données rFactor 2 (compilé depuis plugins/rf2/source, GPL v3)
+        shell: cmd
+        # si la compilation échoue, l'installateur sort quand même (seul rFactor 2 n'aura pas son module)
+        continue-on-error: true
+        run: |
+          for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath`) do set VS=%%i
+          call "%VS%\VC\Auxiliary\Build\vcvars64.bat"
+          mkdir build\app\plugins\rf2
+          cd plugins\rf2\source
+          cl /nologo /LD /O2 /MT /EHsc /fp:fast /W1 /DWIN32 /DNDEBUG /D_WINDOWS /D_USRDLL /DINTERNALSPLUGIN_EXPORTS /D_CRT_SECURE_NO_DEPRECATE /IInclude Source\DirectMemoryReader.cpp Source\rFactor2SharedMemoryMap.cpp Source\Utils.cpp Source\ISIInternalsDump.cpp /Fe:..\..\..\build\app\plugins\rf2\rFactor2SharedMemoryMapPlugin64.dll /link psapi.lib advapi32.lib
+          if errorlevel 1 exit /b 1
+          copy LICENSE ..\..\..\build\app\plugins\rf2\LICENSE.txt
+          copy README.md ..\..\..\build\app\plugins\rf2\README.md
+          del ..\..\..\build\app\plugins\rf2\*.lib ..\..\..\build\app\plugins\rf2\*.exp 2>nul
+          dir ..\..\..\build\app\plugins\rf2
+
+      - name: Plugin Stream Deck (livré avec l'appli et joint à la version)
+        shell: pwsh
+        continue-on-error: true
+        working-directory: streamdeck
+        run: |
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw "npm ci" }
+          node build.mjs
+          if ($LASTEXITCODE -ne 0) { throw "build.mjs" }
+          ..\build\app\python\python.exe profile\build_profile.py
+          if ($LASTEXITCODE -ne 0) { throw "profils" }
+          npx streamdeck pack com.apexradio.streamdeck.sdPlugin --output dist --force
+          if ($LASTEXITCODE -ne 0) { throw "pack" }
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force ..\build\app\streamdeck, ..\dist | Out-Null
+          Copy-Item dist\com.apexradio.streamdeck.streamDeckPlugin "..\build\app\streamdeck\Apex Radio Stream Deck.streamDeckPlugin"
+          Copy-Item dist\com.apexradio.streamdeck.streamDeckPlugin "..\dist\ApexRadio-StreamDeck-$v.streamDeckPlugin"
+          Get-ChildItem ..\dist
 
       - name: Test de démarrage (import de l'appli)
         shell: pwsh
@@ -169,7 +208,9 @@ jobs:
           tag_name: v${{ steps.v.outputs.version }}
           name: Apex Radio ${{ steps.v.outputs.version }}
           body_path: installer/release-notes.md
-          files: dist/*.exe
+          files: |
+            dist/*.exe
+            dist/*.streamDeckPlugin
 
       - name: Annonce sur Discord (nouvelle version seulement)
         if: ((github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')) && steps.known.outputs.existed == 'false') && !inputs.essai_store
@@ -200,10 +241,12 @@ jobs:
           make_latest: false
           target_commitish: ${{ github.sha }}
           body: "Version de test, pas encore publiée / Test build, not released yet."
-          files: dist/*.exe
+          files: |
+            dist/*.exe
+            dist/*.streamDeckPlugin
 
-      - name: Annonce accès anticipé sur Discord (nouvelle version de test seulement)
-        if: (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && steps.knowntest.outputs.existed == 'false') && !inputs.essai_store
+      - name: Annonce de la version de test sur Discord (#versions-test, nouvelle version de test seulement)
+        if: (github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && steps.knowntest.outputs.existed == 'false') && !inputs.essai_store && !inputs.sans_annonce
         continue-on-error: true
         shell: pwsh
         env:

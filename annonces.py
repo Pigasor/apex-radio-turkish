@@ -18,6 +18,8 @@ DEFAULT = {
     "jaunes_leves": False,  # « drapeaux jaunes levés » : coupé par défaut (info en trop selon les joueurs, 28/11)
     "trafic": True,  # « GT3 plus lente devant, tu es dans ses roues dans 20 s » (multiclasse)
     "bip": True,  # petit bip quand on appuie sur le bouton radio
+    # spotter : « voix » (« à gauche ! ») ou « bips » (bips dans l'oreille du côté de la voiture), 17/12
+    "spotter_son": "voix",
 }
 
 CFG: dict = {}
@@ -33,8 +35,13 @@ def load(saved: dict | None) -> dict:
             out[k].update({s: bool(x) for s, x in v.items() if s in SESSIONS})
         elif k == "ecarts" and v in ("chaque", "normal", "demande"):
             out[k] = v
+        elif k == "spotter_son" and v in {"voix", "bips"}:
+            out[k] = v
         elif isinstance(out[k], bool):
             out[k] = bool(v)
+    # drapeaux jaunes : plus d'option depuis le 10/12. Apex n'annonce que le danger réel (voiture arrêtée devant toi),
+    # ça doit toujours passer ; « jaunes levés » ne sert plus à rien
+    out["jaunes"], out["jaunes_leves"] = True, False
     CFG.clear()
     CFG.update(out)
     return out

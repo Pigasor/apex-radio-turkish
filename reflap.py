@@ -12,16 +12,21 @@ from __future__ import annotations
 import json
 import random
 import re
+import statistics
 import threading
 import time
 
-from i18n import L
+from i18n import L, dec
 from paths import DATA
 
 REFS = DATA / "references"
 LAPS = DATA / "laps"  # courbes des tours (meilleur + derniers) pour la page « Comparer mes tours »
 NBIN = 500  # points par tour (tous les 0,2 % de tour : ~10 m sur un circuit de 5 km)
 RECENT = 10  # derniers tours propres gardés
+COSTLY = DATA / "virages.json"  # par voiture et circuit : les virages où tu perdais le plus, pour le briefing suivant
+COSTLY_LAPS = 4  # tours propres (calmes) avant de classer les virages
+COSTLY_MIN = 0.05  # s : en dessous, rien à signaler
+BEEP_LEAD = 0.12  # s : bip de freinage joué un peu avant le point, le temps que le son arrive au casque
 
 
 def _extra(trace, extra) -> dict:
@@ -91,11 +96,24 @@ APPROACH = 0.06  # on cherche le freinage jusqu'à 6 % de tour avant le virage
 EXIT = 0.04  # et la remise des gaz jusqu'à 4 % après
 GAP = {"course": 240.0}  # s entre deux conseils (en course on parle moins : ~1 tous les 2 tours)
 GAP_DEFAULT = 40.0
+CUE_LEAD = 12.0  # s : le conseil est dit au plus tôt 12 s avant le virage (au tour suivant)
+CUE_MIN = 3.0  # s : à moins de 3 s du virage, trop tard pour le dire
 
 
 def _rel(f: float, start: float) -> float:
     """Distance (en fraction de tour, avec signe) entre la position f et le début du virage."""
     return (f - start + 0.5) % 1 - 0.5
+
+
+def cue_text(msg: str, between: int = 0) -> str:
+    """« Virage 5 : tu freines trop tôt… » → « Prochain virage : tu freines trop tôt… » (toutes les langues :
+    on enlève ce qui précède le premier deux-points). Un virage à passer avant (chicane) : « Au virage d'après : »."""
+    body = re.sub(r"^[^:]{1,30}?\s?:\s*", "", msg, count=1)
+    head = L("Au virage d'après : ", "The corner after next: ") if between else L("Prochain virage : ", "Next corner: ")
+    return head + body
+
+
+_SAID: dict[str, list[int]] = {}  # formulations dites récemment, par type de conseil (RefLap._pick)
 
 
 class RefLap:
@@ -113,6 +131,20 @@ class RefLap:
         self.last_cmp = {}  # virage -> écarts du dernier tour (pour « où je perds du temps »)
         self.said_at = -999.0
         self.said_corner = {}  # virage -> tour du dernier conseil
+        self.cue = None  # conseil en attente : dit au tour suivant, juste avant le virage
+        # « les 3 virages qui coûtent » : temps de chaque virage à chaque tour propre et calme de la séance
+        self.stats: dict[str, list[float]] = {}
+        self.stats_key = None
+        self.stats_laps = 0
+        self.stats_t0 = time.time()
+        self.lap_calm = True
+        self.pending_calm = False
+        # bip au point de freinage (essais, coupé par défaut) : réglé par app.py
+        self.brake_beep = False
+        self.beep = None  # fonction qui joue le bip (voice.Voice.brake_beep)
+        self.beeped: set[str] = set()
+        self.prev_f = None
+        self._bp = (None, [])
 
     # ------------------------------------------------------------- fichiers
     @staticmethod
@@ -230,13 +262,20 @@ class RefLap:
             if key != self.key:
                 self._load(key)
                 self.lap, self.trace, self.extra, self.pending = None, [], [], None
+            self._sync(s)
             self._resolve(s)
             if self.lap is None:
                 self.lap = m["lap"]
             if m["lap"] != self.lap:
+                if self.brake_beep and m["lap"] > self.lap and not (self.clean and len(self.trace) > 200 and self.trace[0][0] < 0.03):
+                    why = "tour invalide ou passage au stand" if not self.clean else "tour incomplet"
+                    print(f"  Bip de freinage : tour pas retenu ({why})")
                 if m["lap"] > self.lap and self.clean and len(self.trace) > 200 and self.trace[0][0] < 0.03:
                     self.pending = (self.trace, getattr(self, "mid_last", None), time.monotonic(), s.track_len, self.extra)
+                    self.pending_calm = self.lap_calm
                 self.lap, self.trace, self.extra, self.done = m["lap"], [], [], set()
+                self.lap_calm = True
+                self.beeped = set()
                 self.clean, self.lap_t0 = not m["pits"], time.monotonic()
             # « tour invalide » du jeu : lu 5 fois/s, il traîne un instant après la ligne (c'était l'ancien tour)
             if m["pits"] or (s.lap_invalid and time.monotonic() - getattr(self, "lap_t0", 0) > 1.5):
@@ -265,10 +304,19 @@ class RefLap:
             ):
                 self.close_t = time.monotonic()
             calm = not s.yellow and s.game_phase != 6 and not (s.session == "course" and s.laps_done < 2)
+            if not calm:
+                self.lap_calm = False  # drapeau jaune, neutralisation, premier tour : pas compté dans les virages qui coûtent
+            if self.brake_beep and self.beep and s.session not in {"course", "qualif"} and not s.yellow:
+                self._brake_cue(m["f"], m["speed"], L_m)
+            elif self.brake_beep and s.session in {"course", "qualif"} and not getattr(self, "_beep_note", False):
+                self._beep_note = True
+                print(f"  Bip de freinage : seulement en essais (séance actuelle : {s.session})")
             import behavior
 
             if self.ref and self.clean and calm and behavior.COACH:
                 self._compare(m["f"], s, say)
+            if self.cue and calm:
+                self._say_cue(m["f"], m["speed"], s, say)
 
     def _resolve(self, s) -> None:
         """Le chrono du tour arrive un peu après le passage de la ligne : on attend qu'il change."""
@@ -280,14 +328,49 @@ class RefLap:
             lap = s.last_lap
             if 20 < lap < 1200:
                 self._keep_lap(trace, lap, L_m, extra)
+                if self.pending_calm:
+                    self._add_stats(trace, L_m)
             if not self.ref or lap < self.ref.get("lap", 9e9) - 0.005:
                 corners = self._all_corners(trace, L_m)
+                if self.brake_beep and len(corners) < max(1, len(self.beh.map.corners()) // 2):
+                    print(f"  Bip de freinage : tour pas retenu ({len(corners)} virages mesurés sur {len(self.beh.map.corners())})")
                 if len(corners) >= max(1, len(self.beh.map.corners()) // 2):
                     self.ref = {"lap": round(lap, 3), "L": round(L_m, 1), "date": time.strftime("%Y-%m-%d %H:%M"), "corners": corners}
                     self._save(self.ref)
                     print(f"  Référence : nouveau meilleur tour {lap:.3f} s ({self.key})")
         elif time.monotonic() - t0 > 12:
             self.pending = None
+
+    def _say_cue(self, f: float, speed: float, s, say) -> None:
+        """Le conseil gardé est dit au tour suivant, en arrivant sur le virage : à la sortie du virage d'avant, ou
+        CUE_LEAD secondes avant s'il y a une longue ligne droite. Trop tard (moins de CUE_MIN s) : on laisse tomber."""
+        q = self.cue
+        if self.lap is None or self.lap == q["lap"]:
+            return  # même tour : on attend le prochain passage
+        corners = self.beh.map.corners()
+        c = next((x for x in corners if str(x["id"]) == q["cid"]), None)
+        if c is None or self.lap - q["lap"] > 1:
+            self.cue = None
+            return
+        r = _rel(f, c["start"])
+        if r >= 0:
+            self.cue = None  # déjà dans le virage (ou passé)
+            return
+        t = -r * s.track_len / max(speed or 0.0, 10.0)
+        if t > CUE_LEAD:
+            return
+        if t < CUE_MIN:
+            self.cue = None
+            return
+        if any(x is not c and 0 <= _rel(f, x["start"]) <= (x["end"] - x["start"]) % 1 for x in corners):
+            return  # encore dans le virage d'avant : on attend d'en sortir
+        # virages à passer avant celui-là (chicane, enchaînement) : « au virage d'après », au-delà on ne dit rien
+        between = sum(1 for x in corners if x is not c and r < _rel(f, x["start"]) < 0)
+        if between > 1:
+            return
+        self.cue = None
+        self.said_at = time.monotonic()
+        say(None, cue_text(q["msg"], between))
 
     def _compare(self, f: float, s, say) -> None:
         L_m = s.track_len
@@ -324,12 +407,16 @@ class RefLap:
             if s.session == "course" and not behavior.COACH_RACE:
                 continue  # réglage : pas de conseils virage en course (toujours dispo si tu demandes)
             now = time.monotonic()
+            if self.cue:
+                continue  # un conseil attend déjà d'être dit
             if not msg or now - self.said_at < GAP.get(s.session, GAP_DEFAULT):
                 continue
             if self.lap - self.said_corner.get(cid, -99) < 3:
                 continue
-            self.said_at, self.said_corner[cid] = now, self.lap
-            say(None, msg)
+            # dit au tour suivant, juste avant ce virage (retour d'un joueur, 17/12 : dit tout de suite, il arrivait
+            # 2 virages plus loin, et « virage 5 » ne parle à personne)
+            self.said_corner[cid] = self.lap
+            self.cue = {"cid": cid, "msg": msg, "lap": self.lap}
 
     @staticmethod
     def _line_diff(ref: dict, cur: dict) -> str | None:
@@ -345,34 +432,99 @@ class RefLap:
         return None
 
     @staticmethod
+    def _pick(kind: str, opts: list[str]) -> str:
+        """Une des formulations, jamais une des deux dernières dites pour ce type de conseil (retour de Laurent, 17/12 :
+        « on entend toujours la même chose »)."""
+        last = _SAID.get(kind, [])
+        idx = [i for i in range(len(opts)) if i not in last] or list(range(len(opts)))
+        i = random.choice(idx)
+        _SAID[kind] = ([i] + last)[:2]
+        return opts[i]
+
+    @staticmethod
     def _advice(cid: str, d: dict) -> str | None:
+        # Toutes les phrases commencent par « Virage N : » : sobriete._TECH les garde pour les essais (pas en course).
         e, dv, late = round(d["early"]), round(d["dv"]), round(d["late"])
         line = d.get("line")
+        pick = RefLap._pick
         if line == "large":
-            return L(
-                f"Virage {cid} : tu sors trop large, tu mets les roues dehors en sortie. Patiente un peu avant de remettre les gaz.",
-                f"Turn {cid}: you're running wide on exit, wheels off. Wait a touch before getting on the power.",
+            return pick(
+                "large",
+                [
+                    L(
+                        f"Virage {cid} : tu sors trop large, tu mets les roues dehors en sortie. Patiente un peu avant de remettre les gaz.",
+                        f"Turn {cid}: you're running wide on exit, wheels off. Wait a touch before getting on the power.",
+                    ),
+                    L(
+                        f"Virage {cid} : les roues sortent de la piste en sortie. Attends d'avoir redressé pour accélérer fort.",
+                        f"Turn {cid}: wheels off on the exit. Wait until the wheel is straighter before full throttle.",
+                    ),
+                    L(
+                        f"Virage {cid} : trop large à la sortie, garde la voiture sur la piste, une demi-seconde de patience aux gaz.",
+                        f"Turn {cid}: too wide on exit, keep it on track, a little more patience on the throttle.",
+                    ),
+                ],
             )
         if line and (dv <= -2 or late >= 10):
             if line == "vibreur":
-                return L(
-                    f"Virage {cid} : va chercher le vibreur à la corde, comme à ton meilleur tour.",
-                    f"Turn {cid}: use the apex kerb, like on your best lap.",
+                return pick(
+                    "vibreur",
+                    [
+                        L(
+                            f"Virage {cid} : va chercher le vibreur à la corde, comme à ton meilleur tour.",
+                            f"Turn {cid}: use the apex kerb, like on your best lap.",
+                        ),
+                        L(
+                            f"Virage {cid} : à ton meilleur tour tu mordais le vibreur intérieur, reprends-le.",
+                            f"Turn {cid}: on your best lap you clipped the inside kerb, use it again.",
+                        ),
+                        L(
+                            f"Virage {cid} : tu peux couper un peu plus, le vibreur à la corde passe bien.",
+                            f"Turn {cid}: you can cut a bit more, the apex kerb is fine to use.",
+                        ),
+                    ],
                 )
             if line == "corde":
-                return L(
-                    f"Virage {cid} : tu es loin de la corde, resserre ta trajectoire.",
-                    f"Turn {cid}: you're missing the apex, tighten your line.",
+                return pick(
+                    "corde",
+                    [
+                        L(
+                            f"Virage {cid} : tu es loin de la corde, resserre ta trajectoire.",
+                            f"Turn {cid}: you're missing the apex, tighten your line.",
+                        ),
+                        L(
+                            f"Virage {cid} : tu passes trop loin de l'intérieur, rapproche-toi de la corde.",
+                            f"Turn {cid}: too far from the inside, get closer to the apex.",
+                        ),
+                        L(
+                            f"Virage {cid} : corde manquée, vise plus près de l'intérieur.",
+                            f"Turn {cid}: apex missed, aim closer to the inside.",
+                        ),
+                    ],
                 )
             if line == "largeur":
-                return L(
-                    f"Virage {cid} : utilise toute la largeur en sortie, tu pourras remettre les gaz plus tôt.",
-                    f"Turn {cid}: use all the track on exit, you'll get on the power earlier.",
+                return pick(
+                    "largeur",
+                    [
+                        L(
+                            f"Virage {cid} : utilise toute la largeur en sortie, tu pourras remettre les gaz plus tôt.",
+                            f"Turn {cid}: use all the track on exit, you'll get on the power earlier.",
+                        ),
+                        L(
+                            f"Virage {cid} : laisse la voiture aller jusqu'au bord en sortie, tu accéléreras plus tôt.",
+                            f"Turn {cid}: let the car run out to the edge on exit, you'll be on the power sooner.",
+                        ),
+                        L(
+                            f"Virage {cid} : il reste de la piste en sortie, sers-t'en pour ouvrir plus tôt.",
+                            f"Turn {cid}: there's track left on exit, use it to open up earlier.",
+                        ),
+                    ],
                 )
         # en mots d'ingénieur, jamais en mètres ni en km/h (« tu freines 26 m plus tôt » ne sonne pas pro)
         if e >= 15 and dv < 3:
             big = e >= 30
-            return random.choice(
+            return pick(
+                "tot",
                 [
                     L(
                         f"Virage {cid} : tu freines {'beaucoup ' if big else ''}trop tôt, il y a du temps à prendre. Retarde ton point de freinage.",
@@ -386,10 +538,19 @@ class RefLap:
                         f"Virage {cid} : freinage {'nettement ' if big else ''}en avance sur ta référence, attaque plus tard.",
                         f"Turn {cid}: braking {'well ' if big else ''}ahead of your reference, go in deeper.",
                     ),
-                ]
+                    L(
+                        f"Virage {cid} : décale ton freinage {'bien ' if big else ''}plus loin, la voiture le supporte.",
+                        f"Turn {cid}: move your braking point {'well ' if big else ''}later, the car can take it.",
+                    ),
+                    L(
+                        f"Virage {cid} : tu es sur les freins avant ton repère habituel, garde le pied droit un peu plus longtemps.",
+                        f"Turn {cid}: you're on the brakes before your usual marker, stay flat a little longer.",
+                    ),
+                ],
             )
         if e <= -15 and dv <= -4:
-            return random.choice(
+            return pick(
+                "tard",
                 [
                     L(
                         f"Virage {cid} : tu freines trop tard et tu perds de la vitesse au point de corde. Freine un peu plus tôt, tu sortiras plus vite.",
@@ -399,11 +560,20 @@ class RefLap:
                         f"Virage {cid} : tu en mets trop à l'entrée, la vitesse de passage chute. Reviens à ton point de freinage habituel.",
                         f"Turn {cid}: you're overdoing the entry, the minimum speed drops. Go back to your usual braking point.",
                     ),
-                ]
+                    L(
+                        f"Virage {cid} : freinage trop tardif, tu arrives trop vite et tu ressors lentement. Un peu plus tôt, ce sera plus rapide.",
+                        f"Turn {cid}: braking too late, you arrive too fast and exit slow. A bit earlier will be quicker.",
+                    ),
+                    L(
+                        f"Virage {cid} : tu plonges trop tard, la voiture ne tourne plus. Anticipe ton freinage.",
+                        f"Turn {cid}: you're diving in too late, the car won't turn. Brake a little sooner.",
+                    ),
+                ],
             )
         if dv <= -6:
             big = dv <= -12
-            return random.choice(
+            return pick(
+                "passage",
                 [
                     L(
                         f"Virage {cid} : tu passes {'nettement ' if big else ''}moins vite qu'à ton meilleur tour. Porte plus de vitesse au point de corde.",
@@ -417,10 +587,19 @@ class RefLap:
                         f"Virage {cid} : tu es trop lent au milieu du virage, fais-lui confiance, la voiture peut en prendre plus.",
                         f"Turn {cid}: too slow mid-corner, trust it, the car can take more.",
                     ),
-                ]
+                    L(
+                        f"Virage {cid} : tu freines trop fort, tu arrives à la corde au ralenti. Garde plus d'élan.",
+                        f"Turn {cid}: you're over-braking, you reach the apex crawling. Keep more momentum.",
+                    ),
+                    L(
+                        f"Virage {cid} : il manque de la vitesse au point de corde, lâche les freins un peu plus tôt.",
+                        f"Turn {cid}: missing speed at the apex, come off the brakes a bit earlier.",
+                    ),
+                ],
             )
         if late >= 20:
-            return random.choice(
+            return pick(
+                "gaz",
                 [
                     L(
                         f"Virage {cid} : tu remets les gaz trop tard. Ouvre plus tôt pour mieux sortir.",
@@ -430,9 +609,165 @@ class RefLap:
                         f"Virage {cid} : sortie timide, tu peux accélérer plus tôt qu'en ce moment.",
                         f"Turn {cid}: hesitant exit, you can get on the power sooner.",
                     ),
-                ]
+                    L(
+                        f"Virage {cid} : dès que tu vois la sortie, remets les gaz, tu attends trop.",
+                        f"Turn {cid}: as soon as you see the exit, get on the throttle, you're waiting too long.",
+                    ),
+                    L(
+                        f"Virage {cid} : la corde est passée, tu peux déjà accélérer, progressivement.",
+                        f"Turn {cid}: once past the apex you can already get on the power, smoothly.",
+                    ),
+                ],
             )
         return None
+
+    # ------------------------------------------------------------- bip au point de freinage (essais)
+    def _brake_points(self) -> list[tuple[float, str]]:
+        """Où tu commençais à freiner sur ton meilleur tour, virage par virage (position dans le tour)."""
+        if self._bp[0] is not self.ref:
+            pts = []
+            ref = self.ref or {}
+            L_ref = ref.get("L") or 0
+            for cid, c in (ref.get("corners") or {}).items():
+                if c.get("b") is not None and c.get("s") is not None and L_ref:
+                    pts.append(((c["s"] + c["b"] / L_ref) % 1, str(cid)))
+            self._bp = (self.ref, sorted(pts))
+            if self.brake_beep:  # 29/12 (un joueur : « je n'entends pas le bip ») : dire dans le journal s'il est prêt
+                print(f"  Bip de freinage : {len(pts)} points de freinage pris sur ton meilleur tour")
+        return self._bp[1]
+
+    def _brake_cue(self, f: float, speed: float, L_m: float) -> None:
+        """Un petit bip quand tu arrives au point où tu freinais sur ton meilleur tour (une fois par virage et par tour)."""
+        prev, self.prev_f = self.prev_f, f
+        pts = self._brake_points()
+        if not pts or prev is None or not L_m or speed < 15:
+            return
+        step = (f - prev) % 1
+        if step > 0.02:
+            return  # saut (retour au stand, téléportation) : pas de bip
+        lead = speed * BEEP_LEAD / L_m
+        for fb, cid in pts:
+            target = (fb - lead) % 1
+            if cid not in self.beeped and 0 < (target - prev) % 1 <= step:
+                self.beeped.add(cid)
+                try:
+                    self.beep()
+                except Exception:
+                    pass
+
+    # ------------------------------------------------------------- virages qui coûtent
+    def _sync(self, s) -> None:
+        """Nouvelle séance (autre voiture, circuit, séance, ou tours qui repartent de zéro) : on repart de zéro."""
+        sk = (self.key, getattr(s, "session_code", None))
+        laps = getattr(s, "laps_done", 0) or 0
+        if sk != self.stats_key or laps < self.stats_laps:
+            self.stats_key, self.stats, self.stats_t0 = sk, {}, time.time()
+        self.stats_laps = laps
+
+    def _zone_times(self, trace, L_m) -> dict[str, float]:
+        """Temps passé dans chaque virage (du début du freinage à la sortie), d'après la vitesse sur la courbe du tour."""
+        cur = _curve(trace)
+        if not cur or not L_m:
+            return {}
+        v, out, step = cur["v"], {}, L_m / NBIN
+        for c in self.beh.map.corners():
+            n = int((((c["end"] - c["start"]) % 1) + APPROACH + EXIT) * NBIN)
+            i0 = int(((c["start"] - APPROACH) % 1) * NBIN)
+            out[str(c["id"])] = sum(step / max((v[(i0 + k) % NBIN] or 0) / 3.6, 1.0) for k in range(n))
+        return out
+
+    def _add_stats(self, trace, L_m) -> None:
+        for cid, t in self._zone_times(trace, L_m).items():
+            self.stats.setdefault(cid, []).append(t)
+        self._save_costly()
+
+    def costly(self, n: int = 3) -> list[dict]:
+        """Les virages où tu perds le plus, en moyenne, par rapport à ton meilleur passage de la séance."""
+        out = []
+        for cid, ts in list(self.stats.items()):
+            if len(ts) >= COSTLY_LAPS:
+                loss = statistics.median(ts) - min(ts)
+                if loss >= COSTLY_MIN:
+                    out.append((loss, cid, len(ts)))
+        out.sort(reverse=True)
+        names = {}
+        try:
+            import cornernames
+
+            names = dict(cornernames.ACTIVE or {})
+        except Exception:
+            pass
+        return [
+            {"id": cid, "perte": round(loss, 2), "tours": k, "nom": list(names[int(cid)]) if int(cid) in names else None}
+            for loss, cid, k in out[:n]
+        ]
+
+    def _save_costly(self) -> None:
+        top = self.costly()
+        if not top or not self.key:
+            return
+        try:
+            try:
+                d = json.loads(COSTLY.read_text(encoding="utf-8"))
+            except Exception:
+                d = {}
+            d[self.key] = {"t": round(time.time()), "date": time.strftime("%Y-%m-%d %H:%M"), "corners": top}
+            COSTLY.parent.mkdir(parents=True, exist_ok=True)
+            COSTLY.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        except Exception as e:
+            print(f"  Virages : écriture impossible ({e.__class__.__name__})")
+
+    def session_text(self) -> str:
+        """« Où je perds du temps ? » : le virage qui te coûte le plus sur la séance."""
+        top = self.costly(1)
+        if not top:
+            return ""
+        a, x = top[0]["id"], dec(f"{top[0]['perte']:.1f}")
+        if top[0]["perte"] < 0.15:
+            return L(
+                f"Sur la séance, c'est au virage {a} que tu perds le plus, mais à peine : un dixième par tour.",
+                f"Over the session, turn {a} is where you lose the most, but barely: a tenth a lap.",
+            )
+        if top[0]["perte"] >= 2:
+            return L(
+                f"Sur la séance, c'est au virage {a} que tu perds le plus : {x} secondes par tour en moyenne.",
+                f"Over the session, turn {a} is where you lose the most: {x} seconds a lap on average.",
+            )
+        return L(
+            f"Sur la séance, c'est au virage {a} que tu perds le plus : {x} seconde par tour en moyenne.",
+            f"Over the session, turn {a} is where you lose the most: {x} seconds a lap on average.",
+        )
+
+    def last_time_text(self, s) -> str:
+        """Briefing : là où tu perdais le plus la dernière fois sur ce circuit avec cette voiture."""
+        try:
+            import conditions
+
+            key = f"{getattr(s, 'game', 'lmu')} | {s.track} | {s.car or s.car_class}" + conditions.tag(conditions.wet(s))
+            with self.lock:
+                if key == self.key:
+                    self._sync(s)
+                t0 = self.stats_t0 if key == self.key else time.time()
+            e = json.loads(COSTLY.read_text(encoding="utf-8")).get(key) or {}
+        except Exception:
+            return ""
+        ids = [c["id"] for c in e.get("corners", [])][:3]
+        if not ids or e.get("t", 0) >= t0:
+            return ""  # rien, ou c'est déjà cette séance-ci
+        if len(ids) == 1:
+            return L(
+                f"La dernière fois ici, c'est au virage {ids[0]} que tu perdais le plus de temps.",
+                f"Last time here, turn {ids[0]} is where you lost the most time.",
+            )
+        if len(ids) == 2:
+            return L(
+                f"La dernière fois ici, tu perdais le plus de temps au virage {ids[0]} et au virage {ids[1]}.",
+                f"Last time here, you lost the most time at turn {ids[0]} and turn {ids[1]}.",
+            )
+        return L(
+            f"La dernière fois ici, tu perdais le plus de temps au virage {ids[0]}, au virage {ids[1]} et au virage {ids[2]}.",
+            f"Last time here, you lost the most time at turn {ids[0]}, turn {ids[1]} and turn {ids[2]}.",
+        )
 
     # ------------------------------------------------------------- questions
     def report(self) -> str:

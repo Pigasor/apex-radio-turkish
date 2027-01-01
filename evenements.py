@@ -16,6 +16,11 @@ Types écrits :
   sortie_piste     TA voiture sort de la piste (moi=true)
   tete_a_queue     TA voiture passe de vitesse de course à presque arrêtée en piste (tête-à-queue, accident)
   contact          nouveaux dégâts sur TA voiture
+  depart           feu vert de la course
+  arrivee          drapeau à damier pour toi (pos = ta place)
+  record           nouveau record perso (temps = le chrono)
+  moment           « garde ce moment » dit à l'ingé
+Les fonctions de ECOUTEURS reçoivent chaque événement (type, infos, décalage) : les clips OBS (obsclips.py) s'en servent.
 Rien ici ne doit jamais faire planter l'appli : toute erreur est ignorée en silence.
 Les fichiers de plus de 30 jours sont effacés au lancement.
 """
@@ -35,6 +40,7 @@ except Exception:  # tests hors appli
     DATA = Path(".")
 
 ACTIF = True
+ECOUTEURS: list = []  # fonction(type, infos, decalage) appelée pour chaque événement (clips OBS)
 GARDE_JOURS = 30
 _verrou = threading.Lock()
 _fichier = None
@@ -56,8 +62,25 @@ def _chemin():
     return _fichier
 
 
+INCIDENTS = ("sortie_piste", "tete_a_queue", "contact")
+_recents: list = []  # (time.monotonic(), type) : pour que l'ingé sache si un tour a été agité
+
+
+def incidents_depuis(t0: float, kinds=INCIDENTS) -> int:
+    """Nombre de sorties de piste, tête-à-queue et contacts de TA voiture depuis t0 (time.monotonic()) ; `kinds` : lesquels."""
+    return sum(1 for t, k in list(_recents) if t >= t0 and k in kinds)
+
+
 def noter(type_evenement: str, decalage: float = 0.0, **infos) -> None:
     """Note un événement maintenant (ou il y a `decalage` secondes)."""
+    if type_evenement in INCIDENTS:
+        _recents.append((time.monotonic() - max(0.0, decalage), type_evenement))
+        del _recents[:-100]
+    for f in list(ECOUTEURS):
+        try:
+            f(type_evenement, infos, decalage)
+        except Exception:
+            pass
     if not ACTIF:
         return
     try:
@@ -86,6 +109,7 @@ class MaVoiture:
 
     def __init__(self, beh=None) -> None:
         self.beh = beh
+        self.course_cle, self.phase, self.depart_vu, self.arrivee_vue = None, None, False, False
         self.dehors = False
         self.vite_t = None
         self.dents = None
@@ -99,9 +123,27 @@ class MaVoiture:
 
     def update(self, s) -> None:
         try:
+            self._course(s)
             self._update(s)
         except Exception:
             pass
+
+    def _course(self, s) -> None:
+        """Départ (feu vert) et arrivée (drapeau à damier pour toi) de la course."""
+        if getattr(s, "session", "") != "course" or not getattr(s, "on_track", False):
+            self.phase = None
+            return
+        cle = (getattr(s, "track", ""), getattr(s, "session_code", None))
+        if cle != self.course_cle or (getattr(s, "game_phase", 5) < 5 and getattr(s, "laps_done", 0) == 0 and self.arrivee_vue):
+            self.course_cle, self.depart_vu, self.arrivee_vue = cle, False, False
+        ph = getattr(s, "game_phase", None)
+        if self.phase is not None and self.phase < 5 and ph == 5 and not self.depart_vu:
+            self.depart_vu = True
+            noter("depart", pos=getattr(s, "class_position", None) or getattr(s, "position", None))
+        if getattr(s, "done", False) and not self.arrivee_vue:
+            self.arrivee_vue = True
+            noter("arrivee", pos=getattr(s, "class_position", None) or getattr(s, "position", None))
+        self.phase = ph
 
     def _update(self, s) -> None:
         if not getattr(s, "on_track", False) or getattr(s, "in_pits", False) or getattr(s, "game_phase", 5) not in (5, 6):

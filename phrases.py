@@ -1,9 +1,12 @@
-"""Variété des phrases et ton de la radio.
+"""Variété des phrases et personnalité de l'ingénieur.
 
-- pick(clé, variantes) : choisit une formulation au hasard sans reprendre les dernières utilisées.
-- dress(texte, ...)    : habille un message selon le ton choisi dans l'appli
-                         (« sobre », « radio » d'équipe ou « detente »).
-Les messages urgents et le spotter ne sont jamais habillés : ils doivent rester courts.
+- pick(clé, variantes)   : choisit une formulation au hasard sans reprendre les dernières utilisées.
+- persona(clé, pro, …)   : la formulation de la personnalité choisie (pro, chaleureux, taquin) pour les moments
+                           d'humeur (place gagnée, départ, podium, damier, petite discussion).
+- dress(texte, ...)      : habille un message selon la personnalité (« sobre », « radio » d'équipe = pro,
+                           « chaleureux », « taquin »).
+La personnalité change la façon de parler, jamais la quantité : les mêmes messages, aux mêmes moments.
+Les messages urgents, les chiffres et le spotter ne changent pas : ils doivent rester courts et clairs.
 """
 
 from __future__ import annotations
@@ -13,13 +16,26 @@ from collections import deque
 
 from i18n import L
 
-TONES = ("sobre", "radio", "detente")
+TONES = ("sobre", "radio", "chaleureux", "taquin")
+ALIASES = {"detente": "chaleureux"}  # l'ancien ton « Détendu » (avant le 24/12) est devenu « Chaleureux »
 TONE = "radio"
 
 
 def set_tone(tone: str) -> None:
     global TONE
+    tone = ALIASES.get(tone, tone)
     TONE = tone if tone in TONES else "radio"
+
+
+def persona(key: str, pro: list[tuple[str, str]], chaleureux: list | None = None, taquin: list | None = None) -> str:
+    """Formulation selon la personnalité de l'ingé. Sobre et radio d'équipe : la liste « pro » (celle d'avant).
+    Une personnalité sans liste reprend la liste « pro » ; une liste vide ne dit rien ("")."""
+    opts = {"chaleureux": chaleureux, "taquin": taquin}.get(TONE)
+    if opts is None:
+        opts, tag = pro, "pro"
+    else:
+        tag = TONE
+    return pick(f"{key}:{tag}", opts) if opts else ""
 
 
 DRIVER = ""  # prénom du pilote (Réglages → Ingénieur) : l'ingénieur l'appelle parfois par son prénom
@@ -32,14 +48,14 @@ def set_driver(name: str) -> None:
 
 
 def with_name(text: str, answer: bool = False) -> str:
-    """« Laurent, 2 places de plus… » : de temps en temps, pas plus d'une fois par minute et demie."""
+    """« Laurent, 2 places de plus… » : de temps en temps, pas plus d'une fois toutes les 4 minutes."""
     global _name_t
     import time as _t
 
     if not DRIVER or not text or TONE == "sobre":
         return text
     now = _t.monotonic()
-    if now - _name_t < 90 or random.random() > (0.35 if answer else 0.2):
+    if now - _name_t < 240 or random.random() > (0.3 if answer else 0.15):
         return text
     _name_t = now
     t = text.strip()
@@ -86,7 +102,7 @@ _OPEN = {
             ("Reçu, cinq sur cinq.", "Loud and clear."),
         ],
     },
-    "detente": {
+    "chaleureux": {  # (l'ancien « Détendu »)
         "info": [
             ("Alors.", "Right then."),
             ("Hé, petite info.", "Hey, quick one."),
@@ -102,24 +118,42 @@ _OPEN = {
             ("Pas de souci.", "No worries."),
         ],
     },
+    "taquin": {
+        "info": [
+            ("Devine quoi.", "Guess what."),
+            ("Petite info, gratuite.", "Free info, on the house."),
+            ("Tu vas aimer ça.", "You'll like this one."),
+            ("Info du stand, tout chaud.", "Hot from the pit wall."),
+        ],
+        "answer": [
+            ("Pour toi, tout ce que tu veux.", "For you, anything."),
+            ("Je savais que tu allais demander.", "I knew you'd ask."),
+            ("Question facile.", "Easy one."),
+            ("Je sors ma calculette.", "Getting my calculator out."),
+        ],
+    },
 }
-_CLOSE = {
+_CLOSE = {  # (11/12 : « On reste concentrés », « On continue comme ça », « Bien reçu ? » retirés : du remplissage)
     "radio": [
         ("À toi.", "Over."),
-        ("On reste concentrés.", "Stay focused."),
-        ("Bien reçu ?", "Copy?"),
-        ("On continue comme ça.", "Keep it going."),
         ("Je surveille.", "I'm watching it."),
     ],
-    "detente": [
+    "chaleureux": [
         ("Tranquille.", "Easy."),
         ("On gère.", "We've got this."),
         ("Pas de stress.", "No stress."),
         ("Tu assures.", "You're doing great."),
     ],
+    "taquin": [
+        ("Ne me remercie pas.", "Don't thank me."),
+        ("C'était offert.", "That one was free."),
+        ("Je reste dans le coin.", "I'll be around."),
+        ("Bon, je te laisse conduire.", "Right, I'll let you drive."),
+    ],
 }
 # chances d'ajouter une ouverture / une fin, selon le ton
-_RATE = {"radio": (0.35, 0.2), "detente": (0.4, 0.25)}
+# (08/12 : « Petite info », « Écoute bien », « À toi »… devant presque chaque phrase sur un stream : trop. Rares maintenant)
+_RATE = {"radio": (0.1, 0.04), "chaleureux": (0.12, 0.05), "taquin": (0.12, 0.05)}
 
 # réponses qui accusent déjà réception : on n'en rajoute pas
 _ALREADY = (

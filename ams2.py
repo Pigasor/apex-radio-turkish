@@ -346,12 +346,17 @@ class AMS2Source:
             return None
         n = min(PARTS, max(0, sm.mNumParticipants))
         me = _xz(sm.mParticipantInfo[pi].mWorldPosition)
-        others = [
-            _xz(sm.mParticipantInfo[i].mWorldPosition)
-            for i in range(n)
-            if i != pi and sm.mParticipantInfo[i].mIsActive and sm.mPitModes[i] not in (PIT_STOPPED, PIT_GARAGE)
-        ]
-        return {"me": me, "others": others, "t": time.monotonic() - self._t0}
+        ids = [i for i in range(n) if i != pi and sm.mParticipantInfo[i].mIsActive and sm.mPitModes[i] not in (PIT_STOPPED, PIT_GARAGE)]
+        others = [_xz(sm.mParticipantInfo[i].mWorldPosition) for i in ids]
+        # radar : un identifiant (vitesse de rapprochement) et l'angle de cap de chaque voiture (mOrientations[i][1])
+        cars = [{"id": i, "x": o[0], "z": o[1], "yaw": float(sm.mOrientations[i][1])} for i, o in zip(ids, others)]
+        return {
+            "me": me,
+            "others": others,
+            "t": time.monotonic() - self._t0,
+            "cars": cars,
+            "me_yaw": float(sm.mOrientations[pi][1]),
+        }
 
     def fast_sample(self) -> dict | None:
         """Dynamique de ta voiture (~50 fois/s) pour l'analyse du pilotage. Mêmes clés et unités que LMU."""
@@ -559,6 +564,9 @@ class AMS2Source:
                 "tc": int(sm.mTractionControlSetting),
                 "abs": int(sm.mAntiLockSetting),
                 "rpm": int(sm.mRpm),
+                "rpm_max": int(sm.mMaxRPM),
+                "thr": round(float(sm.mThrottle), 2),
+                "brk": round(float(sm.mBrake), 2),
                 "bias": round(100 * (1 - sm.mBrakeBias), 1) if 0 < sm.mBrakeBias < 1 else None,
             }
         except Exception:
