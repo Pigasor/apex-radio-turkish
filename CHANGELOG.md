@@ -1,5 +1,8 @@
 # Apex Radio — historique des versions / changelog
 
+## 1.5.11-tr3
+- 🇹🇷 Stream Deck eklentisi (0.5.2) Türkçe: tuş yazıları (YAKIT, SIRA, PİT, SESSİZ…) ve tuş ayar pencereleri.
+
 ## 1.5.11-tr2
 - 🇹🇷 Oyun içi kaplamalar (overlay) Türkçe: delta, göreli sıralama, yakıt, lastikler, harita, radar, eğitim.
 - 🇹🇷 5 dakikalık eğitim artık Türkçe de açılıyor (Ayarlar → Yardım, ya da « eğitimi başlat »).

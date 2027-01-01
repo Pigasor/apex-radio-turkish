@@ -26,6 +26,14 @@ const T = {
         gap_behind: "BEHIND", box: "BOX", last: "LAST", best: "BEST", laps: "laps", lapsIn: "in",
         now: "THIS LAP", none: "no stop", wait: "waiting",
     },
+    // version turque
+    tr: {
+        offline: "APEX ?", offline2: "açık değil", talk: "KONUŞ", listen: "DİNLİYOR", think: "…",
+        spotter: "SPOTTER", quiet: "SESSİZ", voice: "TELSİZ", repeat: "TEKRAR", launch: "LMU'YU AÇ",
+        on: "AÇIK", off: "KAPALI", ask: "SORU", pos: "SIRA", fuel: "YAKIT", gap_ahead: "ÖNDEKİ",
+        gap_behind: "ARKADAKİ", box: "PİT", last: "SON", best: "EN İYİ", laps: "tur", lapsIn: "",
+        now: "BU TUR", none: "pit yok", wait: "bekleniyor",
+    },
 };
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -145,6 +153,17 @@ const CAR_T = {
           neutral: "NEUTRAL", pit_request: "PIT", on: "ON", off: "OFF", cut: "OFF", ignOn: "ON", run: "RUNNING",
           start: "…", active: "ACTIVE", wip: ["OFF", "AUTO", "SLOW", "FAST"], nokey: "not set", tc: "TC", tccut: "TC CUT",
           tcslip: "TC SLIP", abs: "ABS", map: "MAP", regen: "REGEN", bias: "BIAS", dec: (v) => v },
+    tr: { lights: "FARLAR", flash: "SELEK", ignition: "KONTAK", starter: "MARŞ", limiter: "LİMİTÖR", wipers: "SİLECEK",
+          neutral: "BOŞ", pit_request: "PİT", on: "AÇIK", off: "KAPALI", cut: "KAPALI", ignOn: "AÇIK", run: "ÇALIŞIYOR",
+          start: "…", active: "AKTİF", wip: ["KAPALI", "OTO", "YAVAŞ", "HIZLI"], nokey: "ayarsız", tc: "TC", tccut: "TC CUT",
+          tcslip: "TC SLIP", abs: "ABS", map: "HARİTA", regen: "REJEN", bias: "FREN", dec: (v) => v.replace(".", ",").replace("%", " %") },
+};
+
+// langue des touches : celle d'Apex (en, tr), le français sinon (comme avant) ; Apex fermé : la dernière connue
+let lastLang = "fr";
+const keyLang = (sd) => {
+    if (sd) lastLang = sd.lang === "en" || sd.lang === "tr" ? sd.lang : "fr";
+    return lastLang;
 };
 
 function carKey(cmd, sd, ct) {
@@ -190,10 +209,10 @@ ${text(72, 112, label, fit(label, 26, 112), WHITE)}`, !sd);
 }
 
 export function keyImage(kind, sd, settings) {
-    const t = T[sd && sd.lang === "en" ? "en" : "fr"];
+    const t = T[keyLang(sd)];
     if (kind === "info") return infoKey(settings.what || "pos", sd, t);
-    if (kind === "car") return carKey(settings.cmd || "lights", sd, CAR_T[sd && sd.lang === "en" ? "en" : "fr"]);
-    if (kind === "chat") return chatKey(settings, sd, CAR_T[sd && sd.lang === "en" ? "en" : "fr"]);
+    if (kind === "car") return carKey(settings.cmd || "lights", sd, CAR_T[keyLang(sd)]);
+    if (kind === "chat") return chatKey(settings, sd, CAR_T[keyLang(sd)]);
     if (!sd) {
         const icon = { radio: "mic" }[kind] || kind;
         return frame(GREY, `${glow(ICONS[icon] || ICONS.ask, GREY)}${text(72, 112, t.offline, 18, GREY)}${text(72, 131, t.offline2, 12, GREY)}`, true);

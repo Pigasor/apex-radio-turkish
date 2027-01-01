@@ -1,3 +1,18 @@
 DIAGNOSTIC ASSETTO CORSA POUR APEX RADIO
-Python 3.12.3 - 64 bits
-Ce diagnostic ne marche que sous Windows.
+Python 3.12.10 - 64 bits
+Ce texte est aussi enregistre dans le fichier diagnostic_ac1.txt (dossier d'Apex Radio).
+Droits administrateur : non
+
+============================================================
+ETAPE 1 : le jeu tourne-t-il ?
+============================================================
+Programmes lies a Assetto Corsa trouves : AUCUN
+>>> acs.exe n'est pas en cours d'execution : lance la course d'abord, puis relance ce diagnostic.
+
+============================================================
+ETAPE 2 : memoire partagee
+============================================================
+  acpmf_physics : ECHEC, code 2 introuvable (le jeu ne l'a pas cree)
+  acpmf_graphics : ECHEC, code 2 introuvable (le jeu ne l'a pas cree)
+  acpmf_static : ECHEC, code 2 introuvable (le jeu ne l'a pas cree)
+>>> La memoire partagee n'est pas lisible : c'est la cause du probleme.
