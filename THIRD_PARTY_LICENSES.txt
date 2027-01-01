@@ -65,5 +65,5 @@ rF2 shared memory layout          MIT                  vendor/pyRfactor2SharedMe
 ACC shared memory layout          MIT                  acc.py, field order from PyAccSharedMemory (R. Rennoir) and Kunos' ACC documentation
 Tabler Icons (Stream Deck profile) MIT                  Drawn into key images; licence in streamdeck/profile/fonts/TABLER-LICENSE.txt
 
-Voices and speech models are downloaded on first use (Hugging Face, or GitHub for Kokoro); the Turkish installer bundles the DFKI Turkish voice and the Whisper "small" model.
+Voices and speech models are downloaded on first use (Hugging Face, or GitHub for Kokoro); the Turkish installer bundles the DFKI Turkish voice, the Whisper "small" model and the Vosk small Turkish model (vosk-model-small-tr-0.3, Apache-2.0, alphacephei.com) for quick commands.
 Le Mans Ultimate is a trademark of its owners. Apex Radio is not affiliated with Studio 397, Motorsport Games or the ACO.

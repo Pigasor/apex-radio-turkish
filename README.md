@@ -5,6 +5,15 @@ Le Mans Ultimate, Assetto Corsa EVO and Automobilista 2. · *Le Mans Ultimate, A
 
 [![Téléchargements / Downloads](https://img.shields.io/github/downloads/ApexRadio/apex-radio/total?label=t%C3%A9l%C3%A9chargements%20%2F%20downloads&color=00b8d4)](https://github.com/ApexRadio/apex-radio/releases) [![Version](https://img.shields.io/github/v/release/ApexRadio/apex-radio?label=version&color=00b8d4)](https://github.com/ApexRadio/apex-radio/releases/latest)
 
+> ## 🇹🇷 Apex Radio — Türkçe sürüm
+> Bu depo, [Apex Radio](https://github.com/ApexRadio/apex-radio)'nun Türkçe sürümüdür (GPL v3): arayüz, telsiz cümleleri,
+> sesli komutlar, oyun içi kaplamalar ve 5 dakikalık eğitim Türkçe. Mühendis sesleri: **Ceren** ve **Kaan**
+> (Microsoft'un doğal sesleri, internet gerekir; internet yoksa çevrimdışı Kaan konuşur).
+>
+> **⬇️ [Türkçe kurulum dosyasını indir (.exe)](https://github.com/Pigasor/apex-radio-turkish/releases/latest)** — Türkçe ses,
+> ses tanıma ve hızlı komutlar kurulumla gelir; ilk açılışta indirme yapılmaz. Uygulama içi güncellemeler bu sayfadan gelir.
+> Orijinal proje ve emeği: Laurent (lolotuner) ve [Apex Radio](https://github.com/ApexRadio/apex-radio) katkıcıları.
+
 🇬🇧 [English](#english) · 🇫🇷 [Français](#français)
 
 **⬇️ [Microsoft Store](https://apps.microsoft.com/detail/9NPPNPFX1LRB)** · **⬇️ [Download / Télécharger (.exe)](https://github.com/ApexRadio/apex-radio/releases/latest)** · 💬 [Discord](https://discord.gg/ZHg4qXd26g) · ❤️ [Patreon](https://www.patreon.com/lolotuner) · ☕ [Ko-fi](https://ko-fi.com/apexradio)

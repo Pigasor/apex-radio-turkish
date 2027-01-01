@@ -66,7 +66,7 @@ async function tick() {
     const s = d.snap || {};
     if (s.on_track) {
       document.getElementById("info").innerHTML =
-        `<span>P<b>${s.class_position || s.position || "–"}</b></span><span>TOUR <b>${(s.laps_done || 0) + 1}</b></span>` +
+        `<span>P<b>${s.class_position || s.position || "–"}</b></span><span>${({ fr: "TOUR", tr: "TUR" })[d.lang] || "LAP"} <b>${(s.laps_done || 0) + 1}</b></span>` +
         `<span class="up">▲ ${fmt(s.gap_class_ahead != null ? -s.gap_class_ahead : null)}</span><span class="dn">▼ ${fmt(s.gap_class_behind)}</span>`;
     }
   } catch (e) {}

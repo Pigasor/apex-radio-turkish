@@ -14,11 +14,17 @@ import json
 import threading
 import zipfile
 
+from pathlib import Path
+
 from paths import LOCAL
+
+HERE = Path(__file__).resolve().parent
 
 MODELS = {
     "fr": ("vosk-model-small-fr-0.22", "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip"),
     "en": ("vosk-model-small-en-us-0.15", "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip"),
+    # version turque : modèle Apache 2.0
+    "tr": ("vosk-model-small-tr-0.3", "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip"),
 }
 
 # Les questions qu'on pose le plus souvent, telles que questions.answer les comprend.
@@ -227,6 +233,62 @@ PHRASES = {
         "what's my best lap",
         "what time is it",
     ],
+    # version turque : phrases courtes, comprises ensuite par i18n.understand (traductions/tr.json) ; seulement des mots
+    # du modèle vosk turc (pas « pite », « turum », « lastiklerim »… : ils n'y sont pas)
+    "tr": [
+        "yakıt",
+        "ne kadar yakıt",
+        "ne kadar yakıt kaldı",
+        "yakıt yeter mi",
+        "bitirmeye yakıt yeter mi",
+        "lastikler",
+        "lastikler nasıl",
+        "lastik durumu",
+        "lastik aşınması",
+        "lastik sıcaklığı",
+        "farklar",
+        "öndeki fark",
+        "arkadaki fark",
+        "sıram kaç",
+        "pozisyon",
+        "hasar var mı",
+        "aracın durumu",
+        "ne zaman box",
+        "onarım yok",
+        "her şeyi onar",
+        "son hız",
+        "lastikleri koruyoruz",
+        "hava durumu",
+        "hava nasıl",
+        "yağmur yağacak mı",
+        "beni duyuyor musun",
+        "telsiz kontrolü",
+        "tekrarla",
+        "durumu özetle",
+        "nerede zaman kaybediyorum",
+        "sektörler",
+        "frenler nasıl",
+        "fren sıcaklığı",
+        "en iyi tur",
+        "son tur",
+        "kaç tur kaldı",
+        "önde kim var",
+        "arkada kim var",
+        "sessiz ol",
+        "tekrar konuş",
+        "önü kaybediyorum",
+        "arka kaçıyor",
+        "sadece iki önü değiştir",
+        "dört lastiği değiştir",
+        "yağmur lastiği tak",
+        "yakıt yok",
+        "rakiplerin stratejisi",
+        "bu anı sakla",
+        "bu pilotu unut",
+        "saat kaç",
+        "trafik var mı",
+        "sırada kim var",
+    ],
 }
 
 # commandes du tuto (decouverte.py), comprises aussi en un instant
@@ -251,6 +313,14 @@ TUTO = {
         "what can you do",
         "give me the briefing",
         "cancel the tyre change",
+    ],
+    "tr": [
+        "sonraki adım",
+        "eğitimi başlat",
+        "eğitimi durdur",
+        "eğitimi baştan başlat",
+        "neler yapabilirsin",
+        "lastik değişimini iptal et",
     ],
 }
 
@@ -294,6 +364,11 @@ def crashed_before() -> bool:
         return False
 
 
+def _model_here(d) -> bool:
+    """Modèle vosk déjà décompressé : dossier am/ (fr, en) ou final.mdl à la racine (modèle turc)."""
+    return (d / "am").is_dir() or (d / "final.mdl").is_file()
+
+
 class Quick:
     def __init__(self) -> None:
         self.model = None
@@ -324,7 +399,9 @@ class Quick:
             name, url = MODELS[lang]
             root = LOCAL / "models" / "vosk"
             d = root / name
-            if not (d / "am").is_dir():
+            if _model_here(HERE / "bundled" / "vosk" / name):  # version turque : fourni avec l'installateur
+                d = HERE / "bundled" / "vosk" / name
+            if not _model_here(d):
                 root.mkdir(parents=True, exist_ok=True)
                 print(f"  Commandes rapides : téléchargement du petit modèle ({name}, ~40 Mo, une seule fois)…")
                 import urllib.request

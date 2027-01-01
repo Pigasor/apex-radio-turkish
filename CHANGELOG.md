@@ -1,5 +1,13 @@
 # Apex Radio — historique des versions / changelog
 
+## 1.5.11-tr2
+- 🇹🇷 Oyun içi kaplamalar (overlay) Türkçe: delta, göreli sıralama, yakıt, lastikler, harita, radar, eğitim.
+- 🇹🇷 5 dakikalık eğitim artık Türkçe de açılıyor (Ayarlar → Yardım, ya da « eğitimi başlat »).
+- 🇹🇷 38 yeni sesli komut Türkçe anlaşılıyor: « 40 litre koy », « depoda 60 litre », « 10 litre çıkar », « depoyu doldur », « %80 enerji koy », « oranı 0,96 yap », « yağmur lastiklerini tak », « slick tak », « önü kaybediyorum », « saat kaç », « trafik var mı », « brifing ver », « tasarruf ediyoruz », « yakıt yeter mi »…
+- 🇹🇷 Türkçe hızlı komutlar (vosk): sık sorulan sorular anında anlaşılıyor, oyunda FPS düşüşü azalıyor. Model kurulumla gelir.
+- 🇹🇷 Düğme ve ipucu metinleri Türkçe (ekran okuyucu dahil); çökme bildiriminde saat « 16:52 » biçiminde.
+- 🇹🇷 Sesli komut çakışması: bir cümle başka bir komutun içinde kalıyorsa yalnızca uzun olan cevaplanır.
+
 ## 1.5.11-tr
 - 🇹🇷 Apex Radio 1.5.11 tabanlı (1.5.4'ten 1.5.11'e kadar tüm yenilikler): oyun içi kaplamalar (overlay), iRacing, RaceRoom, ACC, rFactor 2 ve Assetto Corsa (2014) desteği, kupalar, rakiplerin stratejisi, « pitten çıkınca nerede olurum? », pilot hafızası, OBS klipleri, frenaj noktası bip sesi, Discord durumu, renk körlüğü renkleri.
 - 🇹🇷 Yeni metinler Türkçeye çevrildi; yeni sesli komutlar Türkçe kalıplarla.

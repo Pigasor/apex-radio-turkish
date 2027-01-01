@@ -232,6 +232,9 @@ async function init() {
     l1: T("Gaz (%)", "Throttle (%)"), l2: T("Frein (%)", "Brake (%)"), l3: T("Vitesse (km/h)", "Speed (km/h)"), l4: T("Volant (% du braquage)", "Steering (% of lock)"), htraj: T("Trajectoires dans ce virage", "Lines through this corner"), hcorn: T("Tous les virages", "All corners"),
     mt: T("Temps", "Time"), md: T("Distance", "Distance") };
   for (const k in tx) $(k).textContent = tx[k];
+  $("zout").title = T("Dézoomer", "Zoom out"); $("zin").title = T("Zoomer", "Zoom in"); $("play").title = T("Lecture", "Play");
+  $("talkbtn").title = T("Pendant la lecture, l'ingé s'arrête aux virages où il y a du temps à prendre et explique",
+    "During playback, the engineer stops at the corners where there is time to gain and explains");
   $("msg").textContent = T("Astuce : glisse un fichier .apexlap d'un autre pilote n'importe où sur cette page pour le comparer au tien.",
     "Tip: drop another driver's .apexlap file anywhere on this page to compare it with yours.");
   const list = await (await fetch("/api/laps")).json();

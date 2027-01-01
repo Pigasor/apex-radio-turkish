@@ -91,8 +91,8 @@
 </head>
 <body>
 <div id="zoomui" hidden style="position:fixed;right:4px;top:4px;display:flex;gap:4px;z-index:9">
-  <button type="button" onclick="zoom(-1)" aria-label="Plus petit" style="width:26px;height:26px;border:0;border-radius:6px;background:#22d3ee;color:#000;font:700 18px/1 sans-serif;cursor:pointer">−</button>
-  <button type="button" onclick="zoom(1)" aria-label="Plus grand" style="width:26px;height:26px;border:0;border-radius:6px;background:#22d3ee;color:#000;font:700 18px/1 sans-serif;cursor:pointer">+</button>
+  <button type="button" onclick="zoom(-1)" aria-label="Plus petit" data-en-aria="Smaller" style="width:26px;height:26px;border:0;border-radius:6px;background:#22d3ee;color:#000;font:700 18px/1 sans-serif;cursor:pointer">−</button>
+  <button type="button" onclick="zoom(1)" aria-label="Plus grand" data-en-aria="Bigger" style="width:26px;height:26px;border:0;border-radius:6px;background:#22d3ee;color:#000;font:700 18px/1 sans-serif;cursor:pointer">+</button>
 </div>
 <div id="wrap">
   <div id="delta" hidden>
@@ -118,7 +118,7 @@
   <div id="compteur" hidden>
     <div id="rpmbar"></div>
     <div id="cmain"><div id="cg">N</div><div id="ck">0<small>KM/H</small></div></div>
-    <div id="ped"><div class="ped-track"><i id="pt" style="background:#4ade80"></i><span>GAZ</span></div><div class="ped-track"><i id="pb" style="background:#fb7185"></i><span>FREIN</span></div></div>
+    <div id="ped"><div class="ped-track"><i id="pt" style="background:#4ade80"></i><span data-en="THROTTLE">GAZ</span></div><div class="ped-track"><i id="pb" style="background:#fb7185"></i><span data-en="BRAKE">FREIN</span></div></div>
     <div id="crow"><div><div class="lb">TC</div><div class="vl" id="ctc">—</div></div><div><div class="lb">ABS</div><div class="vl" id="cabs">—</div></div><div><div class="lb">CUT</div><div class="vl" id="ctccut">—</div></div><div><div class="lb">BB</div><div class="vl" id="cbb">—</div></div></div>
   </div>
   <div id="pneus" hidden>
@@ -142,7 +142,7 @@
       <path d="M0 9h30M0 17h30M0 25h30M0 33h30M0 41h30" stroke="rgba(0,0,0,.28)" stroke-width="1.5"/></g>
       <rect x="1" y="1" width="28" height="48" rx="9" fill="none" stroke="#0a0a0a" stroke-width="2"/></svg>
       <div class="i"><b>—</b><span class="pw">PRESSION —</span><span class="wear">USURE —</span><span class="brake-temp">FREIN —</span><div class="wb"><i></i></div></div></div>
-    <svg id="dmgcar" viewBox="0 0 122 144" aria-label="Dégâts">
+    <svg id="dmgcar" viewBox="0 0 122 144" aria-label="Dégâts" data-en-aria="Damage">
       <!-- la carrosserie (avant en haut) autour des 4 pneus, l'état en % au centre -->
       <defs><mask id="dmgm"><rect width="122" height="144" fill="#fff"/><rect x="4" y="4" width="114" height="136" rx="5" fill="#000"/></mask></defs>
       <g mask="url(#dmgm)">
@@ -190,6 +190,50 @@ const K = c => (DALTO && DALTO_MAP[c]) || c;
 const ACC = { bleu: "#22d3ee", violet: "#a78bfa", orange: "#f97316", vert: K("#4ade80"), rouge: K("#ef4444"), jaune: "#facc15" };
 document.getElementById(B).hidden = false;
 const $ = id => document.getElementById(id);
+// autres langues (turc…) : traductions envoyées par Apex (traductions/<code>.json), comme le pitwall
+let LANG = "fr";
+let TR = { exact: {}, patterns: [] };
+const trNorm = s => { const t = document.createElement("textarea"); t.innerHTML = String(s); return t.value.replace(/\s+/g, " ").trim(); };
+function trValue(v) {
+  if (!/[a-zà-ÿ]/i.test(v)) return v;
+  if (TR.exact[v] != null) return TR.exact[v];
+  const m = /^([\d.,]+ )(.+)$/.exec(v);
+  return m && TR.exact[m[2]] != null ? m[1] + TR.exact[m[2]] : v;
+}
+function trLookup(fr) {
+  const k = trNorm(fr);
+  if (TR.exact[k] != null) return TR.exact[k];
+  for (const [rx, tr] of TR._rx || []) {
+    const m = rx.exec(k);
+    if (m) {
+      const g = n => m.groups && m.groups["v" + n] != null ? m.groups["v" + n] : null;
+      return tr.replace(/\{(\d+)\?([^:{}]*):([^{}]*)\}/g, (x, n, a, b) => (g(n) || "").trim() ? a : b)
+               .replace(/\{(\d+)\}/g, (x, n) => g(n) != null ? trValue(g(n)) : x);
+    }
+  }
+  return null;
+}
+const trKeepSpaces = (fr, out) => out == null ? null : (String(fr).match(/^\s*/)[0] + String(out).trim() + String(fr).match(/\s*$/)[0]);
+const T = (fr, en) => LANG === "fr" ? fr : LANG === "en" ? en : (trKeepSpaces(fr, trLookup(fr)) ?? en);
+async function loadTr() {
+  TR = { exact: {}, patterns: [] };
+  if (LANG === "fr" || LANG === "en") return;
+  try { TR = await (await fetch("/api/traductions")).json(); } catch (e) { return; }
+  const ex = {};
+  for (const [k, v] of Object.entries(TR.exact || {})) ex[trNorm(k)] = v;
+  TR.exact = ex;
+  TR._rx = (TR.patterns || []).map(([fr, tr]) => {
+    const seen = new Set();
+    const rx = trNorm(fr).split(/\{(\d+)\}/).map((p, i, arr) => i % 2 === 0 ? p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      : seen.has(p) ? `\\k<v${p}>` : (seen.add(p), i >= 3 && arr[i - 1] === " " ? `(?<v${p}>\\S+)` : `(?<v${p}>.*?)`)).join("");
+    try { return [new RegExp("^" + rx + "$", "s"), tr]; } catch (e) { return null; }
+  }).filter(Boolean);
+}
+function applyLang() {
+  document.documentElement.lang = LANG;
+  document.querySelectorAll("[data-en]").forEach(el => { if (el.dataset.fr === undefined) el.dataset.fr = el.textContent; el.textContent = T(el.dataset.fr, el.dataset.en); });
+  document.querySelectorAll("[data-en-aria]").forEach(el => { if (el.dataset.frAria === undefined) el.dataset.frAria = el.getAttribute("aria-label"); el.setAttribute("aria-label", T(el.dataset.frAria, el.dataset.enAria)); });
+}
 const fmt = t => { if (t == null || t <= 0) return "—"; const m = Math.floor(t / 60), s = t - m * 60; return `${m}:${s.toFixed(3).padStart(6, "0")}`; };
 let lastH = 0, scale = 1, moving = false, mapPts = null, mapVer = null, mapTrk = null, mapBox = null, mapAt = 0, mapLine = "", mapSecs = [[], [], []], mapYel = null;
 const INP = [];
@@ -226,25 +270,25 @@ async function tick() {
     document.body.classList.toggle("moving", !!d.moving);
     if (!!d.dalto !== DALTO) { DALTO = !!d.dalto; document.body.classList.toggle("dalto", DALTO); mapLine = ""; mapYel = null; }
     moving = !!d.moving && !VR; $("zoomui").hidden = !moving;
-    const en = d.lang !== "fr";
+    if ((d.lang || "fr") !== LANG) { LANG = d.lang || "fr"; loadTr().then(applyLang); }
     if (B === "delta") {
-      $("l1").textContent = en ? "CURRENT" : "ACTUEL"; $("l2").textContent = en ? "BEST" : "MEILLEUR"; $("l3").textContent = en ? "LAST" : "DERNIER";
+      $("l1").textContent = T("ACTUEL", "CURRENT"); $("l2").textContent = T("MEILLEUR", "BEST"); $("l3").textContent = T("DERNIER", "LAST");
       const v = d.delta;
-      $("dl").textContent = d.delta_ref === "record" ? "REC" : (en ? "DELTA" : "DELTA");
-      $("dl").title = d.delta_ref === "record" ? (en ? "vs your record" : "par rapport à ton record") : (en ? "vs session best" : "par rapport au meilleur de la séance");
+      $("dl").textContent = d.delta_ref === "record" ? "REC" : (T("DELTA", "DELTA"));
+      $("dl").title = d.delta_ref === "record" ? (T("par rapport à ton record", "vs your record")) : (T("par rapport au meilleur de la séance", "vs session best"));
       $("dv").textContent = v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "-" : "±"}${Math.abs(v).toFixed(3)}`;
       const col = v == null ? "#f0f0f0" : v < 0 ? K("#33cc66") : v > 0 ? K("#ff5544") : "#f0f0f0";
       $("dv").style.color = col;
       const w = v == null ? 0 : Math.min(150, Math.abs(v) / 2 * 150);   // ±2 s = barre pleine
       $("bi").style.cssText = `background:${col};width:${w}px;left:${v < 0 ? 151 : 150 - w}px`;
       $("cur").textContent = fmt(d.cur); $("best").textContent = fmt(d.best); $("last").textContent = fmt(d.last);
-      $("l4").textContent = en ? "LEFT" : "RESTE";
+      $("l4").textContent = T("RESTE", "LEFT");
       const lf = d.left, hms = t => { const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s2 = t % 60; return (h ? `${h}:${String(m).padStart(2, "0")}` : `${m}`) + `:${String(s2).padStart(2, "0")}`; };
-      $("l5").textContent = en ? "LAP" : "TOUR";
-      $("left").textContent = !lf ? "—" : lf.t != null ? hms(lf.t) : `${lf.of - lf.lap + 1} ${en ? "laps" : "tours"}`;
+      $("l5").textContent = T("TOUR", "LAP");
+      $("left").textContent = !lf ? "—" : lf.t != null ? hms(lf.t) : `${lf.of - lf.lap + 1} ${T("tours", "laps")}`;
       $("lapn").textContent = !lf || !lf.lap ? "—" : lf.of ? `${lf.lap} / ${lf.of}` : lf.est ? `${lf.lap} / ~${lf.est}` : `${lf.lap}`;
     } else if (B === "relatif") {
-      $("rh").textContent = en ? "RELATIVE" : "RELATIF";
+      $("rh").textContent = T("RELATIF", "RELATIVE");
       const clsCol = c => /hyper/i.test(c) ? K("#ef4444") : /p2|lmp/i.test(c) ? "#3b82f6" : /gt/i.test(c) ? K("#f59e0b") : "#9a9a9a";
       const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
       $("rows").innerHTML = (d.rel || []).map(r => {
@@ -253,8 +297,8 @@ async function tick() {
         return `<div class="r${r.me ? " me" : ""}"><span class="p">${r.p ?? ""}</span><span class="cl" style="background:${clsCol(r.cls)}"></span><span style="color:${nameCol}">${esc(r.name)}</span><span class="g">${g}</span></div>`;
       }).join("");
     } else if (B === "essence") {
-      $("fl").textContent = en ? "FUEL" : "ESSENCE"; $("fl1").textContent = en ? "PER LAP" : "CONSO";
-      $("fl2").textContent = en ? "LAPS" : "TOURS"; $("fl3").textContent = en ? "PIT" : "ARRÊT";
+      $("fl").textContent = T("ESSENCE", "FUEL"); $("fl1").textContent = T("CONSO", "PER LAP");
+      $("fl2").textContent = T("TOURS", "LAPS"); $("fl3").textContent = T("ARRÊT", "PIT");
       const f = d.fuel || {};
       const ve = f.energy != null;
       $("fv").textContent = ve ? `${f.energy} %` : (f.fuel != null ? `${f.fuel.toFixed(1)} L` : "—");
@@ -264,7 +308,7 @@ async function tick() {
       $("fpl").textContent = ve && f.epl ? `${(f.epl * 100).toFixed(1)} %` : f.fpl != null ? `${f.fpl.toFixed(2)} L` : "—";
       $("frg").textContent = f.range != null ? f.range.toFixed(1) : "—";
       $("frg").style.color = low ? K("#ff5544") : "";
-      $("fbox").textContent = f.stops === 0 ? (en ? "none" : "aucun") : f.box != null ? (en ? `lap ${f.box}` : `tour ${f.box}`) : "—";
+      $("fbox").textContent = f.stops === 0 ? (T("aucun", "none")) : f.box != null ? (T(`tour ${f.box}`, `lap ${f.box}`)) : "—";
       $("fbox").style.color = f.stops ? "#ffd60a" : "";
     } else if (B === "compteur") {
       const c = d.dash || {};
@@ -301,18 +345,18 @@ async function tick() {
         const el = $("w" + i);
         el.querySelectorAll(".z").forEach((r, k) => r.setAttribute("fill", tcol(z[k])));
         const b = el.querySelector("b"); b.textContent = v ? `${v}°` : "—"; b.style.color = v ? tcol(v) : "#f0f0f0";
-        el.querySelector(".pw").textContent = p != null ? `PRESSION ${p} kPa` : "PRESSION —";
-        el.querySelector(".wear").textContent = w != null ? `USURE ${Math.round(w)} %` : "";  // ACC / AC EVO : pas d'usure
+        el.querySelector(".pw").textContent = p != null ? T(`PRESSION ${p} kPa`, `PRESSURE ${p} kPa`) : T("PRESSION —", "PRESSURE —");
+        el.querySelector(".wear").textContent = w != null ? T(`USURE ${Math.round(w)} %`, `WEAR ${Math.round(w)} %`) : "";  // ACC / AC EVO : pas d'usure
         el.querySelector(".wear").hidden = w == null;
         const brake = el.querySelector(".brake-temp");
-        brake.textContent = bt != null && bt > -50 ? `FREIN ${Math.round(bt)} °C` : "FREIN —";
+        brake.textContent = bt != null && bt > -50 ? T(`FREIN ${Math.round(bt)} °C`, `BRAKE ${Math.round(bt)} °C`) : T("FREIN —", "BRAKE —");
         brake.style.color = bt == null ? "#9aa8b3" : bt >= 800 ? K("#fb7185") : bt >= 600 ? "#fb923c" : bt >= 250 ? "#fbbf24" : "#93c5fd";
         el.querySelector(".wb").hidden = w == null;
         const wi = el.querySelector(".wb i"); wi.style.width = `${Math.max(0, Math.min(100, w ?? 0))}%`;
         wi.style.background = w == null ? "#333" : w > 60 ? K("#33cc66") : w > 30 ? K("#f59e0b") : K("#ef4444");
         const fl = (t.flat || [])[i], off = (t.off || [])[i];
         el.classList.toggle("hurt", !!(fl || off));
-        if (fl || off) { const we = el.querySelector(".wear"); we.hidden = false; we.textContent = off ? (en ? "WHEEL LOST" : "ROUE PERDUE") : (en ? "PUNCTURE" : "CREVAISON"); we.style.color = K("#ef4444"); }
+        if (fl || off) { const we = el.querySelector(".wear"); we.hidden = false; we.textContent = off ? (T("ROUE PERDUE", "WHEEL LOST")) : (T("CREVAISON", "PUNCTURE")); we.style.color = K("#ef4444"); }
         else el.querySelector(".wear").style.color = "";
       }
       // 8 zones de carrosserie, dans le sens des aiguilles d'une montre depuis l'avant : 0 rien, 1 léger, 2 gros
@@ -331,7 +375,7 @@ async function tick() {
       const esc = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
       $("classement").innerHTML = (d.stand || []).map(g => `<div class="ch"><i style="background:${clsCol(g.cls)}"></i>${esc(g.cls || "—")} · ${g.n}</div>` +
         g.rows.map(r => r.gapline ? `<div class="dots">···</div>` :
-          `<div class="cr${r.me ? " me" : ""}"><span class="p">${r.cp}</span><span${r.pits ? ' style="color:#9a9a9a"' : ""}>${esc(r.name)}${r.pits ? " (stand)" : ""}</span><span class="g">${r.gap == null ? "" : (r.gap > 0 ? "-" : "+") + Math.abs(r.gap).toFixed(1)}</span></div>`).join("")).join("");
+          `<div class="cr${r.me ? " me" : ""}"><span class="p">${r.cp}</span><span${r.pits ? ' style="color:#9a9a9a"' : ""}>${esc(r.name)}${r.pits ? T(" (stand)", " (pit)") : ""}</span><span class="g">${r.gap == null ? "" : (r.gap > 0 ? "-" : "+") + Math.abs(r.gap).toFixed(1)}</span></div>`).join("")).join("");
     } else if (B === "carte") {
       if (d.mapt && d.mapt !== mapTrk) {  // nouveau circuit : on oublie le tracé de l'ancien
         mapTrk = d.mapt; mapPts = null; mapBox = null; mapLine = ""; mapAt = 0;
@@ -388,7 +432,7 @@ async function tick() {
         mapFrom = mapCur; mapTo = (d.cars || []).filter(c => !c.pits).map(c => ({ me: c.me, col: clsCol(c.cls), xy: P(c.x, c.z).map(Number) }));
         mapAcc = ACC[d.accent] || "#22d3ee"; mapT0 = performance.now();
       } else {
-        $("msvg").innerHTML = `<text x="150" y="150" fill="#8a8a8a" font-size="14" text-anchor="middle">${en ? "Map: drive one lap" : "Carte : fais un tour"}</text>`;
+        $("msvg").innerHTML = `<text x="150" y="150" fill="#8a8a8a" font-size="14" text-anchor="middle">${T("Carte : fais un tour", "Map: drive one lap")}</text>`;
       }
     } else if (B === "inputs") {
       // courbes des 5 dernières secondes : gaz (vert), frein (rose), volant (blanc, centre = tout droit)
@@ -424,7 +468,7 @@ async function tick() {
         dash(4, DALTO ? "rgba(255,140,26,.75)" : "rgba(251,113,133,.75)", v => H - 2 - v * (H - 4), 1.8);
         g.font = "bold 10px system-ui, sans-serif"; g.fillStyle = "rgba(230,240,248,.75)"; g.textAlign = "left";
         const tm = REF.lap ? " " + fmt(REF.lap) : "";
-        g.fillText(`- - ${REF.who || (en ? "your best" : "ton record")}${tm}`, 4, 11);
+        g.fillText(`- - ${REF.who || (T("ton record", "your best"))}${tm}`, 4, 11);
       }
       line(2, "rgba(244,248,251,.55)", v => H / 2 - v * (H / 2 - 2), 1.5);
       line(0, K("#4ade80"), v => H - 2 - v * (H - 4), 2.5);
@@ -455,18 +499,18 @@ async function tick() {
         h += `<g opacity="${op.toFixed(2)}">${car(c.x, c.y, c.a, fill, lab + arrow)}</g>`;
       }
       h += car(0, 0, 0, acc);
-      if (!R.live) h += `<text y="${(L / 2 + 22).toFixed(0)}" fill="#8a8a8a" font-size="12" text-anchor="middle">${en ? "Radar: on track" : "Radar : en piste"}</text>`;
+      if (!R.live) h += `<text y="${(L / 2 + 22).toFixed(0)}" fill="#8a8a8a" font-size="12" text-anchor="middle">${T("Radar : en piste", "Radar: on track")}</text>`;
       $("rsvg").innerHTML = h;
     } else if (B === "tuto") {
-      const u = d.tuto || (d.moving ? { step: 1, total: 32, text: en ? "Tutorial: move me with the mouse." : "Tuto : déplace-moi à la souris.", hint: "" } : null);
+      const u = d.tuto || (d.moving ? { step: 1, total: 32, text: T("Tuto : déplace-moi à la souris.", "Tutorial: move me with the mouse."), hint: "" } : null);
       const acc = ACC[d.accent] || "#22d3ee";
       $("tuh").style.borderLeftColor = acc;
-      $("tuh").textContent = u ? (en ? `TUTORIAL · STEP ${u.step} / ${u.total}` : `TUTO · ÉTAPE ${u.step} / ${u.total}`) : "";
+      $("tuh").textContent = u ? (T(`TUTO · ÉTAPE ${u.step} / ${u.total}`, `TUTORIAL · STEP ${u.step} / ${u.total}`)) : "";
       $("tut").textContent = u ? u.text : "";
       $("tuo").textContent = u ? (u.hint || "") : "";
       $("tuo").style.color = acc;
     } else {
-      const r = d.radio || (d.moving ? { text: en ? "Apex Radio: move me with the mouse." : "Apex Radio : déplace-moi à la souris.", age: null } : null);
+      const r = d.radio || (d.moving ? { text: T("Apex Radio : déplace-moi à la souris.", "Apex Radio: move me with the mouse."), age: null } : null);
       $("rl").style.background = r && r.urgent ? "#e0341e" : (ACC[d.accent] || "#22d3ee");
       $("rl").style.color = r && r.urgent ? "#fff" : "#000";
       $("rt").textContent = r ? r.text : "";

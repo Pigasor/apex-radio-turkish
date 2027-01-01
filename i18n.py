@@ -77,6 +77,10 @@ def _plain(text: str) -> str:
     return re.sub(r"[^\w{}*|]+", " ", t).strip()
 
 
+# {n} : un nombre ; « 0,96 » devient « 0 96 » dans _plain, on garde les deux morceaux (« mets le ratio à 0 96 »)
+N_RX = r"(?P<n>\d+(?: \d{1,2}\b)?)"
+
+
 def _tournure_regex(t: str) -> list[re.Pattern]:
     """Tournure écrite par le traducteur : des mots (dans l'ordre, d'autres mots peuvent s'intercaler),
     « | » sépare plusieurs façons de dire, « * » = n'importe quel mot, « mot* » = un mot qui commence par
@@ -87,13 +91,13 @@ def _tournure_regex(t: str) -> list[re.Pattern]:
         if not words:
             continue
         parts = [
-            r"(?P<n>\d+)"
+            N_RX
             if w == "{n}"
             else r"\S+"
             if w == "*"
             else re.escape(w[:-1]) + r"\w*"
             if w.endswith("*")  # « yakıt* » : yakıt, yakıtım, yakıtımız…
-            else re.escape(w).replace(r"\{n\}", r"(?P<n>\d+)")
+            else re.escape(w).replace(r"\{n\}", N_RX)
             for w in words
         ]
         try:

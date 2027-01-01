@@ -62,6 +62,9 @@ def _norm(t: str) -> str:
     return "".join(c for c in t if unicodedata.category(c) != "Mn")
 
 
+# langues du tuto : les phrases à dire sont reconnues (turc : par ses tournures, traductions/tr.json)
+TUTO_LANGS = ("fr", "en", "tr")
+
 # ce que le pilote dit qui « coche » une étape (même s'il ne l'a jamais entendue : pas de redite)
 INTENTS = {
     1: r"radio check|radio chec|r2 ?tech|radio tech|tu m'entends|m'entends tu|can you hear|hear me",
@@ -480,13 +483,13 @@ class Decouverte:
         passed = sum(1 for n in order if n in self.shown)
         return {
             "on": self.on,
-            "ask": self.offer == "todo" and i18n.LANG in ("fr", "en"),
+            "ask": self.offer == "todo" and i18n.LANG in TUTO_LANGS,
             "step": (order.index(nxt) + 1) if nxt else len(order),
             "passed": passed,
             "done": len(self.done),
             "total": len(order),
             "text": _text(shown_n, game) if shown_n else "",
-            "available": i18n.LANG in ("fr", "en"),  # les phrases à dire ne sont reconnues qu'en français et en anglais
+            "available": i18n.LANG in TUTO_LANGS,  # les phrases à dire sont reconnues dans ces langues
             "hint": self._hint(game) if self.on else "",
             "steps": steps,
         }
@@ -550,7 +553,7 @@ class Decouverte:
     def heard(self, text: str, now: float | None = None) -> tuple[str | None, str]:
         """Le pilote a parlé. Renvoie (réponse à la place d'Apex ou None, préfixe à ajouter à la réponse normale)."""
         now = time.monotonic() if now is None else now
-        t = _norm(text)
+        t = _norm(i18n.understand(text))  # turc : ses tournures deviennent la phrase française (« eğitimi başlat »)
         if re.search(r"(arrete|stop|coupe).{0,12}(tuto|decouverte|tutorial)", t):
             self.stop()
             return L(
@@ -599,8 +602,8 @@ class Decouverte:
         now = time.monotonic() if now is None else now
         if not self.on:
             return None
-        if i18n.LANG not in ("fr", "en"):
-            return None  # les phrases à essayer ne sont reconnues qu'en français et en anglais pour l'instant
+        if i18n.LANG not in TUTO_LANGS:
+            return None  # les phrases à essayer ne sont reconnues que dans ces langues
         game = getattr(s, "game", "lmu")
         if self.intro and quiet:
             self.intro = False

@@ -3546,265 +3546,265 @@
   {
    "fr": "Salut, je suis ton ingénieur de course. Pour me parler, appuie sur ton bouton radio, parle, puis relâche. Essaie : dis « radio check ».",
    "en": "Hi, I'm your race engineer. To talk to me, press your radio button, speak, then let go. Try it: say \"radio check\".",
-   "ou": "decouverte.py:111",
+   "ou": "decouverte.py:114",
    "texte": "Selam, ben senin yarış mühendisinim. Benimle konuşmak için telsiz tuşuna bas, konuş, sonra bırak. Dene: « telsiz kontrolü » de."
   },
   {
    "fr": "Tu peux me demander plein de choses. Avant une course, essaie : « fais-moi le briefing ».",
    "en": "You can ask me lots of things. Before a race, try: \"give me the briefing\".",
-   "ou": "decouverte.py:119",
+   "ou": "decouverte.py:122",
    "texte": "Bana birçok şey sorabilirsin. Yarıştan önce dene: « brifing ver »."
   },
   {
    "fr": "Si je parle trop, tu peux me faire taire. Essaie : dis « silence ».",
    "en": "If I talk too much, you can make me quiet. Try it: say \"quiet\".",
-   "ou": "decouverte.py:127",
+   "ou": "decouverte.py:130",
    "texte": "Çok konuşursam beni susturabilirsin. Dene: « sessiz » de."
   },
   {
    "fr": "Mon tableau de bord est aussi sur ton téléphone : l'adresse est dans la fenêtre d'Apex.",
    "en": "My dashboard is on your phone too: the address is in the Apex window.",
-   "ou": "decouverte.py:135",
+   "ou": "decouverte.py:138",
    "texte": "Gösterge panelim telefonunda da var: adresi Apex penceresinde."
   },
   {
    "fr": "Demande-moi ton essence quand tu veux. Essaie : « combien d'essence ».",
    "en": "Ask me about your fuel any time. Try: \"how much fuel\".",
-   "ou": "decouverte.py:143",
+   "ou": "decouverte.py:146",
    "texte": "Yakıtını istediğin zaman sor. Dene: « ne kadar yakıt »."
   },
   {
    "fr": "Pour tes pneus, demande-moi « comment sont mes pneus ».",
    "en": "For your tyres, ask me \"how are my tyres\".",
-   "ou": "decouverte.py:151",
+   "ou": "decouverte.py:154",
    "texte": "Lastiklerin için « lastiklerim nasıl » diye sor."
   },
   {
    "fr": "Quand une voiture est à côté de toi, mon spotter te prévient. Tu préfères des bips ? Réglages, Annonces.",
    "en": "When a car is alongside, my spotter tells you. Prefer beeps? Settings, Calls.",
-   "ou": "decouverte.py:159",
+   "ou": "decouverte.py:162",
    "texte": "Yanında bir araç olduğunda spotter'ım seni uyarır. Bip sesi mi tercih edersin? Ayarlar, Anonslar."
   },
   {
    "fr": "Je compare chaque tour à ton meilleur. Demande-moi « où je perds du temps ».",
    "en": "I compare every lap to your best. Ask me \"where am I losing time\".",
-   "ou": "decouverte.py:167",
+   "ou": "decouverte.py:170",
    "texte": "Her turu en iyi turunla karşılaştırıyorum. « nerede zaman kaybediyorum » diye sor."
   },
   {
    "fr": "En essais, je te donne des conseils de pilotage. En course, je me tais.",
    "en": "In practice I give you driving tips. In the race, I keep quiet.",
-   "ou": "decouverte.py:175",
+   "ou": "decouverte.py:178",
    "texte": "Antrenmanda sana sürüş tavsiyeleri veririm. Yarışta susarım."
   },
   {
    "fr": "Un souci avec la voiture ? Dis « je perds l'avant » ou « je perds l'arrière » : je te dis si c'est le pilotage ou le réglage.",
    "en": "Trouble with the car? Say \"I'm losing the front\" or \"I'm losing the rear\": I'll tell you if it's driving or setup.",
-   "ou": "decouverte.py:183",
+   "ou": "decouverte.py:186",
    "texte": "Araçta bir sorun mu var? « önü kaybediyorum » ya da « arkayı kaybediyorum » de: sürüşten mi ayardan mı olduğunu söylerim."
   },
   {
    "fr": "Pour tout savoir d'un coup, dis « fais-moi le point ».",
    "en": "To hear everything at once, say \"give me an update\".",
-   "ou": "decouverte.py:191",
+   "ou": "decouverte.py:194",
    "texte": "Her şeyi bir seferde duymak için « durumu özetle » de."
   },
   {
    "fr": "En course, je ne dis que l'essentiel, comme un vrai ingénieur.",
    "en": "In the race, I only say what matters, like a real engineer.",
-   "ou": "decouverte.py:196",
+   "ou": "decouverte.py:199",
    "texte": "Yarışta gerçek bir mühendis gibi sadece önemli olanı söylerim."
   },
   {
    "fr": "Pour les écarts, dis « l'écart devant » ou « l'écart derrière ».",
    "en": "For gaps, say \"gap ahead\" or \"gap behind\".",
-   "ou": "decouverte.py:204",
+   "ou": "decouverte.py:207",
    "texte": "Farklar için « öndeki fark » ya da « arkadaki fark » de."
   },
   {
    "fr": "Après chaque séance, je fais ton débrief : chronos, essence et pneus. Ouvre la page Débrief du tableau de bord.",
    "en": "After each session, I do your debrief: lap times, fuel and tyres. Open the Debrief page on the dashboard.",
-   "ou": "decouverte.py:210",
+   "ou": "decouverte.py:213",
    "texte": "Her seanstan sonra özetini çıkarırım: tur zamanları, yakıt ve lastikler. Gösterge panelinde Özet sayfasını aç."
   },
   {
    "fr": "Tu peux comparer tes tours, et te comparer à un autre pilote en important son tour. Ouvre la page Comparer.",
    "en": "You can compare your laps, and compare yourself with another driver by importing their lap. Open the Compare page.",
-   "ou": "decouverte.py:218",
+   "ou": "decouverte.py:221",
    "texte": "Turlarını karşılaştırabilir, başka bir pilotun turunu içe aktararak kendini onunla karşılaştırabilirsin. Karşılaştır sayfasını aç."
   },
   {
    "fr": "J'ai des conseils de réglage pour toi : page Atelier setup. Je ne touche jamais à tes setups.",
    "en": "I have setup tips for you: Setup workshop page. I never touch your setups.",
-   "ou": "decouverte.py:226",
+   "ou": "decouverte.py:229",
    "texte": "Senin için ayar önerilerim var: Setup atölyesi sayfası. Setup'larına asla dokunmam."
   },
   {
    "fr": "Je peux afficher des infos par-dessus le jeu, et dans OBS. Va dans les Réglages, Overlays, et active-en un.",
    "en": "I can show info on top of the game, and in OBS. Go to Settings, Overlays, and turn one on.",
-   "ou": "decouverte.py:234",
+   "ou": "decouverte.py:237",
    "texte": "Oyunun üstünde ve OBS'de bilgi gösterebilirim. Ayarlar, Kaplamalar'a git ve birini aç."
   },
   {
    "fr": "Pour une endurance à plusieurs, je prépare vos relais. Ouvre la page Relais.",
    "en": "For a team endurance race, I plan your stints. Open the Stints page.",
-   "ou": "decouverte.py:242",
+   "ou": "decouverte.py:245",
    "texte": "Birkaç kişilik bir dayanıklılık yarışı için stintlerinizi hazırlarım. Stintler sayfasını aç."
   },
   {
    "fr": "Encore une chose : sur le site Apex Radio, tes chronos peuvent aller au classement et tu peux partager tes setups. Dans les Réglages, partie Site Apex Radio, clique sur « Relier mon compte ».",
    "en": "One more thing: on the Apex Radio website, your lap times can go on the leaderboard and you can share your setups. In Settings, Apex Radio website section, click \"Link my account\".",
-   "ou": "decouverte.py:250",
+   "ou": "decouverte.py:253",
    "texte": "Bir şey daha: Apex Radio sitesinde tur zamanların sıralamaya girebilir ve setup'larını paylaşabilirsin. Ayarlar'da, Apex Radio sitesi bölümünde « Hesabımı bağla »ya tıkla."
   },
   {
    "fr": "Tu as fait le tour de ce que je sais faire. Une idée pour m'améliorer ? Viens sur le Discord. Et si tu veux soutenir Apex, il y a Patreon et Ko-fi.",
    "en": "You've seen everything I can do. An idea to make me better? Come to the Discord. And if you want to support Apex, there's Patreon and Ko-fi.",
-   "ou": "decouverte.py:260",
+   "ou": "decouverte.py:263",
    "texte": "Yapabildiğim her şeyi gördün. Beni geliştirmek için bir fikrin mi var? Discord'a gel. Apex'e destek olmak istersen Patreon ve Ko-fi var."
   },
   {
    "fr": "Avant de partir, ouvre les Réglages d'Apex, la roue dentée : tu peux y changer ma voix, mon volume, l'effet radio et ton bouton radio.",
    "en": "Before you go, open Apex's Settings, the cog: there you can change my voice, my volume, the radio effect and your radio button.",
-   "ou": "decouverte.py:268",
+   "ou": "decouverte.py:271",
    "texte": "Gitmeden önce Apex'in Ayarlar'ını aç, dişli çark: oradan sesimi, ses seviyemi, telsiz efektini ve telsiz tuşunu değiştirebilirsin."
   },
   {
    "fr": "Dans les Réglages, tu choisis aussi comment je parle, discret, normal ou motivant, et des bips pour le spotter.",
    "en": "In Settings you also choose how I talk, quiet, normal or motivating, and beeps for the spotter.",
-   "ou": "decouverte.py:276",
+   "ou": "decouverte.py:279",
    "texte": "Ayarlar'da nasıl konuşacağımı da seçersin: sakin, normal ya da motive edici; spotter için bip sesleri de."
   },
   {
    "fr": "Et pour me réveiller, dis « reparle ».",
    "en": "And to wake me up, say \"talk again\".",
-   "ou": "decouverte.py:284",
+   "ou": "decouverte.py:287",
    "texte": "Beni yeniden konuşturmak için « tekrar konuş » de."
   },
   {
    "fr": "Pour ta place, dis « quelle position ».",
    "en": "For your place, say \"what position\".",
-   "ou": "decouverte.py:287",
+   "ou": "decouverte.py:290",
    "texte": "Sıran için « kaçıncıyım » de."
   },
   {
    "fr": "Pour tes chronos, dis « mon dernier tour ».",
    "en": "For your lap times, say \"my last lap\".",
-   "ou": "decouverte.py:288",
+   "ou": "decouverte.py:291",
    "texte": "Tur zamanların için « son turum » de."
   },
   {
    "fr": "Pour tes freins, dis « température des freins ».",
    "en": "For your brakes, say \"brake temperature\".",
-   "ou": "decouverte.py:289",
+   "ou": "decouverte.py:292",
    "texte": "Frenlerin için « fren sıcaklığı » de."
   },
   {
    "fr": "Après un contact, dis « état de la voiture » : je te dis les dégâts.",
    "en": "After contact, say \"car damage\": I'll tell you the damage.",
-   "ou": "decouverte.py:292",
+   "ou": "decouverte.py:295",
    "texte": "Bir temastan sonra « aracın durumu » de: hasarı söylerim."
   },
   {
    "fr": "Tu as raté une phrase ? Dis « répète ».",
    "en": "Missed something? Say \"repeat\".",
-   "ou": "decouverte.py:298",
+   "ou": "decouverte.py:301",
    "texte": "Bir cümleyi mi kaçırdın? « tekrarla » de."
   },
   {
    "fr": "Pour la météo à venir, dis « est-ce qu'il va pleuvoir ».",
    "en": "For the forecast, say \"is it going to rain\".",
-   "ou": "decouverte.py:301",
+   "ou": "decouverte.py:304",
    "texte": "Hava tahmini için « yağmur yağacak mı » de."
   },
   {
    "fr": "Pour l'arrêt, tu peux tout me demander : « change seulement les deux avant », « garde les pneus », ou « mets les pneus pluie ».",
    "en": "For the stop, you can ask me anything: \"change only the two fronts\", \"keep the tyres\", or \"fit the wet tyres\".",
-   "ou": "decouverte.py:306",
+   "ou": "decouverte.py:309",
    "texte": "Pit stop için bana her şeyi söyleyebilirsin: « sadece iki önü değiştir », « lastikleri koruyoruz » ya da « yağmur lastiklerini tak »."
   },
   {
    "fr": "Pareil pour les réparations et l'essence : « répare la carrosserie », ou « pas d'essence au prochain arrêt ». Je règle le menu des stands tout seul.",
    "en": "Same for repairs and fuel: \"fix the bodywork\", or \"no fuel at the next stop\". I set the pit menu myself.",
-   "ou": "decouverte.py:314",
+   "ou": "decouverte.py:317",
    "texte": "Onarım ve yakıt için de aynısı: « kaportayı onar » ya da « sonraki pit stopta yakıt yok ». Pit menüsünü kendim ayarlarım."
   },
   {
    "fr": "Tu as changé d'avis ? J'annule aussi. Essaie : « annule le changement de pneus ».",
    "en": "Changed your mind? I can cancel too. Try: \"cancel the tyre change\".",
-   "ou": "decouverte.py:322",
+   "ou": "decouverte.py:325",
    "texte": "Fikrini mi değiştirdin? İptal de edebilirim. Dene: « lastik değişimini iptal et »."
   },
   {
    "fr": "Demande-moi aussi « qu'est-ce que tu changerais au setup » : je te dis quoi régler d'après tes tours.",
    "en": "Ask me too \"what would you change on the setup\": I'll tell you what to adjust from your laps.",
-   "ou": "decouverte.py:330",
+   "ou": "decouverte.py:333",
    "texte": "Bana « setup'ta neyi değiştirirdin » diye de sor: turlarına göre neyi ayarlaman gerektiğini söylerim."
   },
   {
    "fr": "Maintenant, le setup : ouvre la page Atelier setup du tableau de bord. D'après tes tours, je te prépare deux setups, un pour la qualif et un pour la course, à charger dans le garage. Je ne touche jamais à tes setups à toi.",
    "en": "Now, the setup: open the Setup workshop page on the dashboard. From your laps, I prepare two setups, one for qualifying and one for the race, to load in the garage. I never touch your own setups.",
-   "ou": "decouverte.py:344",
+   "ou": "decouverte.py:347",
    "texte": "Şimdi setup: gösterge panelinde Setup atölyesi sayfasını aç. Turlarına göre biri sıralama biri yarış için iki setup hazırlarım, garajda yüklersin. Kendi setup'larına asla dokunmam."
   },
   {
    "fr": "Maintenant, le setup : sur ce jeu, je te conseille à la radio. Les fichiers de setup tout prêts, c'est pour l'instant sur Le Mans Ultimate.",
    "en": "Now, the setup: in this game, I give you advice on the radio. Ready-made setup files are only for Le Mans Ultimate for now.",
-   "ou": "decouverte.py:350",
+   "ou": "decouverte.py:353",
    "texte": "Şimdi setup: bu oyunda tavsiyelerimi telsizden veririm. Hazır setup dosyaları şimdilik sadece Le Mans Ultimate için."
   },
   {
    "fr": "Pour ton arrêt, dis « prépare-moi l'arrêt » : je règle le menu des stands.",
    "en": "For your stop, say \"prepare the pit stop\": I'll set the pit menu.",
-   "ou": "decouverte.py:356",
+   "ou": "decouverte.py:359",
    "texte": "Pit stopun için « pit stopu hazırla » de: pit menüsünü ayarlarım."
   },
   {
    "fr": "Pour savoir quand rentrer, dis « quand est-ce que je rentre ».",
    "en": "To know when to pit, say \"when do I pit\".",
-   "ou": "decouverte.py:360",
+   "ou": "decouverte.py:363",
    "texte": "Ne zaman pite gireceğini öğrenmek için « ne zaman pite giriyorum » de."
   },
   {
    "fr": "Maintenant, lance un week-end de course avec une course de 5 minutes, et prends la piste.",
    "en": "Now start a race weekend with a 5-minute race, and go on track.",
-   "ou": "decouverte.py:366",
+   "ou": "decouverte.py:369",
    "texte": "Şimdi 5 dakikalık yarışı olan bir yarış hafta sonu başlat ve piste çık."
   },
   {
    "fr": "À toi : fais-le sur le tableau de bord.",
    "en": "Your turn: do it on the dashboard.",
-   "ou": "decouverte.py:454",
+   "ou": "decouverte.py:457",
    "texte": "Sıra sende: gösterge panelinden yap."
   },
   {
    "fr": "À toi : appuie sur ton bouton radio et dis la phrase.",
    "en": "Your turn: press your radio button and say the phrase.",
-   "ou": "decouverte.py:456",
+   "ou": "decouverte.py:459",
    "texte": "Sıra sende: telsiz tuşuna bas ve cümleyi söyle."
   },
   {
    "fr": "Au garage, écoute l'ingé.",
    "en": "In the garage, listen to the engineer.",
-   "ou": "decouverte.py:461",
+   "ou": "decouverte.py:464",
    "texte": "Garajda mühendisi dinle."
   },
   {
    "fr": "Écoute l'ingé : on termine les dernières étapes ici.",
    "en": "Listen to the engineer: we finish the last steps here.",
-   "ou": "decouverte.py:464",
+   "ou": "decouverte.py:467",
    "texte": "Mühendisi dinle: son adımları burada bitiriyoruz."
   },
   {
    "fr": "Lance un week-end de course avec une course de 5 minutes, et prends la piste.",
    "en": "Start a race weekend with a 5-minute race, and go on track.",
-   "ou": "decouverte.py:465",
+   "ou": "decouverte.py:468",
    "texte": "5 dakikalık yarışı olan bir yarış hafta sonu başlat ve piste çık."
   },
   {
    "fr": "Finis la course, puis reviens au garage.",
    "en": "Finish the race, then go back to the garage.",
-   "ou": "decouverte.py:469",
+   "ou": "decouverte.py:472",
    "texte": "Yarışı bitir, sonra garaja dön."
   },
   {
@@ -3828,7 +3828,7 @@
   {
    "fr": "D'accord, j'arrête le tuto. Tu le retrouves dans les Réglages.",
    "en": "OK, tutorial stopped. You'll find it in Settings.",
-   "ou": "decouverte.py:556",
+   "ou": "decouverte.py:559",
    "texte": "Tamam, eğitimi durduruyorum. Ayarlar'da bulabilirsin."
   },
   {
@@ -3840,85 +3840,79 @@
   {
    "fr": "C'est reparti de zéro.",
    "en": "Starting over.",
-   "ou": "decouverte.py:561",
+   "ou": "decouverte.py:564",
    "texte": "Sıfırdan başlıyoruz."
   },
   {
    "fr": "D'accord, on y va.",
    "en": "OK, let's go.",
-   "ou": "decouverte.py:564",
+   "ou": "decouverte.py:567",
    "texte": "Tamam, başlıyoruz."
   },
   {
    "fr": "D'accord, on passe à la suite.",
    "en": "OK, moving on.",
-   "ou": "decouverte.py:569",
+   "ou": "decouverte.py:572",
    "texte": "Tamam, devam ediyoruz."
   },
   {
    "fr": "Plein de choses ! Pour tout voir en 5 minutes, dis « lance le tuto ».",
    "en": "Lots of things! To see it all in 5 minutes, say \"start the tutorial\".",
-   "ou": "decouverte.py:573",
+   "ou": "decouverte.py:576",
    "texte": "Birçok şey! Hepsini 5 dakikada görmek için « eğitimi başlat » de."
-  },
-  {
-   "fr": "fr",
-   "en": "en",
-   "ou": "decouverte.py:602",
-   "texte": ""
   },
   {
    "fr": "C'est parti pour le tuto, il dure 5 minutes. On commence ici, au garage : je te dirai quand lancer la course. Pendant le tuto, je ne te parle que de lui. Pour voir chaque étape par-dessus le jeu, mets le jeu en mode fenêtré sans bordure ; sinon, elles sont sur le tableau de bord d'Apex.",
    "en": "Here we go, the tutorial takes 5 minutes. We start here, in the garage: I'll tell you when to start the race. During the tutorial, that's all I'll talk about. To see each step on top of the game, set the game to borderless windowed mode; otherwise, they're on the Apex dashboard.",
-   "ou": "decouverte.py:610",
+   "ou": "decouverte.py:613",
    "texte": "Eğitime başlıyoruz, 5 dakika sürer. Burada, garajda başlıyoruz: yarışı ne zaman başlatacağını söyleyeceğim. Eğitim sırasında sadece onunla ilgili konuşurum. Her adımı oyunun üstünde görmek için oyunu kenarlıksız pencere moduna al; yoksa adımlar Apex gösterge panelinde."
   },
   {
    "fr": "On reprend le tuto à l'étape {0}. Pendant le tuto, je ne te parle que de lui.",
    "en": "Back to the tutorial, step {0}. During the tutorial, that's all I'll talk about.",
-   "ou": "decouverte.py:618",
+   "ou": "decouverte.py:621",
    "texte": "Eğitime {0}. adımdan devam ediyoruz. Eğitim sırasında sadece onunla ilgili konuşurum."
   },
   {
    "fr": "Pas tout à fait. ",
    "en": "Not quite. ",
-   "ou": "decouverte.py:647",
+   "ou": "decouverte.py:650",
    "texte": "Tam olarak değil. "
   },
   {
    "fr": "À toi. ",
    "en": "Your turn. ",
-   "ou": "decouverte.py:647",
+   "ou": "decouverte.py:650",
    "texte": "Sıra sende. "
   },
   {
    "fr": "Si ça ne marche pas, dis « étape suivante », ou clique sur Étape suivante.",
    "en": "If it doesn't work, say \"next step\", or click Next step.",
-   "ou": "decouverte.py:651",
+   "ou": "decouverte.py:654",
    "texte": "Çalışmazsa « sonraki adım » de ya da Sonraki adım'a tıkla."
   },
   {
    "fr": "On termine les dernières étapes ici. ",
    "en": "Let's finish the last steps here. ",
-   "ou": "decouverte.py:674",
+   "ou": "decouverte.py:677",
    "texte": "Son adımları burada bitiriyoruz. "
   },
   {
    "fr": "Je te laisse finir la course, je reprends la radio normale. Après le drapeau à damier, rentre au garage pour la fin du tuto.",
    "en": "I'll let you finish the race, normal radio is back. After the chequered flag, go back to the garage for the end of the tutorial.",
-   "ou": "decouverte.py:703",
+   "ou": "decouverte.py:706",
    "texte": "Yarışı bitirmeni bekliyorum, normal telsize dönüyorum. Damalı bayraktan sonra eğitimin sonu için garaja dön."
   },
   {
    "fr": "Rentre au garage pour la fin du tuto.",
    "en": "Head back to the garage for the end of the tutorial.",
-   "ou": "decouverte.py:708",
+   "ou": "decouverte.py:711",
    "texte": "Eğitimin sonu için garaja dön."
   },
   {
    "fr": "Fin du tuto, je reprends mon travail normal.",
    "en": "That's the end of the tutorial, back to normal.",
-   "ou": "decouverte.py:711",
+   "ou": "decouverte.py:714",
    "texte": "Eğitimin sonu, normal işime dönüyorum."
   },
   {
@@ -4084,27 +4078,33 @@
    "texte": ""
   },
   {
+   "fr": "fr",
+   "en": "en",
+   "ou": "i18n.py:182",
+   "texte": ""
+  },
+  {
    "fr": "course",
    "en": "race",
-   "ou": "i18n.py:269",
+   "ou": "i18n.py:273",
    "texte": "yarış"
   },
   {
    "fr": "qualif",
    "en": "qualifying",
-   "ou": "i18n.py:269",
+   "ou": "i18n.py:273",
    "texte": "sıralama"
   },
   {
    "fr": "essais",
    "en": "practice",
-   "ou": "i18n.py:269",
+   "ou": "i18n.py:273",
    "texte": "antrenman"
   },
   {
    "fr": "warmup",
    "en": "warm-up",
-   "ou": "i18n.py:269",
+   "ou": "i18n.py:273",
    "texte": "ısınma"
   },
   {
@@ -7812,13 +7812,19 @@
   {
    "fr": "vosk-model-small-fr-0.22",
    "en": "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip",
-   "ou": "quickcmd.py:20",
+   "ou": "quickcmd.py:24",
    "texte": ""
   },
   {
    "fr": "vosk-model-small-en-us-0.15",
    "en": "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
-   "ou": "quickcmd.py:21",
+   "ou": "quickcmd.py:25",
+   "texte": ""
+  },
+  {
+   "fr": "vosk-model-small-tr-0.3",
+   "en": "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip",
+   "ou": "quickcmd.py:27",
    "texte": ""
   },
   {
@@ -11002,267 +11008,291 @@
    "texte": "Mesafe"
   },
   {
+   "fr": "Dézoomer",
+   "en": "Zoom out",
+   "ou": "ui/compare.html:235",
+   "texte": "Uzaklaştır"
+  },
+  {
+   "fr": "Zoomer",
+   "en": "Zoom in",
+   "ou": "ui/compare.html:235",
+   "texte": "Yakınlaştır"
+  },
+  {
+   "fr": "Lecture",
+   "en": "Play",
+   "ou": "ui/compare.html:235",
+   "texte": "Oynat"
+  },
+  {
+   "fr": "Pendant la lecture, l'ingé s'arrête aux virages où il y a du temps à prendre et explique",
+   "en": "During playback, the engineer stops at the corners where there is time to gain and explains",
+   "ou": "ui/compare.html:236",
+   "texte": "Oynatma sırasında mühendis kazanılacak zaman olan virajlarda durur ve açıklar"
+  },
+  {
    "fr": "Astuce : glisse un fichier .apexlap d'un autre pilote n'importe où sur cette page pour le comparer au tien.",
    "en": "Tip: drop another driver's .apexlap file anywhere on this page to compare it with yours.",
-   "ou": "ui/compare.html:235",
+   "ou": "ui/compare.html:238",
    "texte": "İpucu: başka bir pilotun .apexlap dosyasını kendininkiyle karşılaştırmak için bu sayfada herhangi bir yere sürükle."
   },
   {
    "fr": "Pas encore de tours enregistrés.<br>Roule quelques tours propres : Apex garde ton meilleur tour et tes 10 derniers, circuit par circuit.",
    "en": "No laps recorded yet.<br>Drive a few clean laps: Apex keeps your best lap and your last 10, track by track.",
-   "ou": "ui/compare.html:240",
+   "ou": "ui/compare.html:243",
    "texte": "Henüz kayıtlı tur yok.<br>Birkaç temiz tur at: Apex en iyi turunu ve son 10 turunu pist pist saklar."
   },
   {
    "fr": "Impossible de créer le fichier.",
    "en": "Couldn't create the file.",
-   "ou": "ui/compare.html:253",
+   "ou": "ui/compare.html:256",
    "texte": "Dosya oluşturulamadı."
   },
   {
    "fr": "✓ <b>1.</b> Fichier copié : sur Discord, va dans <b>📈-tours-partagés</b> de ton jeu, sujet du circuit, et fais <b>Ctrl+V</b> (il s'attache au message).",
    "en": "✓ <b>1.</b> File copied: on Discord, go to your game's <b>📈-tours-partagés</b> forum, in the track's post, and press <b>Ctrl+V</b>.",
-   "ou": "ui/compare.html:254",
+   "ou": "ui/compare.html:257",
    "texte": "✓ <b>1.</b> Dosya kopyalandı: Discord'da oyununun <b>📈-tours-partagés</b> forumuna, pistin başlığına git ve <b>Ctrl+V</b> yap (mesaja eklenir)."
   },
   {
    "fr": "✓ Fichier prêt :",
    "en": "✓ File ready:",
-   "ou": "ui/compare.html:256",
+   "ou": "ui/compare.html:259",
    "texte": "✓ Dosya hazır:"
   },
   {
    "fr": "<b>2.</b> Puis",
    "en": "<b>2.</b> Then",
-   "ou": "ui/compare.html:257",
+   "ou": "ui/compare.html:260",
    "texte": "<b>2.</b> Sonra"
   },
   {
    "fr": "Copier la description",
    "en": "Copy the description",
-   "ou": "ui/compare.html:257",
+   "ou": "ui/compare.html:260",
    "texte": "Açıklamayı kopyala"
   },
   {
    "fr": "et refais <b>Ctrl+V</b> dans la zone de texte avant d'envoyer.",
    "en": "and press <b>Ctrl+V</b> again in the text box before sending.",
-   "ou": "ui/compare.html:258",
+   "ou": "ui/compare.html:261",
    "texte": "ve göndermeden önce metin kutusunda tekrar <b>Ctrl+V</b> yap."
   },
   {
    "fr": "✓ Description copiée",
    "en": "✓ Description copied",
-   "ou": "ui/compare.html:262",
+   "ou": "ui/compare.html:265",
    "texte": "✓ Açıklama kopyalandı"
   },
   {
    "fr": "✓ Tour importé ({0} · {1}). Il est dans la liste avec 👤.",
    "en": "✓ Lap imported ({0} · {1}). It's in the list with 👤.",
-   "ou": "ui/compare.html:276",
+   "ou": "ui/compare.html:279",
    "texte": "✓ Tur içe aktarıldı ({0} · {1}). Listede 👤 ile görünüyor."
   },
   {
    "fr": "Ce fichier n'est pas un tour Apex Radio (.apexlap).",
    "en": "This file isn't an Apex Radio lap (.apexlap).",
-   "ou": "ui/compare.html:277",
+   "ou": "ui/compare.html:280",
    "texte": "Bu dosya bir Apex Radio turu değil (.apexlap)."
   },
   {
    "fr": "à",
    "en": "at",
-   "ou": "ui/compare.html:301",
+   "ou": "ui/compare.html:304",
    "texte": "-"
   },
   {
    "fr": "Toi · meilleur tour",
    "en": "You · best lap",
-   "ou": "ui/compare.html:303",
+   "ou": "ui/compare.html:306",
    "texte": "Sen · en iyi tur"
   },
   {
    "fr": "Toi",
    "en": "You",
-   "ou": "ui/compare.html:304",
+   "ou": "ui/compare.html:307",
    "texte": "Sen"
   },
   {
    "fr": "· dernier tour",
    "en": "· last lap",
-   "ou": "ui/compare.html:304",
+   "ou": "ui/compare.html:307",
    "texte": "· son tur"
   },
   {
    "fr": "Dernier ·",
    "en": "Last ·",
-   "ou": "ui/compare.html:305",
+   "ou": "ui/compare.html:308",
    "texte": "Son ·"
   },
   {
    "fr": "Ton meilleur tour (record)",
    "en": "Your best lap (record)",
-   "ou": "ui/compare.html:308",
+   "ou": "ui/compare.html:311",
    "texte": "En iyi turun (rekor)"
   },
   {
    "fr": "Tes derniers tours (récent en haut)",
    "en": "Your latest laps (newest first)",
-   "ou": "ui/compare.html:308",
+   "ou": "ui/compare.html:311",
    "texte": "Son turların (en yenisi üstte)"
   },
   {
    "fr": "Tours d'autres pilotes",
    "en": "Other drivers' laps",
-   "ou": "ui/compare.html:309",
+   "ou": "ui/compare.html:312",
    "texte": "Diğer pilotların turları"
   },
   {
    "fr": "freinage {0}",
    "en": "braking {0}",
-   "ou": "ui/compare.html:354",
+   "ou": "ui/compare.html:357",
    "texte": "frenaj {0}"
   },
   {
    "fr": "corde {0} km/h ({1}{2})",
    "en": "apex {0} km/h ({1}{2})",
-   "ou": "ui/compare.html:356",
+   "ou": "ui/compare.html:359",
    "texte": "apeks {0} km/s ({1}{2})"
   },
   {
    "fr": "gaz {0}",
    "en": "throttle {0}",
-   "ou": "ui/compare.html:357",
+   "ou": "ui/compare.html:360",
    "texte": "gaz {0}"
   },
   {
    "fr": "Incident ici sur le tour B (tête-à-queue ou sortie : {0} km/h au plus lent) : ce virage ne compte pas vraiment. Regarde plutôt les autres.",
    "en": "Incident here on lap B (spin or off: {0} km/h at the slowest): this corner doesn't really count. Look at the others.",
-   "ou": "ui/compare.html:361",
+   "ou": "ui/compare.html:364",
    "texte": "B turunda burada olay var (spin ya da pist dışı: en yavaş {0} km/s): bu viraj pek sayılmaz. Diğerlerine bak."
   },
   {
    "fr": "Incident sur le tour A ici : la comparaison n'a pas de sens dans ce virage.",
    "en": "Incident on lap A here: comparing this corner makes no sense.",
-   "ou": "ui/compare.html:363",
+   "ou": "ui/compare.html:366",
    "texte": "A turunda burada olay var: bu virajı karşılaştırmanın anlamı yok."
   },
   {
    "fr": "Virage bien négocié : même temps que A, garde ce rythme.",
    "en": "Well taken: same time as A, keep it up.",
-   "ou": "ui/compare.html:364",
+   "ou": "ui/compare.html:367",
    "texte": "Güzel geçilmiş: A ile aynı zaman, böyle devam."
   },
   {
    "fr": "tu passes {0} km/h plus vite à la corde",
    "en": "you carry {0} km/h more at the apex",
-   "ou": "ui/compare.html:366",
+   "ou": "ui/compare.html:369",
    "texte": "apekste {0} km/s daha hızlısın"
   },
   {
    "fr": "tu freines {0} m plus tard",
    "en": "you brake {0} m later",
-   "ou": "ui/compare.html:367",
+   "ou": "ui/compare.html:370",
    "texte": "{0} m daha geç frenliyorsun"
   },
   {
    "fr": "tu remets les gaz {0} m plus tôt",
    "en": "you get on the throttle {0} m earlier",
-   "ou": "ui/compare.html:368",
+   "ou": "ui/compare.html:371",
    "texte": "gaza {0} m daha erken basıyorsun"
   },
   {
    "fr": "ta trajectoire est plus efficace",
    "en": "your line is more efficient",
-   "ou": "ui/compare.html:368",
+   "ou": "ui/compare.html:371",
    "texte": "çizgin daha verimli"
   },
   {
    "fr": "B est plus rapide ici ({0} s) : {1}. À garder !",
    "en": "B is quicker here ({0} s): {1}. Keep it!",
-   "ou": "ui/compare.html:369",
+   "ou": "ui/compare.html:372",
    "texte": "B burada daha hızlı ({0} sn): {1}. Böyle kalsın!"
   },
   {
    "fr": "Freine environ {0} m plus tard, en relâchant la pédale progressivement à mesure que tu tournes.",
    "en": "Brake about {0} m later, easing off the pedal as you turn in.",
-   "ou": "ui/compare.html:373",
+   "ou": "ui/compare.html:376",
    "texte": "Yaklaşık {0} m daha geç frenle, direksiyonu çevirirken pedalı kademeli bırak."
   },
   {
    "fr": "Garde plus de vitesse au point de corde : {0} km/h de moins que A. Relâche le frein plus tôt et laisse rouler la voiture.",
    "en": "Carry more speed to the apex: {0} km/h less than A. Release the brake earlier and let the car roll.",
-   "ou": "ui/compare.html:375",
+   "ou": "ui/compare.html:378",
    "texte": "Apekse daha fazla hız taşı: A'dan {0} km/s daha yavaş. Freni daha erken bırak ve aracı akıt."
   },
   {
    "fr": "Remets les gaz environ {0} m plus tôt en sortie, dès que la voiture est en ligne.",
    "en": "Get on the throttle about {0} m earlier on exit, as soon as the car is straight.",
-   "ou": "ui/compare.html:377",
+   "ou": "ui/compare.html:380",
    "texte": "Çıkışta gaza yaklaşık {0} m daha erken bas, araç düzelir düzelmez."
   },
   {
    "fr": "Tu freines {0} m plus tard mais tu perds la sortie : freine un peu plus tôt pour mieux ressortir.",
    "en": "You brake {0} m later but lose the exit: brake a bit earlier to get a better exit.",
-   "ou": "ui/compare.html:379",
+   "ou": "ui/compare.html:382",
    "texte": "{0} m daha geç frenliyorsun ama çıkışı kaybediyorsun: daha iyi çıkmak için biraz daha erken frenle."
   },
   {
    "fr": "Appuie plus fort au début du freinage ({0} % contre {1} %), puis relâche.",
    "en": "Hit the brake harder at the start ({0}% vs {1}%), then release.",
-   "ou": "ui/compare.html:381",
+   "ou": "ui/compare.html:384",
    "texte": "Frenajın başında daha sert bas (%{0} yerine %{1}), sonra bırak."
   },
   {
    "fr": "Le temps se perd sur la trajectoire : regarde la courbe de vitesse dans ce virage.",
    "en": "Time is lost on the line: check the speed trace in this corner.",
-   "ou": "ui/compare.html:384",
+   "ou": "ui/compare.html:387",
    "texte": "Zaman çizgide kaybediliyor: bu virajdaki hız eğrisine bak."
   },
   {
    "fr": "référence",
    "en": "reference",
-   "ou": "ui/compare.html:418",
+   "ou": "ui/compare.html:421",
    "texte": "referans"
   },
   {
    "fr": "Carte pas encore enregistrée",
    "en": "Map not recorded yet",
-   "ou": "ui/compare.html:459",
+   "ou": "ui/compare.html:462",
    "texte": "Harita henüz kaydedilmedi"
   },
   {
    "fr": "écart",
    "en": "gap",
-   "ou": "ui/compare.html:557",
+   "ou": "ui/compare.html:560",
    "texte": "fark"
   },
   {
    "fr": "vit. corde A / B",
    "en": "apex speed A / B",
-   "ou": "ui/compare.html:557",
+   "ou": "ui/compare.html:560",
    "texte": "apeks hızı A / B"
   },
   {
    "fr": "conseil",
    "en": "tip",
-   "ou": "ui/compare.html:557",
+   "ou": "ui/compare.html:560",
    "texte": "öneri"
   },
   {
    "fr": "Pas de virages connus",
    "en": "No corners known yet",
-   "ou": "ui/compare.html:594",
+   "ou": "ui/compare.html:597",
    "texte": "Henüz bilinen viraj yok"
   },
   {
    "fr": "tu perds {0} dixième{1}",
    "en": "you lose {0} tenth{1}",
-   "ou": "ui/compare.html:657",
+   "ou": "ui/compare.html:660",
    "texte": "onda {0} saniye kaybediyorsun"
   },
   {
    "fr": "tu gagnes {0} dixième{1}",
    "en": "you gain {0} tenth{1}",
-   "ou": "ui/compare.html:658",
+   "ou": "ui/compare.html:661",
    "texte": "onda {0} saniye kazanıyorsun"
   },
   {
@@ -12838,22 +12868,28 @@
    "texte": "Apex'i telefonunda göster"
   },
   {
+   "fr": "Téléphone",
+   "en": "Phone",
+   "ou": "ui/index.html:352",
+   "texte": "Telefon"
+  },
+  {
    "fr": "Fermer Apex Radio",
    "en": "Close Apex Radio",
    "ou": "ui/index.html:353",
    "texte": "Apex Radio'yu kapat"
   },
   {
+   "fr": "Masquer",
+   "en": "Hide",
+   "ou": "ui/index.html:357",
+   "texte": "Gizle"
+  },
+  {
    "fr": "Premiers pas",
    "en": "Getting started",
    "ou": "ui/index.html:363",
    "texte": "İlk adımlar"
-  },
-  {
-   "fr": "Masquer",
-   "en": "Hide",
-   "ou": "ui/index.html:363",
-   "texte": "Gizle"
   },
   {
    "fr": "Nouveau : le site Apex Radio",
@@ -12926,6 +12962,12 @@
    "en": "Type a question…",
    "ou": "ui/index.html:401",
    "texte": "Bir soru yaz…"
+  },
+  {
+   "fr": "Question",
+   "en": "Question",
+   "ou": "ui/index.html:401",
+   "texte": "Soru"
   },
   {
    "fr": "Tuto",
@@ -13252,6 +13294,12 @@
    "texte": "Test"
   },
   {
+   "fr": "Voix",
+   "en": "Voice",
+   "ou": "ui/index.html:570",
+   "texte": "Ses"
+  },
+  {
    "fr": "Tester la voix",
    "en": "Test the voice",
    "ou": "ui/index.html:570",
@@ -13268,6 +13316,12 @@
    "en": "Volume",
    "ou": "ui/index.html:573",
    "texte": "Ses düzeyi"
+  },
+  {
+   "fr": "Volume de la radio",
+   "en": "Radio volume",
+   "ou": "ui/index.html:573",
+   "texte": "Telsiz ses seviyesi"
   },
   {
    "fr": "Sortie du son",
@@ -13316,6 +13370,12 @@
    "en": "Driving coach",
    "ou": "ui/index.html:583",
    "texte": "Sürüş koçu"
+  },
+  {
+   "fr": "Coach",
+   "en": "Coach",
+   "ou": "ui/index.html:583",
+   "texte": "Koç"
   },
   {
    "fr": "Conseils virage par virage (freinage, entrée, sortie) et temps perdu par rapport à ton meilleur tour.",
@@ -13888,6 +13948,12 @@
    "texte": "OBS WebSocket şifresi"
   },
   {
+   "fr": "Port",
+   "en": "Port",
+   "ou": "ui/index.html:684",
+   "texte": "Port"
+  },
+  {
    "fr": "Enregistrer et tester",
    "en": "Save and test",
    "ou": "ui/index.html:685",
@@ -13948,6 +14014,12 @@
    "texte": "İstek üzerine"
   },
   {
+   "fr": "Menu des stands",
+   "en": "Pit menu",
+   "ou": "ui/index.html:696",
+   "texte": "Pit menüsü"
+  },
+  {
    "fr": "Auto : Apex règle l'essence / l'énergie, les pneus et les réparations dans le menu des stands de LMU environ un tour avant ton arrêt. À la demande : seulement quand tu dis « prépare l'arrêt ».",
    "en": "Auto: Apex sets fuel / energy, tyres and repairs in the LMU pit menu about a lap before your stop. On request: only when you say \"prepare the stop\".",
    "ou": "ui/index.html:697",
@@ -13964,6 +14036,12 @@
    "en": "Optional. Paste the webhook of your TEAM channel: Apex will post your lap times, setups and race debriefs there by itself. The link stays on this PC. For the public Apex Radio server, the share buttons copy the message and open Discord.",
    "ou": "ui/index.html:699",
    "texte": "İsteğe bağlı. TAKIM kanalının webhook'unu yapıştır: Apex tur zamanlarını, setup'larını ve yarış özetlerini oraya kendisi gönderir. Bağlantı bu PC'de kalır. Herkese açık Apex Radio sunucusu için paylaş düğmeleri mesajı kopyalayıp Discord'u açar."
+  },
+  {
+   "fr": "Webhook Discord",
+   "en": "Discord webhook",
+   "ou": "ui/index.html:700",
+   "texte": "Discord webhook"
   },
   {
    "fr": "Comment avoir un webhook ?",
@@ -14104,6 +14182,12 @@
    "texte": "1 · Kullandığın AC EVO setup'ı"
   },
   {
+   "fr": "Setup AC EVO",
+   "en": "AC EVO setup",
+   "ou": "ui/index.html:752",
+   "texte": "AC EVO setup'ı"
+  },
+  {
    "fr": "C'EST CE SETUP QUI EST CHARGÉ DANS LE JEU",
    "en": "THIS IS THE SETUP LOADED IN THE GAME",
    "ou": "ui/index.html:753",
@@ -14140,6 +14224,12 @@
    "texte": "1 · Kullandığın setup"
   },
   {
+   "fr": "Dossier du circuit",
+   "en": "Track folder",
+   "ou": "ui/index.html:772",
+   "texte": "Pist klasörü"
+  },
+  {
    "fr": "APPLIQUER DANS LE FICHIER APEX",
    "en": "APPLY TO THE APEX FILE",
    "ou": "ui/index.html:782",
@@ -14150,6 +14240,12 @@
    "en": "or in another file:",
    "ou": "ui/index.html:784",
    "texte": "ya da başka bir dosyaya:"
+  },
+  {
+   "fr": "Nom du fichier",
+   "en": "File name",
+   "ou": "ui/index.html:785",
+   "texte": "Dosya adı"
   },
   {
    "fr": "Enregistrer dans ce fichier",
@@ -14408,6 +14504,180 @@
    "en": "↩ Go back to {0}",
    "ou": "ui/index.html:991",
    "texte": "↩ {0} sürümüne dön"
+  },
+  {
+   "fr": "GAZ",
+   "en": "THROTTLE",
+   "ou": "ui/ov.html:121",
+   "texte": "GAZ"
+  },
+  {
+   "fr": "FREIN",
+   "en": "BRAKE",
+   "ou": "ui/ov.html:121",
+   "texte": "FREN"
+  },
+  {
+   "fr": "ACTUEL",
+   "en": "CURRENT",
+   "ou": "ui/ov.html:275",
+   "texte": "ŞİMDİKİ"
+  },
+  {
+   "fr": "MEILLEUR",
+   "en": "BEST",
+   "ou": "ui/ov.html:275",
+   "texte": "EN İYİ"
+  },
+  {
+   "fr": "DERNIER",
+   "en": "LAST",
+   "ou": "ui/ov.html:275",
+   "texte": "SON"
+  },
+  {
+   "fr": "DELTA",
+   "en": "DELTA",
+   "ou": "ui/ov.html:277",
+   "texte": "DELTA"
+  },
+  {
+   "fr": "par rapport à ton record",
+   "en": "vs your record",
+   "ou": "ui/ov.html:278",
+   "texte": "rekoruna göre"
+  },
+  {
+   "fr": "par rapport au meilleur de la séance",
+   "en": "vs session best",
+   "ou": "ui/ov.html:278",
+   "texte": "seansın en iyisine göre"
+  },
+  {
+   "fr": "RESTE",
+   "en": "LEFT",
+   "ou": "ui/ov.html:285",
+   "texte": "KALAN"
+  },
+  {
+   "fr": "RELATIF",
+   "en": "RELATIVE",
+   "ou": "ui/ov.html:291",
+   "texte": "GÖRELİ"
+  },
+  {
+   "fr": "CONSO",
+   "en": "PER LAP",
+   "ou": "ui/ov.html:300",
+   "texte": "TÜKETİM"
+  },
+  {
+   "fr": "TOURS",
+   "en": "LAPS",
+   "ou": "ui/ov.html:301",
+   "texte": "TUR"
+  },
+  {
+   "fr": "ARRÊT",
+   "en": "PIT",
+   "ou": "ui/ov.html:301",
+   "texte": "PİT"
+  },
+  {
+   "fr": "PRESSION {0} kPa",
+   "en": "PRESSURE {0} kPa",
+   "ou": "ui/ov.html:348",
+   "texte": "BASINÇ {0} kPa"
+  },
+  {
+   "fr": "PRESSION —",
+   "en": "PRESSURE —",
+   "ou": "ui/ov.html:348",
+   "texte": "BASINÇ —"
+  },
+  {
+   "fr": "USURE {0} %",
+   "en": "WEAR {0} %",
+   "ou": "ui/ov.html:349",
+   "texte": "AŞINMA %{0}"
+  },
+  {
+   "fr": "FREIN {0} °C",
+   "en": "BRAKE {0} °C",
+   "ou": "ui/ov.html:352",
+   "texte": "FREN {0} °C"
+  },
+  {
+   "fr": "FREIN —",
+   "en": "BRAKE —",
+   "ou": "ui/ov.html:352",
+   "texte": "FREN —"
+  },
+  {
+   "fr": "ROUE PERDUE",
+   "en": "WHEEL LOST",
+   "ou": "ui/ov.html:359",
+   "texte": "TEKER KOPTU"
+  },
+  {
+   "fr": "CREVAISON",
+   "en": "PUNCTURE",
+   "ou": "ui/ov.html:359",
+   "texte": "PATLADI"
+  },
+  {
+   "fr": "(stand)",
+   "en": "(pit)",
+   "ou": "ui/ov.html:378",
+   "texte": "(pit)"
+  },
+  {
+   "fr": "Carte : fais un tour",
+   "en": "Map: drive one lap",
+   "ou": "ui/ov.html:435",
+   "texte": "Harita: bir tur at"
+  },
+  {
+   "fr": "ton record",
+   "en": "your best",
+   "ou": "ui/ov.html:471",
+   "texte": "rekorun"
+  },
+  {
+   "fr": "Radar : en piste",
+   "en": "Radar: on track",
+   "ou": "ui/ov.html:502",
+   "texte": "Radar: pistte"
+  },
+  {
+   "fr": "Tuto : déplace-moi à la souris.",
+   "en": "Tutorial: move me with the mouse.",
+   "ou": "ui/ov.html:505",
+   "texte": "Eğitim: beni fareyle taşı."
+  },
+  {
+   "fr": "TUTO · ÉTAPE {0} / {1}",
+   "en": "TUTORIAL · STEP {0} / {1}",
+   "ou": "ui/ov.html:508",
+   "texte": "EĞİTİM · ADIM {0} / {1}"
+  },
+  {
+   "fr": "Apex Radio : déplace-moi à la souris.",
+   "en": "Apex Radio: move me with the mouse.",
+   "ou": "ui/ov.html:513",
+   "texte": "Apex Radio: beni fareyle taşı."
+  },
+  {
+   "fr": "Plus petit",
+   "en": "Smaller",
+   "ou": "ui/ov.html:94",
+   "texte": "Daha küçük"
+  },
+  {
+   "fr": "Plus grand",
+   "en": "Bigger",
+   "ou": "ui/ov.html:95",
+   "texte": "Daha büyük"
   },
   {
    "fr": "Chronos",
@@ -14916,7 +15186,7 @@
    "fr": "combien d'essence",
    "en": "how much fuel",
    "tournures": [
-    "ne kadar yakıt*|yakıt* ne kadar|yakıt* kaldı|kaç litre kaldı|yakıt durum*|ne kadar benzin*|benzin* ne kadar|depo* ne kadar"
+    "ne kadar yakıt*|yakıt* ne kadar|yakıt* kaldı|kaç litre kaldı|yakıt durum*|ne kadar benzin*|benzin* ne kadar|depo* ne kadar|yakıt|yakıtım"
    ]
   },
   {
@@ -14935,6 +15205,15 @@
    "en": "how much fuel for the race",
    "tournures": [
     "yarış için * yakıt*|yarış için yakıt*|başlangıç yakıt*|ne kadar yakıt almalı*|kaç litre almalı*|kaç litre* başla*|kaç litre koymalı*"
+   ]
+  },
+  {
+   "id": "assez_finir",
+   "groupe": "Course",
+   "fr": "est-ce que j'ai assez d'essence pour finir",
+   "en": "do I have enough fuel to finish",
+   "tournures": [
+    "yakıt* yet*|bitirmeye yet*|sona kadar yet*|bitirmeye yakıt*"
    ]
   },
   {
@@ -14961,7 +15240,7 @@
    "fr": "comment sont mes pneus",
    "en": "how are my tyres",
    "tournures": [
-    "lastik*|aşınma*"
+    "lastik*|aşınma*|lastiğ*"
    ]
   },
   {
@@ -14979,7 +15258,7 @@
    "fr": "y a des dégâts",
    "en": "any damage",
    "tournures": [
-    "hasar*|tamir gerek*|onarım gerek*"
+    "hasar*|tamir gerek*|onarım gerek*|aracın durumu|araç durumu|araç nasıl"
    ]
   },
   {
@@ -15268,7 +15547,7 @@
    "fr": "comment se comporte la voiture",
    "en": "how is the car behaving",
    "tournures": [
-    "araç nasıl davran*|davranış*|önden kay*|arkadan kay*|denge*"
+    "araç nasıl davran*|davranış*|denge*"
    ]
   },
   {
@@ -15401,7 +15680,7 @@
    "en": "keep the tyres",
    "ordre": true,
    "tournures": [
-    "lastik* değiştirme|lastikler kalsın|lastikleri tut|yeni lastik yok|lastik değişmesin|lastik değişimi yok|lastikleri değiştirmeyin"
+    "lastik* değiştirme|lastikler kalsın|lastikleri tut|yeni lastik yok|lastik değişmesin|lastik değişimi yok|lastikleri değiştirmeyin|lastik* koru*|lastikleri koruyoruz"
    ]
   },
   {
@@ -15411,7 +15690,7 @@
    "en": "change the two fronts",
    "ordre": true,
    "tournures": [
-    "ön lastikleri değiştir|ön lastikleri değiştirin|ön lastikleri değiştirelim|ön lastikleri değişsin|ön lastikleri yenile|ön lastikler değiştir|ön lastikler değiştirin|ön lastikler değiştirelim|ön lastikler değişsin|ön lastikler yenile|öndekileri değiştir|öndekileri değiştirin|öndekileri değiştirelim|öndekileri değişsin|öndekileri yenile|yeni ön lastik"
+    "ön lastikleri değiştir|ön lastikleri değiştirin|ön lastikleri değiştirelim|ön lastikleri değişsin|ön lastikleri yenile|ön lastikler değiştir|ön lastikler değiştirin|ön lastikler değiştirelim|ön lastikler değişsin|ön lastikler yenile|öndekileri değiştir|öndekileri değiştirin|öndekileri değiştirelim|öndekileri değişsin|öndekileri yenile|yeni ön lastik|iki önü değiştir|önleri değiştir|iki ön lastiği değiştir"
    ]
   },
   {
@@ -15421,7 +15700,7 @@
    "en": "change the two rears",
    "ordre": true,
    "tournures": [
-    "arka lastikleri değiştir|arka lastikleri değiştirin|arka lastikleri değiştirelim|arka lastikleri değişsin|arka lastikleri yenile|arka lastikler değiştir|arka lastikler değiştirin|arka lastikler değiştirelim|arka lastikler değişsin|arka lastikler yenile|arkadakileri değiştir|arkadakileri değiştirin|arkadakileri değiştirelim|arkadakileri değişsin|arkadakileri yenile|yeni arka lastik"
+    "arka lastikleri değiştir|arka lastikleri değiştirin|arka lastikleri değiştirelim|arka lastikleri değişsin|arka lastikleri yenile|arka lastikler değiştir|arka lastikler değiştirin|arka lastikler değiştirelim|arka lastikler değişsin|arka lastikler yenile|arkadakileri değiştir|arkadakileri değiştirin|arkadakileri değiştirelim|arkadakileri değişsin|arkadakileri yenile|yeni arka lastik|iki arkayı değiştir|arkaları değiştir|iki arka lastiği değiştir"
    ]
   },
   {
@@ -15500,7 +15779,7 @@
    "fr": "silence",
    "en": "be quiet",
    "tournures": [
-    "sessiz ol|sus|sessiz modu aç|sessiz moda geç|daha az konuş|sadece acil"
+    "sessiz ol|sus|sessiz modu aç|sessiz moda geç|daha az konuş|sadece acil|sessiz"
    ]
   },
   {
@@ -15527,7 +15806,7 @@
    "fr": "tu m'entends",
    "en": "can you hear me",
    "tournures": [
-    "duyuyor musun|duyabiliyor musun|telsiz kontrol|sesim geliyor*|radyo kontrol"
+    "duyuyor musun|duyabiliyor musun|telsiz kontrol*|sesim geliyor*|radyo kontrol"
    ]
   },
   {
@@ -15555,6 +15834,353 @@
    "en": "clip that",
    "tournures": [
     "bu anı sakla|anı sakla|bu anı kaydet|anı kaydet|klip al|klibini al|kaydet bunu|bunu kaydet"
+   ]
+  },
+  {
+   "id": "briefing",
+   "groupe": "Course",
+   "fr": "fais-moi le briefing",
+   "en": "give me the briefing",
+   "tournures": [
+    "brifing*|brief*|yarış öncesi bilgi*"
+   ]
+  },
+  {
+   "id": "trafic",
+   "groupe": "Course",
+   "fr": "il y a du trafic",
+   "en": "any traffic",
+   "tournures": [
+    "trafik*"
+   ]
+  },
+  {
+   "id": "irating",
+   "groupe": "Course",
+   "fr": "quel est mon irating",
+   "en": "what's my irating",
+   "tournures": [
+    "irating*|ay reyting*"
+   ]
+  },
+  {
+   "id": "heure",
+   "groupe": "Course",
+   "fr": "quelle heure est-il",
+   "en": "what time is it",
+   "tournures": [
+    "saat kaç|saat ne"
+   ]
+  },
+  {
+   "id": "perd_avant_frein",
+   "groupe": "Course",
+   "fr": "je perds l'avant au freinage",
+   "en": "I lose the front under braking",
+   "tournures": [
+    "frenajda önü kaybed*|frende önü kaybed*|frenajda önden kay*|frende önden kay*|frenajda araç dönmüyor"
+   ]
+  },
+  {
+   "id": "perd_avant_milieu",
+   "groupe": "Course",
+   "fr": "je perds l'avant au milieu du virage",
+   "en": "I lose the front mid-corner",
+   "tournures": [
+    "viraj ortasında önü kaybed*|viraj ortasında önden kay*|ortada önü kaybed*|ortada önden kay*"
+   ]
+  },
+  {
+   "id": "perd_arriere_sortie",
+   "groupe": "Course",
+   "fr": "je perds l'arrière en sortie de virage",
+   "en": "I lose the rear on corner exit",
+   "tournures": [
+    "çıkışta arka* kaybed*|çıkışta arkadan kay*|viraj çıkışında arka* kaybed*|viraj çıkışında arkadan kay*|çıkışta arka kaçıyor"
+   ]
+  },
+  {
+   "id": "perd_avant",
+   "groupe": "Course",
+   "fr": "je perds l'avant",
+   "en": "I'm losing the front",
+   "tournures": [
+    "önü kaybed*|önden kay*|önden kaçıyor"
+   ]
+  },
+  {
+   "id": "perd_arriere",
+   "groupe": "Course",
+   "fr": "je perds l'arrière",
+   "en": "I'm losing the rear",
+   "tournures": [
+    "arkayı kaybed*|arkadan kay*|arka kaçıyor"
+   ]
+  },
+  {
+   "id": "bloque_avant",
+   "groupe": "Course",
+   "fr": "je bloque à l'avant",
+   "en": "I'm locking the fronts",
+   "tournures": [
+    "ön teker* kilitlen*|ön lastik* kilitlen*|önler kilitlen*|kilitleniyor"
+   ]
+  },
+  {
+   "id": "repartition",
+   "groupe": "Course",
+   "fr": "ma répartition de freinage",
+   "en": "my brake bias",
+   "tournures": [
+    "fren denge*|fren balans*|fren dağılım*"
+   ]
+  },
+  {
+   "id": "qui_apres",
+   "groupe": "Course",
+   "fr": "qui roule après",
+   "en": "who's driving next",
+   "tournures": [
+    "sırada kim*|sonra kim sür*|kim sürecek|sonraki pilot*"
+   ]
+  },
+  {
+   "id": "setup_save",
+   "groupe": "Course",
+   "fr": "enregistre le setup",
+   "en": "save the setup",
+   "tournures": [
+    "setup* kaydet*|setap* kaydet*|ayar* kaydet*"
+   ]
+  },
+  {
+   "id": "temps_reparer",
+   "groupe": "Stand",
+   "fr": "combien de temps pour réparer",
+   "en": "how long to repair",
+   "tournures": [
+    "onarım ne kadar sür*|onarım kaç saniye|tamir ne kadar sür*|onarım süre*"
+   ]
+  },
+  {
+   "id": "cout_arret",
+   "groupe": "Stand",
+   "fr": "combien de temps va coûter l'arrêt",
+   "en": "how much time will the stop cost",
+   "tournures": [
+    "pit stop* kaç saniye*|pit stop* ne kadar kaybettir*|pit* ne kadar zaman kaybed*|pit stop* maliyet*"
+   ]
+  },
+  {
+   "id": "si_maintenant",
+   "groupe": "Stand",
+   "fr": "si je rentre maintenant",
+   "en": "what if I pit now",
+   "tournures": [
+    "şimdi pite girersem|şimdi girersem|şimdi pite girsem|şimdi box yapsam"
+   ]
+  },
+  {
+   "id": "ratio",
+   "groupe": "Stand",
+   "fr": "quel est mon ratio",
+   "en": "what's my ratio",
+   "tournures": [
+    "yakıt oran*|oran* ne|oran* kaç|oranım"
+   ]
+  },
+  {
+   "id": "ratio_set",
+   "groupe": "Stand",
+   "fr": "mets le ratio à {n}",
+   "en": "set the ratio to {n}",
+   "ordre": true,
+   "tournures": [
+    "oran* {n} yap*|oran* {n} olsun|oran* {n}"
+   ]
+  },
+  {
+   "id": "pneus_pluie",
+   "groupe": "Stand",
+   "fr": "mets les pneus pluie",
+   "en": "fit the wet tyres",
+   "ordre": true,
+   "tournures": [
+    "yağmur lastik* tak*|yağmur lastik* koy*|yağmur lastik* geç*|ıslak lastik* tak*|ıslak lastik* geç*|yağmur lastiğ* tak*|yağmur lastiğ* koy*|ıslak lastiğ* tak*"
+   ]
+  },
+  {
+   "id": "pneus_slicks",
+   "groupe": "Stand",
+   "fr": "mets les slicks",
+   "en": "fit the slicks",
+   "ordre": true,
+   "tournures": [
+    "slick* tak*|slick* koy*|slick* geç*|kuru lastik* tak*|kuru lastik* geç*|kuru lastiğ* tak*|kuru lastiğ* geç*"
+   ]
+  },
+  {
+   "id": "annule_pneus",
+   "groupe": "Stand",
+   "fr": "annule le changement des pneus",
+   "en": "cancel the tyre change",
+   "ordre": true,
+   "tournures": [
+    "lastik değişim* iptal*|lastik değişikliğ* iptal*|lastik* iptal*"
+   ]
+  },
+  {
+   "id": "litres",
+   "groupe": "Stand",
+   "fr": "mets {n} litres",
+   "en": "put {n} litres",
+   "ordre": true,
+   "tournures": [
+    "{n} litre koy*|{n} litre yakıt koy*|{n} litre yap*"
+   ]
+  },
+  {
+   "id": "rajoute",
+   "groupe": "Stand",
+   "fr": "rajoute {n} litres",
+   "en": "add {n} litres",
+   "ordre": true,
+   "tournures": [
+    "{n} litre ekle*|{n} litre daha|{n} litre yakıt ekle*"
+   ]
+  },
+  {
+   "id": "reservoir",
+   "groupe": "Stand",
+   "fr": "{n} litres dans le réservoir",
+   "en": "{n} litres in the tank",
+   "ordre": true,
+   "tournures": [
+    "depo* {n} litre|{n} litreye tamamla*|{n} litreye doldur*|toplam {n} litre"
+   ]
+  },
+  {
+   "id": "retire",
+   "groupe": "Stand",
+   "fr": "retire {n} litres",
+   "en": "remove {n} litres",
+   "ordre": true,
+   "tournures": [
+    "{n} litre çıkar*|{n} litre azalt*|{n} litre eksilt*"
+   ]
+  },
+  {
+   "id": "plein",
+   "groupe": "Stand",
+   "fr": "mets le plein",
+   "en": "fill it up",
+   "ordre": true,
+   "tournures": [
+    "depoyu doldur*|depo* full|full depo|fulle*|doldur"
+   ]
+  },
+  {
+   "id": "energie_pct",
+   "groupe": "Stand",
+   "fr": "mets {n} % d'énergie",
+   "en": "put {n} % energy",
+   "ordre": true,
+   "tournures": [
+    "{n} enerji koy*|enerji* {n} yap*|enerji* {n} olsun|yüzde {n} enerji|{n} enerji"
+   ]
+  },
+  {
+   "id": "economie",
+   "groupe": "Stand",
+   "fr": "on économise",
+   "en": "save fuel",
+   "ordre": true,
+   "tournures": [
+    "tasarruf* yap*|tasarruf ediyoruz|tasarruf moduna|bir pit stop eksik"
+   ]
+  },
+  {
+   "id": "pousse",
+   "groupe": "Stand",
+   "fr": "on pousse",
+   "en": "push, no saving",
+   "ordre": true,
+   "tournures": [
+    "bastırıyoruz|bastıralım|tasarruf* yok|tasarrufu bırak"
+   ]
+  },
+  {
+   "id": "arrets_n",
+   "groupe": "Stand",
+   "fr": "on fait {n} arrêts",
+   "en": "we do {n} stops",
+   "ordre": true,
+   "tournures": [
+    "{n} pit stop yap*|{n} pit stop olsun|{n} stop yap*|{n} kez pite gir*"
+   ]
+  },
+  {
+   "id": "strat_auto",
+   "groupe": "Stand",
+   "fr": "stratégie automatique",
+   "en": "auto strategy",
+   "ordre": true,
+   "tournures": [
+    "otomatik strateji*|stratejiyi sen seç|strateji sende"
+   ]
+  },
+  {
+   "id": "tuto_lance",
+   "groupe": "Radio",
+   "fr": "lance le tuto",
+   "en": "start the tutorial",
+   "tournures": [
+    "eğitim* başlat*|eğitime başla*|eğitime devam*|eğitimi aç"
+   ]
+  },
+  {
+   "id": "tuto_stop",
+   "groupe": "Radio",
+   "fr": "arrête le tuto",
+   "en": "stop the tutorial",
+   "tournures": [
+    "eğitim* durdur*|eğitim* bitir*|eğitim* kapat*"
+   ]
+  },
+  {
+   "id": "tuto_reset",
+   "groupe": "Radio",
+   "fr": "recommence le tuto",
+   "en": "restart the tutorial",
+   "tournures": [
+    "eğitim* baştan başlat*|eğitim* baştan*|eğitim* yeniden başlat*|eğitim* sıfırla*"
+   ]
+  },
+  {
+   "id": "tuto_suivant",
+   "groupe": "Radio",
+   "fr": "étape suivante",
+   "en": "next step",
+   "tournures": [
+    "sonraki adım*|adımı geç*|adımı atla*"
+   ]
+  },
+  {
+   "id": "sais_faire",
+   "groupe": "Radio",
+   "fr": "qu'est-ce que tu sais faire",
+   "en": "what can you do",
+   "tournures": [
+    "neler yapabilirsin|ne yapabilirsin|neler biliyorsun|ne işe yarıyorsun"
+   ]
+  },
+  {
+   "id": "pneus_temp",
+   "groupe": "Course",
+   "fr": "température des pneus",
+   "en": "tyre temperatures",
+   "tournures": [
+    "lastik* sıcaklı*|lastik* ısı*|lastik* derece*"
    ]
   }
  ]

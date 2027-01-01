@@ -335,7 +335,7 @@
           <div class="fsel-opt gm" data-game="iracing">iRacing</div>
         </div>
       </span>
-      <div class="racebtns" role="group" aria-label="En course">
+      <div class="racebtns" role="group" aria-label="En course" data-en-aria="In the race">
         <button id="vtoggle" class="tog" title="Radio : l'ingénieur parle ou se tait" data-en-title="Radio: the engineer talks or stays silent">🔊 Radio</button>
         <button id="quiet" class="tog" title="Mode silence : l'ingénieur ne dit plus que l'urgent (box, drapeau jaune, spotter, réponses). Tu peux aussi dire « silence » ou « reparle » à la radio." data-en-title="Quiet mode: urgent calls only (box, yellow flag, spotter, answers). You can also say &quot;be quiet&quot; or &quot;talk again&quot; on the radio.">🤫 <span data-en="Quiet">Silence</span></button>
         <button id="spot" class="tog" title="Spotter gauche / droite" data-en-title="Left / right spotter">👀 Spotter</button>
@@ -348,23 +348,23 @@
       <a id="aide" class="pill" href="/aide" title="Ce que tu peux demander à Apex à la radio" data-en-title="What you can ask Apex on the radio" style="color:var(--text);text-decoration:none" data-en="❓ HELP">❓ AIDE</a>
       <a id="debriefs" class="pill" href="/debriefs" style="color:var(--text);text-decoration:none" data-en="DEBRIEFS">DÉBRIEFS</a>
       <a id="comparebtn" class="pill" href="/compare" style="color:var(--text);text-decoration:none" title="Comparer deux tours : vitesse, gaz, frein, écart et carte" data-en-title="Compare two laps: speed, throttle, brake, gap and map" data-en="COMPARE">COMPARER</a>
-      <button id="setopen" title="Réglages" data-en-title="Settings" aria-label="Réglages" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-      <button id="phone" title="Afficher Apex sur ton téléphone" data-en-title="Show Apex on your phone" aria-label="Téléphone" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="11" height="19" rx="2.4"/><path d="M8 5.2h3"/><circle cx="9.5" cy="18.2" r="1" class="fill"/><path d="M17.6 8.4a4.2 4.2 0 0 1 0 5.6" class="accent"/><path d="M20 6.4a7.2 7.2 0 0 1 0 9.6" class="accent"/></svg></button>
-      <button id="quit" title="Fermer Apex Radio" aria-label="Fermer Apex Radio" data-en-title="Close Apex Radio" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8.5"/><path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0"/></svg></button>
+      <button id="setopen" title="Réglages" data-en-title="Settings" aria-label="Réglages" data-en-aria="Settings" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      <button id="phone" title="Afficher Apex sur ton téléphone" data-en-title="Show Apex on your phone" aria-label="Téléphone" data-en-aria="Phone" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="11" height="19" rx="2.4"/><path d="M8 5.2h3"/><circle cx="9.5" cy="18.2" r="1" class="fill"/><path d="M17.6 8.4a4.2 4.2 0 0 1 0 5.6" class="accent"/><path d="M20 6.4a7.2 7.2 0 0 1 0 9.6" class="accent"/></svg></button>
+      <button id="quit" title="Fermer Apex Radio" aria-label="Fermer Apex Radio" data-en-aria="Close Apex Radio" data-en-title="Close Apex Radio" class="iconbtn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v8.5"/><path d="M7.2 6.3a7.5 7.5 0 1 0 9.6 0"/></svg></button>
     </div>
   </header>
 
-  <div id="crash" role="status"><span id="crashtxt"></span><button id="crashsend" class="crashsend"></button><button id="crashx" aria-label="Masquer" title="Masquer">×</button></div>
-  <div id="upd" role="status"><span id="updtxt"></span><a id="updlink" href="#" target="_blank" rel="noopener"></a><button id="updinst" class="updinst" hidden></button><button id="updx" aria-label="Masquer" title="Masquer">×</button></div>
+  <div id="crash" role="status"><span id="crashtxt"></span><button id="crashsend" class="crashsend"></button><button id="crashx" aria-label="Masquer" data-en-aria="Hide" title="Masquer" data-en-title="Hide">×</button></div>
+  <div id="upd" role="status"><span id="updtxt"></span><a id="updlink" href="#" target="_blank" rel="noopener"></a><button id="updinst" class="updinst" hidden></button><button id="updx" aria-label="Masquer" data-en-aria="Hide" title="Masquer" data-en-title="Hide">×</button></div>
 
   <div class="layout">
     <aside>
       <section class="card" id="onboard" hidden>
-        <div class="row" style="align-items:center"><h2 style="margin:0">🚀 <span data-en="Getting started">Premiers pas</span></h2><button id="obx" title="Masquer" data-en-title="Hide" aria-label="Masquer">✕</button></div>
+        <div class="row" style="align-items:center"><h2 style="margin:0">🚀 <span data-en="Getting started">Premiers pas</span></h2><button id="obx" title="Masquer" data-en-title="Hide" aria-label="Masquer" data-en-aria="Hide">✕</button></div>
         <ol id="oblist" class="oblist"></ol>
       </section>
       <section class="card" id="sitenew" hidden>
-        <div class="row" style="align-items:center"><h2 style="margin:0">🌐 <span data-en="New: the Apex Radio website">Nouveau : le site Apex Radio</span></h2><button id="sitenewx" title="Masquer" data-en-title="Hide" aria-label="Masquer">✕</button></div>
+        <div class="row" style="align-items:center"><h2 style="margin:0">🌐 <span data-en="New: the Apex Radio website">Nouveau : le site Apex Radio</span></h2><button id="sitenewx" title="Masquer" data-en-title="Hide" aria-label="Masquer" data-en-aria="Hide">✕</button></div>
         <div class="sub" style="font-family:inherit;letter-spacing:0;font-size:14px;margin-top:6px" data-en="Put your lap times on the leaderboard and share your setups, with your Discord account.">Mets tes chronos au classement et partage tes setups, avec ton compte Discord.</div>
         <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><button id="sitenewgo" class="pill" data-en="🔗 Link my account">🔗 Relier mon compte</button><a class="pill" href="https://apex-radio.lolotuner.workers.dev" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" data-en="See the website">Voir le site</a></div>
       </section>
@@ -379,7 +379,7 @@
         </div>
       </section>
       <section class="card" id="defihome" hidden>
-        <div class="row" style="align-items:center"><h2 style="margin:0">🏁 <span data-en="Weekly challenge">Défi de la semaine</span></h2><button id="defix" title="Masquer" data-en-title="Hide" aria-label="Masquer">✕</button></div>
+        <div class="row" style="align-items:center"><h2 style="margin:0">🏁 <span data-en="Weekly challenge">Défi de la semaine</span></h2><button id="defix" title="Masquer" data-en-title="Hide" aria-label="Masquer" data-en-aria="Hide">✕</button></div>
         <div id="defitxt" class="sub" style="font-family:inherit;letter-spacing:0;font-size:14px;margin-top:6px"></div>
         <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;margin-top:10px"><a class="pill" href="https://apex-radio.lolotuner.workers.dev/defi" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none" data-en="See the standings">Voir le classement</a></div>
       </section>
@@ -398,7 +398,7 @@
           <div class="row" style="align-items:center"><span id="pttstate">–</span><span id="heard" class="muted" style="font-family:Inter,sans-serif;font-size:13px;max-width:60%"></span></div>
           <div id="pttdetail" class="warn" style="font-size:13px"></div>
           <div class="bar"><i id="level" style="background:var(--good)"></i></div>
-          <form id="askform"><input id="ask" placeholder="Poser une question au clavier…" data-en-placeholder="Type a question…" autocomplete="off" aria-label="Question"><button>OK</button></form>
+          <form id="askform"><input id="ask" placeholder="Poser une question au clavier…" data-en-placeholder="Type a question…" autocomplete="off" aria-label="Question" data-en-aria="Question"><button>OK</button></form>
         </div>
       </section>
     </aside>
@@ -507,7 +507,7 @@
               <tbody id="sectab"></tbody>
             </table>
           </div>
-          <div id="lapsrow" class="lapsrow" aria-label="Derniers tours"></div>
+          <div id="lapsrow" class="lapsrow" aria-label="Derniers tours" data-en-aria="Last laps"></div>
         </section>
       </div>
     </main>
@@ -540,7 +540,7 @@
 </div>
 <div id="phonebox" hidden>
   <div class="phonecard">
-    <button id="phoneclose" style="float:right" aria-label="Fermer">✕</button>
+    <button id="phoneclose" style="float:right" aria-label="Fermer" data-en-aria="Close">✕</button>
     <h2 style="margin-top:0" data-en="Apex on your phone">Apex sur ton téléphone</h2>
     <div id="qr"></div>
     <div class="mono" id="phoneurl" style="margin:10px 0;color:var(--accent);word-break:break-all"></div>
@@ -565,35 +565,35 @@
 </div>
 <div id="set" hidden>
   <div class="wsbox setbox">
-    <div class="row" style="align-items:center"><div class="logo" style="font-size:20px" data-en="SETTINGS">RÉGLAGES</div><button id="setclose" aria-label="Fermer">✕</button></div>
+    <div class="row" style="align-items:center"><div class="logo" style="font-size:20px" data-en="SETTINGS">RÉGLAGES</div><button id="setclose" aria-label="Fermer" data-en-aria="Close">✕</button></div>
     <section class="setsec"><h2>🔊 <span data-en="Sound &amp; mic">Son et micro</span></h2>
-      <div class="setrow"><span data-en="Engineer's voice">Voix de l'ingénieur</span><div class="setctl"><select id="vchoice" aria-label="Voix" style="max-width:none;border:0;padding:2px 4px" hidden></select><button id="vtest" class="pill" style="min-height:30px;padding:4px 10px" title="Tester la voix" data-en-title="Test the voice" data-en="Test">Tester</button></div></div>
-      <div id="vcards" class="vcards" role="radiogroup" aria-label="Voix de l'ingénieur"></div>
+      <div class="setrow"><span data-en="Engineer's voice">Voix de l'ingénieur</span><div class="setctl"><select id="vchoice" aria-label="Voix" data-en-aria="Voice" style="max-width:none;border:0;padding:2px 4px" hidden></select><button id="vtest" class="pill" style="min-height:30px;padding:4px 10px" title="Tester la voix" data-en-title="Test the voice" data-en="Test">Tester</button></div></div>
+      <div id="vcards" class="vcards" role="radiogroup" aria-label="Voix de l'ingénieur" data-en-aria="Engineer's voice"></div>
       <div class="setrow"><label for="vfx" data-en="Radio effect (filtered sound, mic click)">Effet radio (son filtré, clic du micro)</label><div class="setctl"><input type="checkbox" id="vfx"></div></div>
-      <div class="setrow"><span data-en="Volume">Volume</span><div class="setctl"><input type="range" id="vol" min="0.1" max="1.6" step="0.1" aria-label="Volume de la radio" style="width:90px;padding:0"></div></div>
-      <div class="setrow" style="align-items:center"><span data-en="Sound output">Sortie du son</span><select id="outdev" aria-label="Sortie du son"></select></div>
+      <div class="setrow"><span data-en="Volume">Volume</span><div class="setctl"><input type="range" id="vol" min="0.1" max="1.6" step="0.1" aria-label="Volume de la radio" data-en-aria="Radio volume" style="width:90px;padding:0"></div></div>
+      <div class="setrow" style="align-items:center"><span data-en="Sound output">Sortie du son</span><select id="outdev" aria-label="Sortie du son" data-en-aria="Sound output"></select></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Where you hear the engineer. Pick your headset if your Discord friends can hear him.">Où tu entends l'ingé. Choisis ton casque si tes amis sur Discord l'entendent.</div>
-      <div class="setrow" style="align-items:center"><span data-en="Mic">Micro</span><select id="mic" aria-label="Micro"></select></div>
+      <div class="setrow" style="align-items:center"><span data-en="Mic">Micro</span><select id="mic" aria-label="Micro" data-en-aria="Mic"></select></div>
     </section>
     <section class="setsec"><h2>🎙️ <span data-en="Engineer">Ingénieur</span></h2>
-      <div class="setrow"><span data-en="How much he talks">Ce qu'il dit de lui-même</span><div class="setctl"><select id="talk" aria-label="Ce qu'il dit de lui-même" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow"><span data-en="How much he talks">Ce qu'il dit de lui-même</span><div class="setctl"><select id="talk" aria-label="Ce qu'il dit de lui-même" data-en-aria="How much he talks" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" id="talknote"></div>
       <div class="setrow"><span data-en="Engineer's personality">Personnalité de l'ingé</span><div class="setctl"><select id="tone" aria-label="Personnalité de l'ingé" data-en-aria="Engineer's personality" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Changes how the engineer talks, not how much: in the race, the radio sticks to what matters. Numbers, alerts and the spotter stay the same.">Change la façon de parler, pas la quantité : en course, la radio reste à l'essentiel. Les chiffres, les alertes et le spotter ne changent pas.</div>
-      <div class="setrow"><span data-en="Driving coach">Coach de pilotage</span><div class="setctl"><select id="coachsel" aria-label="Coach" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow"><span data-en="Driving coach">Coach de pilotage</span><div class="setctl"><select id="coachsel" aria-label="Coach" data-en-aria="Coach" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Corner-by-corner tips (braking, entry, exit) and the time lost compared to your best lap.">Conseils virage par virage (freinage, entrée, sortie) et temps perdu par rapport à ton meilleur tour.</div>
       <div class="setrow"><label for="brakebeep" data-en="Beep at your braking point (practice)">Bip à ton point de freinage (essais)</label><div class="setctl"><input type="checkbox" id="brakebeep"></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="In practice only: a short beep where you started braking on your best lap, corner by corner, to find your marks.">En essais seulement : un petit bip là où tu commençais à freiner sur ton meilleur tour, virage par virage, pour trouver tes repères.</div>
-      <div class="setrow"><span data-en="Your first name">Ton prénom</span><div class="setctl"><input id="drvname" maxlength="24" placeholder="ex. Laurent" data-en-placeholder="e.g. Laurent" aria-label="Ton prénom" style="max-width:160px"></div></div>
+      <div class="setrow"><span data-en="Your first name">Ton prénom</span><div class="setctl"><input id="drvname" maxlength="24" placeholder="ex. Laurent" data-en-placeholder="e.g. Laurent" aria-label="Ton prénom" data-en-aria="Your first name" style="max-width:160px"></div></div>
       <details id="talkdetail" style="font-size:13px">
         <summary style="cursor:pointer;color:var(--muted)" data-en="Customise call by call">Personnaliser annonce par annonce</summary>
         <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
-          <div class="setrow"><span data-en="Encouragement">Encouragements</span><div class="setctl"><select id="encourage" aria-label="Encouragements" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+          <div class="setrow"><span data-en="Encouragement">Encouragements</span><div class="setctl"><select id="encourage" aria-label="Encouragements" data-en-aria="Encouragement" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
           <div class="setrow"><span data-en="Lap time and sectors">Chrono et secteurs à chaque tour</span><div class="setctl" style="gap:10px">
         <label><input type="checkbox" id="an_ch_essais"> <span data-en="Practice">Essais</span></label>
         <label><input type="checkbox" id="an_ch_qualif"> <span data-en="Quali">Qualif</span></label>
         <label><input type="checkbox" id="an_ch_course"> <span data-en="Race">Course</span></label></div></div>
-          <div class="setrow"><span data-en="Gaps ahead / behind (race)">Écarts devant / derrière (course)</span><div class="setctl"><select id="an_ecarts" aria-label="Écarts" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+          <div class="setrow"><span data-en="Gaps ahead / behind (race)">Écarts devant / derrière (course)</span><div class="setctl"><select id="an_ecarts" aria-label="Écarts" data-en-aria="Gaps" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
           <div class="setrow"><label for="an_trafic" data-en="Slower cars ahead (multiclass)">Voitures plus lentes devant (multiclasse)</label><div class="setctl"><input type="checkbox" id="an_trafic"></div></div>
           <div class="setrow"><label for="an_spot" data-en="Spotter: voice or beeps (in the ear on the car's side)">Spotter : la voix ou des bips (dans l'oreille du côté de la voiture)</label><div class="setctl"><select id="an_spot"><option value="voix" data-en="Voice">La voix</option><option value="bips" data-en="Beeps">Des bips</option></select> <button id="an_spot_test" class="pill" data-en="Listen">Écouter</button></div></div>
           <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Only what the engineer says on his own. If you ask (&quot;what's my gap?&quot;, &quot;my sectors?&quot;), he always answers.">Seulement ce que l'ingé dit de lui-même. Si tu demandes (« mon écart ? », « mes secteurs ? »), il répond toujours.</div>
@@ -604,28 +604,28 @@
     <section class="setsec" id="pilsec"><h2>👥 <span data-en="Marked drivers">Pilotes notés</span></h2>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="In the race, tell the engineer « mark this driver as dangerous » (or « clean »): the one who just hit you, otherwise the closest car, or « the driver ahead » / « behind ». He warns you when you meet him again, in this race or another.">En course, dis à l'ingé « note ce pilote dangereux » (ou « propre ») : celui qui vient de te toucher, sinon la voiture la plus proche, ou « le pilote devant » / « derrière ». Il te prévient quand tu le recroises, dans cette course ou une autre.</div>
       <div id="pillist" style="display:flex;flex-direction:column;gap:6px"></div>
-      <div class="setrow"><input id="pilnom" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Nom du pilote, comme dans le jeu" data-en-placeholder="Driver name, as in the game" aria-label="Nom du pilote" data-en-aria="Driver name" style="flex:1;min-width:0;max-width:none;margin-right:8px"><div class="setctl" style="gap:6px"><select id="pilnote" aria-label="Note" style="max-width:none;padding:2px 4px"><option value="dangereux" data-en="Dangerous">Dangereux</option><option value="propre" data-en="Clean">Propre</option></select><button id="piladd" class="pill" data-en="Add">Ajouter</button></div></div>
+      <div class="setrow"><input id="pilnom" maxlength="60" spellcheck="false" autocomplete="off" placeholder="Nom du pilote, comme dans le jeu" data-en-placeholder="Driver name, as in the game" aria-label="Nom du pilote" data-en-aria="Driver name" style="flex:1;min-width:0;max-width:none;margin-right:8px"><div class="setctl" style="gap:6px"><select id="pilnote" aria-label="Note" data-en-aria="Note" style="max-width:none;padding:2px 4px"><option value="dangereux" data-en="Dangerous">Dangereux</option><option value="propre" data-en="Clean">Propre</option></select><button id="piladd" class="pill" data-en="Add">Ajouter</button></div></div>
     </section>
     <section class="setsec"><h2>🎮 <span data-en="Wheel &amp; game">Volant et jeu</span></h2>
       <div class="setrow"><span data-en="Radio button">Bouton radio</span><div class="setctl"><span id="pttbtn2" style="color:var(--accent)">–</span></div></div>
       <button class="act" id="learn" data-en="CHOOSE THE RADIO BUTTON">CHOISIR LE BOUTON RADIO</button>
-      <div class="setrow"><span data-en="Button use">Utilisation du bouton</span><div class="setctl"><select id="pttmode" aria-label="Bouton radio" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow"><span data-en="Button use">Utilisation du bouton</span><div class="setctl"><select id="pttmode" aria-label="Bouton radio" data-en-aria="Radio button" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="setrow"><label for="an_bip" data-en="Beep when I press the radio button">Bip quand j'appuie sur le bouton radio</label><div class="setctl"><input type="checkbox" id="an_bip"></div></div>
       <details id="shortcuts" style="font-size:13px">
             <summary style="cursor:pointer;color:var(--muted)" data-en="Shortcuts (wheel / keyboard)">Raccourcis (volant / clavier)</summary>
             <div id="sclist" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
           </details>
       <div class="setrow"><span data-en="Stream Deck plugin (keys, flags on the whole deck)">Plugin Stream Deck (touches, drapeaux sur tout le Stream Deck)</span><div class="setctl"><button id="sdinst" data-en="Install">Installer</button></div></div>
-      <div class="setrow"><span data-en="Game to launch">Jeu à lancer</span><div class="setctl"><select id="gamesel" aria-label="Jeu" style="max-width:none;border:0;padding:2px 4px"><option value="lmu">Le Mans Ultimate</option><option value="acevo">Assetto Corsa EVO</option><option value="ams2">Automobilista 2</option><option value="r3e">RaceRoom</option><option value="acc">Assetto Corsa Competizione</option><option value="rf2">rFactor 2</option><option value="ac1">Assetto Corsa</option><option value="iracing">iRacing</option></select></div></div>
+      <div class="setrow"><span data-en="Game to launch">Jeu à lancer</span><div class="setctl"><select id="gamesel" aria-label="Jeu" data-en-aria="Game" style="max-width:none;border:0;padding:2px 4px"><option value="lmu">Le Mans Ultimate</option><option value="acevo">Assetto Corsa EVO</option><option value="ams2">Automobilista 2</option><option value="r3e">RaceRoom</option><option value="acc">Assetto Corsa Competizione</option><option value="rf2">rFactor 2</option><option value="ac1">Assetto Corsa</option><option value="iracing">iRacing</option></select></div></div>
       <div class="setrow"><label for="autolmu" data-en="Launch my game when Apex opens">Lancer mon jeu à l'ouverture d'Apex</label><div class="setctl"><input type="checkbox" id="autolmu"></div></div>
-      <div class="setrow" id="lmumoderow"><span data-en="Launch mode">Mode de lancement</span><div class="setctl"><select id="lmumode" aria-label="Mode de lancement" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow" id="lmumoderow"><span data-en="Launch mode">Mode de lancement</span><div class="setctl"><select id="lmumode" aria-label="Mode de lancement" data-en-aria="Launch mode" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
     </section>
     <section class="setsec"><h2>🎨 <span data-en="Language &amp; look">Langue et apparence</span></h2>
       <div class="setrow"><span data-en="Language">Langue</span><div class="setctl"><select id="lang" title="Langue / Language" aria-label="Langue / Language" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
-      <div class="setrow"><span data-en="Colour">Couleur</span><div class="setctl"><select id="accent" aria-label="Couleur" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
+      <div class="setrow"><span data-en="Colour">Couleur</span><div class="setctl"><select id="accent" aria-label="Couleur" data-en-aria="Colour" style="max-width:none;border:0;padding:2px 4px"></select></div></div>
       <div class="setrow"><label for="dalto" data-en="Colour-blind colours (red-green): green becomes blue, red becomes orange">Couleurs pour daltonien (rouge-vert) : le vert devient bleu, le rouge orange</label><div class="setctl"><input type="checkbox" id="dalto"></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="To hide a card of the dashboard, hover it and click its ✕. The − / + under the track map change its size.">Pour masquer une case du tableau de bord, passe la souris dessus et clique sur sa croix ✕. Les boutons − / + sous le circuit changent sa taille.</div>
-      <div hidden><div class="setrow"><span data-en="Track map size">Taille du circuit</span><div class="setctl"><select id="lay_map" aria-label="Taille du circuit" style="max-width:none;border:0;padding:2px 4px"><option value="s" data-en="Small">Petite</option><option value="n" data-en="Normal">Normale</option><option value="l" data-en="Large">Grande</option><option value="xl" data-en="Extra large">Très grande</option></select></div></div>
+      <div hidden><div class="setrow"><span data-en="Track map size">Taille du circuit</span><div class="setctl"><select id="lay_map" aria-label="Taille du circuit" data-en-aria="Track map size" style="max-width:none;border:0;padding:2px 4px"><option value="s" data-en="Small">Petite</option><option value="n" data-en="Normal">Normale</option><option value="l" data-en="Large">Grande</option><option value="xl" data-en="Extra large">Très grande</option></select></div></div>
 <div class="setrow"><span data-en="Show the track map">Afficher le circuit</span><div class="setctl"><input type="checkbox" id="lay_mapon" checked></div></div>
 <div class="setrow"><span data-en="Show tyres">Afficher les pneus</span><div class="setctl"><input type="checkbox" id="lay_tyres" checked></div></div>
 <div class="setrow"><span data-en="Show weather">Afficher la météo</span><div class="setctl"><input type="checkbox" id="lay_weather" checked></div></div>
@@ -648,7 +648,7 @@
       <div class="setrow"><label for="ig_inputs" data-en="Inputs: throttle, brake and steering over the last seconds">Inputs : gaz, frein et volant des dernières secondes</label><div class="setctl"><input type="checkbox" id="ig_inputs"></div></div>
       </div></details>
       <details style="font-size:13px"><summary style="cursor:pointer;color:var(--muted)" data-en="More settings">Plus de réglages</summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;font-size:15px">
-      <div class="setrow"><label for="ig_alpha" data-en="Opacity">Opacité</label><div class="setctl"><input type="range" id="ig_alpha" min="0.4" max="1" step="0.05" aria-label="Opacité"></div></div>
+      <div class="setrow"><label for="ig_alpha" data-en="Opacity">Opacité</label><div class="setctl"><input type="range" id="ig_alpha" min="0.4" max="1" step="0.05" aria-label="Opacité" data-en-aria="Opacity"></div></div>
       <div class="setrow"><label for="ig_rrng" data-en="Radar: viewing distance">Radar : distance de vue</label><div class="setctl"><select id="ig_rrng"><option value="20">20 m</option><option value="30">30 m</option><option value="50">50 m</option></select></div></div>
       <div class="setrow"><label for="ig_rlab" data-en="Radar: on each car">Radar : sur chaque voiture</label><div class="setctl"><select id="ig_rlab"><option value="pos" data-en="Position in class">Position dans la catégorie</option><option value="none" data-en="Nothing">Rien</option></select></div></div>
       <div class="setrow"><label for="ig_rcol" data-en="Radar: colours">Radar : couleurs</label><div class="setctl"><select id="ig_rcol"><option value="cls" data-en="Class colour">Couleur de la catégorie</option><option value="danger" data-en="Grey, pink only when close">Gris, rose seulement si collée</option></select></div></div>
@@ -681,7 +681,7 @@
     <section class="setsec" id="obssec"><h2>🎬 <span data-en="OBS clips">Clips OBS</span></h2>
       <div class="setrow"><label for="obson" data-en="Keep the highlights in OBS">Garder les moments forts dans OBS</label><div class="setctl"><input type="checkbox" id="obson"></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Overtakes, contacts, spins, start, finish, personal bests, and « keep this moment » said to the engineer: Apex asks OBS to keep the last seconds and names the file after the moment. If OBS is recording, the moment and its time in the recording go into Documents\Apex Radio\Clips. For your TikTok and YouTube shorts.">Dépassements, accrochages, tête-à-queue, départ, arrivée, records, et « garde ce moment » dit à l'ingé : Apex demande à OBS de garder les dernières secondes et nomme le fichier avec le moment. Si OBS enregistre, le moment et son minutage dans l'enregistrement vont dans Documents\Apex Radio\Clips. Pour tes shorts TikTok et YouTube.</div>
-      <div class="setrow"><span data-en="OBS WebSocket password">Mot de passe WebSocket d'OBS</span><div class="setctl" style="gap:6px"><input id="obspw" type="password" autocomplete="off" spellcheck="false" style="max-width:180px;min-width:0" aria-label="Mot de passe WebSocket d'OBS" data-en-aria="OBS WebSocket password"><input id="obsport" type="number" min="1" max="65535" style="width:80px" aria-label="Port"></div></div>
+      <div class="setrow"><span data-en="OBS WebSocket password">Mot de passe WebSocket d'OBS</span><div class="setctl" style="gap:6px"><input id="obspw" type="password" autocomplete="off" spellcheck="false" style="max-width:180px;min-width:0" aria-label="Mot de passe WebSocket d'OBS" data-en-aria="OBS WebSocket password"><input id="obsport" type="number" min="1" max="65535" style="width:80px" aria-label="Port" data-en-aria="Port"></div></div>
       <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap;align-items:center"><button id="obssave" class="pill" data-en="Save and test">Enregistrer et tester</button><span id="obsmsg" class="sub" style="font-family:inherit;letter-spacing:0;margin:0"></span></div>
       <details class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0"><summary style="cursor:pointer;color:var(--accent)" data-en="How do I set up OBS?">Comment régler OBS ?</summary>
         <ol style="margin:6px 0 0;padding-left:20px">
@@ -693,11 +693,11 @@
     </section>
     <section class="setsec"><details id="advanced"><summary style="cursor:pointer"><h2 style="display:inline">⚙️ <span data-en="Advanced">Avancé</span></h2> <span class="sub" style="font-family:inherit;letter-spacing:0" data-en="(set once and forget)">(à régler une fois)</span></summary>
       <div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
-      <div class="setrow"><span data-en="Pit menu (LMU)">Menu des stands (LMU)</span><div class="setctl"><select id="pitmode" aria-label="Menu des stands" style="max-width:none;border:0;padding:2px 4px"><option value="auto" data-en="Auto">Auto</option><option value="demande" data-en="On request">À la demande</option><option value="off" data-en="Off">Off</option></select></div></div>
+      <div class="setrow"><span data-en="Pit menu (LMU)">Menu des stands (LMU)</span><div class="setctl"><select id="pitmode" aria-label="Menu des stands" data-en-aria="Pit menu" style="max-width:none;border:0;padding:2px 4px"><option value="auto" data-en="Auto">Auto</option><option value="demande" data-en="On request">À la demande</option><option value="off" data-en="Off">Off</option></select></div></div>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Auto: Apex sets fuel / energy, tyres and repairs in the LMU pit menu about a lap before your stop. On request: only when you say &quot;prepare the stop&quot;.">Auto : Apex règle l'essence / l'énergie, les pneus et les réparations dans le menu des stands de LMU environ un tour avant ton arrêt. À la demande : seulement quand tu dis « prépare l'arrêt ».</div>
       <h3 style="margin:8px 0 0;font-size:14px">💬 <span data-en="Discord (team)">Discord (équipe)</span></h3>
       <div class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0" data-en="Optional. Paste the webhook of your TEAM channel: Apex will post your lap times, setups and race debriefs there by itself. The link stays on this PC. For the public Apex Radio server, the share buttons copy the message and open Discord.">Facultatif. Colle le webhook du salon de TON ÉQUIPE : Apex y postera tout seul tes chronos, setups et débriefs de course. Le lien reste sur ce PC. Pour le serveur public Apex Radio, les boutons de partage copient le message et ouvrent Discord.</div>
-      <div class="setrow"><input id="hook" type="password" autocomplete="off" spellcheck="false" style="flex:1;min-width:0" placeholder="https://discord.com/api/webhooks/…" aria-label="Webhook Discord"></div>
+      <div class="setrow"><input id="hook" type="password" autocomplete="off" spellcheck="false" style="flex:1;min-width:0" placeholder="https://discord.com/api/webhooks/…" aria-label="Webhook Discord" data-en-aria="Discord webhook"></div>
       <div class="row" style="gap:8px;justify-content:flex-start;flex-wrap:wrap"><button id="hooksave" class="pill" data-en="Save and test">Enregistrer et tester</button><button id="hookdel" class="pill" data-en="Remove">Retirer</button><span id="hookmsg" class="sub" style="font-family:inherit;letter-spacing:0;margin:0"></span></div>
       <details class="sub" style="font-size:13px;font-family:inherit;letter-spacing:0"><summary style="cursor:pointer;color:var(--accent)" data-en="How do I get a webhook?">Comment avoir un webhook ?</summary>
         <ol style="padding-left:18px;margin:6px 0">
@@ -734,7 +734,7 @@
 </div>
 <div id="ws" hidden>
   <div class="wsbox">
-    <div class="row" style="align-items:center"><div class="logo" style="font-size:20px" data-en="SETUP WORKSHOP">ATELIER SETUP</div><button id="wsclose" aria-label="Fermer">✕</button></div>
+    <div class="row" style="align-items:center"><div class="logo" style="font-size:20px" data-en="SETUP WORKSHOP">ATELIER SETUP</div><button id="wsclose" aria-label="Fermer" data-en-aria="Close">✕</button></div>
     <div class="sub" id="wstrack"></div>
     <div class="row" style="align-items:center"><span data-en="Working file">Fichier travaillé</span>
       <span><button class="wsmode" data-m="Qualif" data-en="QUALI">QUALIF</button> <button class="wsmode" data-m="Course" data-en="RACE">COURSE</button></span></div>
@@ -749,7 +749,7 @@
       <section class="card">
         <h2 data-en="1 · The AC EVO setup you're using">1 · Le setup AC EVO que tu utilises</h2>
         <div class="sub" id="wsevocar" style="font-family:inherit;letter-spacing:0"></div>
-        <div class="row" style="align-items:center;margin-top:6px"><span>Setup</span><select id="wsevofile" aria-label="Setup AC EVO"></select></div>
+        <div class="row" style="align-items:center;margin-top:6px"><span>Setup</span><select id="wsevofile" aria-label="Setup AC EVO" data-en-aria="AC EVO setup"></select></div>
         <button class="act" id="wsevouse" style="margin-top:10px;width:100%" data-en="THIS IS THE SETUP LOADED IN THE GAME">C'EST CE SETUP QUI EST CHARGÉ DANS LE JEU</button>
         <div class="sub" id="wsevocur"></div>
         <div class="warn" id="wsevoerr" style="font-size:14px"></div>
@@ -769,8 +769,8 @@
     </div>
     <section class="card lmuonly">
       <h2 data-en="1 · The setup you're using">1 · Le setup que tu utilises</h2>
-      <div class="row" style="align-items:center"><span data-en="Track">Circuit</span><select id="wsfolder" aria-label="Dossier du circuit"></select></div>
-      <div class="row" style="align-items:center;margin-top:6px"><span>Setup</span><select id="wsfile" aria-label="Setup"></select></div>
+      <div class="row" style="align-items:center"><span data-en="Track">Circuit</span><select id="wsfolder" aria-label="Dossier du circuit" data-en-aria="Track folder"></select></div>
+      <div class="row" style="align-items:center;margin-top:6px"><span>Setup</span><select id="wsfile" aria-label="Setup" data-en-aria="Setup"></select></div>
       <button class="act" id="wsuse" style="margin-top:10px;width:100%" data-en="THIS IS THE SETUP LOADED IN THE GAME">C'EST CE SETUP QUI EST CHARGÉ DANS LE JEU</button>
       <div class="sub" id="wscurrent"></div>
     </section>
@@ -782,7 +782,7 @@
       <button class="act" id="wscreate" style="margin-top:10px;width:100%" disabled data-en="APPLY TO THE APEX FILE">APPLIQUER DANS LE FICHIER APEX</button>
       <div class="row" style="margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap">
         <span class="sub" style="font-family:inherit;letter-spacing:0;margin:0" data-en="or in another file:">ou dans un autre fichier :</span>
-        <span style="color:var(--muted)">APEX</span><input id="wsasname" type="text" style="flex:1;min-width:200px" aria-label="Nom du fichier">
+        <span style="color:var(--muted)">APEX</span><input id="wsasname" type="text" style="flex:1;min-width:200px" aria-label="Nom du fichier" data-en-aria="File name">
         <button class="pill" id="wsas" disabled data-en="Save to this file">Enregistrer dans ce fichier</button>
       </div>
       <div class="sub" id="wsresult"></div>
@@ -1468,7 +1468,7 @@ async function discLoad() {
   let d;
   try { d = await (await fetch("/api/decouverte")).json(); } catch (e) { return; }
   if (d.ask && !discAsked) { discAsked = true; $("tutobox").hidden = false; }
-  $("discgo").closest(".setrow").hidden = !d.available;  // tuto en français et en anglais seulement pour l'instant
+  $("discgo").closest(".setrow").hidden = !d.available;  // tuto : français, anglais et turc (decouverte.TUTO_LANGS)
   $("disccard").hidden = !d.on;
   $("discgo").textContent = d.passed > 0 && d.passed < d.total ? T("Reprendre le tuto", "Resume the tutorial") : T("Lancer le tuto", "Start the tutorial");
   $("discstep").textContent = d.step;

@@ -18,6 +18,7 @@ SHARE = re.compile(r"https?://[^\s\"'<>)\]]*(" + HOSTS + r")", re.I)
 ALLOWED = {
     "https://alphacephei.com/vosk/models/vosk-model-small-fr-0.22.zip",  # modèle vocal (quickcmd.py), site officiel Vosk
     "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
+    "https://alphacephei.com/vosk/models/vosk-model-small-tr-0.3.zip",  # version turque (quickcmd.py, installateur)
     "https://www.python.org/ftp/python/$py/python-$py-embed-amd64.zip",  # installateur : Python embarqué officiel
 }
 

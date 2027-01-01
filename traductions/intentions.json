@@ -20,6 +20,12 @@
    "en": "how much fuel for the race"
   },
   {
+   "id": "assez_finir",
+   "groupe": "Course",
+   "fr": "est-ce que j'ai assez d'essence pour finir",
+   "en": "do I have enough fuel to finish"
+  },
+  {
    "id": "energie",
    "groupe": "Course",
    "fr": "combien d'énergie virtuelle",
@@ -437,6 +443,242 @@
    "groupe": "Radio",
    "fr": "garde ce moment",
    "en": "clip that"
+  },
+  {
+   "id": "briefing",
+   "groupe": "Course",
+   "fr": "fais-moi le briefing",
+   "en": "give me the briefing"
+  },
+  {
+   "id": "trafic",
+   "groupe": "Course",
+   "fr": "il y a du trafic",
+   "en": "any traffic"
+  },
+  {
+   "id": "irating",
+   "groupe": "Course",
+   "fr": "quel est mon irating",
+   "en": "what's my irating"
+  },
+  {
+   "id": "heure",
+   "groupe": "Course",
+   "fr": "quelle heure est-il",
+   "en": "what time is it"
+  },
+  {
+   "id": "perd_avant_frein",
+   "groupe": "Course",
+   "fr": "je perds l'avant au freinage",
+   "en": "I lose the front under braking"
+  },
+  {
+   "id": "perd_avant_milieu",
+   "groupe": "Course",
+   "fr": "je perds l'avant au milieu du virage",
+   "en": "I lose the front mid-corner"
+  },
+  {
+   "id": "perd_arriere_sortie",
+   "groupe": "Course",
+   "fr": "je perds l'arrière en sortie de virage",
+   "en": "I lose the rear on corner exit"
+  },
+  {
+   "id": "perd_avant",
+   "groupe": "Course",
+   "fr": "je perds l'avant",
+   "en": "I'm losing the front"
+  },
+  {
+   "id": "perd_arriere",
+   "groupe": "Course",
+   "fr": "je perds l'arrière",
+   "en": "I'm losing the rear"
+  },
+  {
+   "id": "bloque_avant",
+   "groupe": "Course",
+   "fr": "je bloque à l'avant",
+   "en": "I'm locking the fronts"
+  },
+  {
+   "id": "repartition",
+   "groupe": "Course",
+   "fr": "ma répartition de freinage",
+   "en": "my brake bias"
+  },
+  {
+   "id": "qui_apres",
+   "groupe": "Course",
+   "fr": "qui roule après",
+   "en": "who's driving next"
+  },
+  {
+   "id": "setup_save",
+   "groupe": "Course",
+   "fr": "enregistre le setup",
+   "en": "save the setup"
+  },
+  {
+   "id": "temps_reparer",
+   "groupe": "Stand",
+   "fr": "combien de temps pour réparer",
+   "en": "how long to repair"
+  },
+  {
+   "id": "cout_arret",
+   "groupe": "Stand",
+   "fr": "combien de temps va coûter l'arrêt",
+   "en": "how much time will the stop cost"
+  },
+  {
+   "id": "si_maintenant",
+   "groupe": "Stand",
+   "fr": "si je rentre maintenant",
+   "en": "what if I pit now"
+  },
+  {
+   "id": "ratio",
+   "groupe": "Stand",
+   "fr": "quel est mon ratio",
+   "en": "what's my ratio"
+  },
+  {
+   "id": "ratio_set",
+   "groupe": "Stand",
+   "fr": "mets le ratio à {n}",
+   "en": "set the ratio to {n}",
+   "ordre": true
+  },
+  {
+   "id": "pneus_pluie",
+   "groupe": "Stand",
+   "fr": "mets les pneus pluie",
+   "en": "fit the wet tyres",
+   "ordre": true
+  },
+  {
+   "id": "pneus_slicks",
+   "groupe": "Stand",
+   "fr": "mets les slicks",
+   "en": "fit the slicks",
+   "ordre": true
+  },
+  {
+   "id": "annule_pneus",
+   "groupe": "Stand",
+   "fr": "annule le changement des pneus",
+   "en": "cancel the tyre change",
+   "ordre": true
+  },
+  {
+   "id": "litres",
+   "groupe": "Stand",
+   "fr": "mets {n} litres",
+   "en": "put {n} litres",
+   "ordre": true
+  },
+  {
+   "id": "rajoute",
+   "groupe": "Stand",
+   "fr": "rajoute {n} litres",
+   "en": "add {n} litres",
+   "ordre": true
+  },
+  {
+   "id": "reservoir",
+   "groupe": "Stand",
+   "fr": "{n} litres dans le réservoir",
+   "en": "{n} litres in the tank",
+   "ordre": true
+  },
+  {
+   "id": "retire",
+   "groupe": "Stand",
+   "fr": "retire {n} litres",
+   "en": "remove {n} litres",
+   "ordre": true
+  },
+  {
+   "id": "plein",
+   "groupe": "Stand",
+   "fr": "mets le plein",
+   "en": "fill it up",
+   "ordre": true
+  },
+  {
+   "id": "energie_pct",
+   "groupe": "Stand",
+   "fr": "mets {n} % d'énergie",
+   "en": "put {n} % energy",
+   "ordre": true
+  },
+  {
+   "id": "economie",
+   "groupe": "Stand",
+   "fr": "on économise",
+   "en": "save fuel",
+   "ordre": true
+  },
+  {
+   "id": "pousse",
+   "groupe": "Stand",
+   "fr": "on pousse",
+   "en": "push, no saving",
+   "ordre": true
+  },
+  {
+   "id": "arrets_n",
+   "groupe": "Stand",
+   "fr": "on fait {n} arrêts",
+   "en": "we do {n} stops",
+   "ordre": true
+  },
+  {
+   "id": "strat_auto",
+   "groupe": "Stand",
+   "fr": "stratégie automatique",
+   "en": "auto strategy",
+   "ordre": true
+  },
+  {
+   "id": "tuto_lance",
+   "groupe": "Radio",
+   "fr": "lance le tuto",
+   "en": "start the tutorial"
+  },
+  {
+   "id": "tuto_stop",
+   "groupe": "Radio",
+   "fr": "arrête le tuto",
+   "en": "stop the tutorial"
+  },
+  {
+   "id": "tuto_reset",
+   "groupe": "Radio",
+   "fr": "recommence le tuto",
+   "en": "restart the tutorial"
+  },
+  {
+   "id": "tuto_suivant",
+   "groupe": "Radio",
+   "fr": "étape suivante",
+   "en": "next step"
+  },
+  {
+   "id": "sais_faire",
+   "groupe": "Radio",
+   "fr": "qu'est-ce que tu sais faire",
+   "en": "what can you do"
+  },
+  {
+   "id": "pneus_temp",
+   "groupe": "Course",
+   "fr": "température des pneus",
+   "en": "tyre temperatures"
   }
  ]
 }

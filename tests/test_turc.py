@@ -33,6 +33,14 @@ def turc():
         ("bu pilotu tehlikeli olarak işaretle", "note ce pilote dangereux"),
         ("bu anı sakla", "garde ce moment"),
         ("arka lastikleri değiştir", "change les deux arrière"),
+        # commandes ajoutées à traductions/intentions.json (avant : pas comprises en turc)
+        ("yağmur lastiklerini tak", "mets les pneus pluie"),
+        ("40 litre koy", "mets 40 litres"),
+        ("oranı 0,96 yap", "mets le ratio à 0 96"),
+        ("frenajda önü kaybediyorum", "je perds l'avant au freinage"),
+        ("yakıt oranım ne", "quel est mon ratio"),
+        ("saat kaç", "quelle heure est-il"),
+        ("eğitimi baştan başlat", "recommence le tuto"),
     ],
 )
 def test_questions_turques(turc, phrase, attendu):
@@ -61,3 +69,21 @@ def test_voix_turque(turc):
     noms = {v["id"]: v for v in voice.catalog("tr")}
     assert noms["ceren"]["online"] and noms["ceren"]["ready"]
     assert noms["kaan_cd"]["label"] == "Kaan · çevrimdışı"
+
+
+def test_commandes_rapides_turques_comprises(turc):
+    """Chaque phrase des commandes rapides turques (vosk) devient une question française."""
+    import quickcmd
+
+    for p in quickcmd.PHRASES["tr"] + quickcmd.TUTO["tr"]:
+        assert i18n.understand(p) != p, p
+
+
+def test_tuto_en_turc(turc, tmp_path):
+    import decouverte
+
+    d = decouverte.Decouverte(tmp_path / "decouverte.json")
+    assert d.info()["available"]
+    d.on, d.cur = True, None
+    reply, _ = d.heard("sonraki adım")
+    assert reply  # « étape suivante » reconnue

@@ -2442,7 +2442,12 @@ def previous_crash(path: Path, boot: float | None = None, updated: float | None 
     fatal = "Fatal Python error" in tail or "Windows fatal exception" in tail
     if not fatal and boot is not None and st.st_mtime < boot:
         return None  # le PC a été éteint ou redémarré avec Apex ouvert
-    return {"when": time.strftime("%Hh%M", time.localtime(st.st_mtime)), "mtime": st.st_mtime, "fatal": fatal}
+    # « 16h52 » en français, « 16:52 » ailleurs (turc, anglais…)
+    return {
+        "when": time.strftime("%Hh%M" if i18n.LANG == "fr" else "%H:%M", time.localtime(st.st_mtime)),
+        "mtime": st.st_mtime,
+        "fatal": fatal,
+    }
 
 
 def hide_crash() -> None:
