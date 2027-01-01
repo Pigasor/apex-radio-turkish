@@ -10,6 +10,18 @@
    "texte": ""
   },
   {
+   "fr": "wet",
+   "en": "rain",
+   "ou": "ac1.py:687",
+   "texte": ""
+  },
+  {
+   "fr": "pluie",
+   "en": "inter",
+   "ou": "ac1.py:687",
+   "texte": "yağmur"
+  },
+  {
    "fr": "acs.exe",
    "en": "acs_x86.exe",
    "ou": "ac1_diag.py:61",
@@ -49,6 +61,18 @@
    "fr": "min",
    "en": "max",
    "ou": "acevo_setup.py:343",
+   "texte": ""
+  },
+  {
+   "fr": "FL",
+   "en": "FR",
+   "ou": "acevo_setup.py:36",
+   "texte": ""
+  },
+  {
+   "fr": "RL",
+   "en": "RR",
+   "ou": "acevo_setup.py:36",
    "texte": ""
   },
   {
@@ -2152,250 +2176,310 @@
    "texte": "onda {0} saniye"
   },
   {
+   "fr": "/records",
+   "en": "/relais",
+   "ou": "app.py:1043",
+   "texte": ""
+  },
+  {
+   "fr": "/aide",
+   "en": "/trophees",
+   "ou": "app.py:1043",
+   "texte": ""
+  },
+  {
    "fr": "/tel",
    "en": "/phone",
-   "ou": "app.py:1169",
+   "ou": "app.py:1176",
    "texte": ""
   },
   {
    "fr": "/api/ptt/down",
    "en": "/api/ptt/up",
-   "ou": "app.py:1188",
+   "ou": "app.py:1195",
    "texte": ""
   },
   {
    "fr": "Rien à répéter pour l'instant.",
    "en": "Nothing to repeat yet.",
-   "ou": "app.py:1192",
+   "ou": "app.py:1199",
    "texte": "Henüz tekrar edecek bir şey yok."
   },
   {
    "fr": "Radio en français.",
    "en": "Radio in English.",
-   "ou": "app.py:1200",
+   "ou": "app.py:1207",
    "texte": "Telsiz artık Türkçe."
   },
   {
    "fr": "/api/laps/export",
    "en": "/api/laps/import",
-   "ou": "app.py:1228",
+   "ou": "app.py:1235",
    "texte": ""
   },
   {
    "fr": "Radio check, voilà le son.",
    "en": "Radio check, this is the sound.",
-   "ou": "app.py:1302",
+   "ou": "app.py:1309",
    "texte": "Telsiz kontrolü, ses bu."
   },
   {
    "fr": "Radio check, niveau du son.",
    "en": "Radio check, volume level.",
-   "ou": "app.py:1309",
+   "ou": "app.py:1316",
    "texte": "Telsiz kontrol, ses düzeyi."
   },
   {
    "fr": "/api/lmu/key",
    "en": "/api/lmu/chat",
-   "ou": "app.py:1314",
+   "ou": "app.py:1321",
+   "texte": ""
+  },
+  {
+   "fr": "ask",
+   "en": "normal",
+   "ou": "app.py:1341",
+   "texte": ""
+  },
+  {
+   "fr": "vr",
+   "en": "openxr",
+   "ou": "app.py:1341",
    "texte": ""
   },
   {
    "fr": "/api/setup/dir",
    "en": "/api/setup/pickdir",
-   "ou": "app.py:1475",
+   "ou": "app.py:1482",
    "texte": ""
-  },
-  {
-   "fr": "Radio coupée.",
-   "en": "Radio off.",
-   "ou": "app.py:149",
-   "texte": "Telsiz kapalı."
   },
   {
    "fr": "Bien reçu, {0}.",
    "en": "Copy that, {0}.",
-   "ou": "app.py:1495",
+   "ou": "app.py:1502",
    "texte": "Anlaşıldı, {0}."
+  },
+  {
+   "fr": "Radio coupée.",
+   "en": "Radio off.",
+   "ou": "app.py:155",
+   "texte": "Telsiz kapalı."
   },
   {
    "fr": "✅ Apex Radio est relié à ce salon : les chronos, setups et débriefs partagés par l'équipe arriveront ici.",
    "en": "✅ Apex Radio is linked to this channel: the team's shared lap times, setups and debriefs will arrive here.",
-   "ou": "app.py:1562",
+   "ou": "app.py:1569",
    "texte": "✅ Apex Radio bu kanala bağlandı: ekibin paylaştığı tur zamanları, setup'lar ve özetler buraya gelecek."
   },
   {
    "fr": "Radio active.",
    "en": "Radio on.",
-   "ou": "app.py:157",
+   "ou": "app.py:163",
    "texte": "Telsiz açık."
   },
   {
    "fr": "L'atelier AC EVO n'est pas prêt.",
    "en": "The AC EVO workshop isn't ready.",
-   "ou": "app.py:1637",
+   "ou": "app.py:1644",
    "texte": "AC EVO atölyesi hazır değil."
-  },
-  {
-   "fr": "Mode silence : je ne te dis plus que l'urgent.",
-   "en": "Quiet mode: urgent calls only.",
-   "ou": "app.py:164",
-   "texte": "Sessiz mod: yalnızca acil çağrılar."
   },
   {
    "fr": "Ce setup n'existe plus.",
    "en": "This setup no longer exists.",
-   "ou": "app.py:1651",
+   "ou": "app.py:1658",
    "texte": "Bu setup artık yok."
-  },
-  {
-   "fr": "Fin du silence, je te redonne toutes les infos.",
-   "en": "Quiet mode off, back to full info.",
-   "ou": "app.py:166",
-   "texte": "Sessiz mod kapalı, tüm bilgilere dönüyorum."
   },
   {
    "fr": "C'est enregistré dans {0}. Charge-le au garage.",
    "en": "Saved as {0}. Load it in the garage.",
-   "ou": "app.py:1664",
+   "ou": "app.py:1671",
    "texte": "{0} olarak kaydedildi. Garajda yükle."
+  },
+  {
+   "fr": "Mode silence : je ne te dis plus que l'urgent.",
+   "en": "Quiet mode: urgent calls only.",
+   "ou": "app.py:170",
+   "texte": "Sessiz mod: yalnızca acil çağrılar."
   },
   {
    "fr": "Setup remis en version {0}. Recharge-le au garage.",
    "en": "Setup restored to version {0}. Reload it in the garage.",
-   "ou": "app.py:1696",
+   "ou": "app.py:1703",
    "texte": "Setup {0}. sürüme döndürüldü. Garajdan yeniden yükle."
+  },
+  {
+   "fr": "Fin du silence, je te redonne toutes les infos.",
+   "en": "Quiet mode off, back to full info.",
+   "ou": "app.py:172",
+   "texte": "Sessiz mod kapalı, tüm bilgilere dönüyorum."
   },
   {
    "fr": "C'est enregistré dans {0}.",
    "en": "Saved as {0}.",
-   "ou": "app.py:1742",
+   "ou": "app.py:1749",
    "texte": "{0} olarak kaydedildi."
   },
   {
    "fr": "Setup {0} mis à jour, version {1}. Recharge-le au garage, je refais l'analyse.",
    "en": "{0} setup updated, version {1}. Reload it in the garage, I'll redo the analysis.",
-   "ou": "app.py:1749",
+   "ou": "app.py:1756",
    "texte": "Setup güncellendi, {1}. sürüm. Garajdan yeniden yükle, analizi baştan yapacağım."
-  },
-  {
-   "fr": "Spotter activé.",
-   "en": "Spotter on.",
-   "ou": "app.py:176",
-   "texte": "Spotter açık."
-  },
-  {
-   "fr": "Spotter coupé.",
-   "en": "Spotter off.",
-   "ou": "app.py:176",
-   "texte": "Spotter kapalı."
   },
   {
    "fr": "Radio check, tu m'entends ici ?",
    "en": "Radio check, can you hear me here?",
-   "ou": "app.py:1777",
+   "ou": "app.py:1784",
    "texte": "Telsiz kontrol, beni buradan duyuyor musun?"
   },
   {
    "fr": "Je télécharge la voix {0}{1}, {2} prend la radio dans une minute.",
    "en": "Downloading {1}'s voice, it'll take over the radio in a minute.",
-   "ou": "app.py:1797",
+   "ou": "app.py:1804",
    "texte": "{1} sesi indiriliyor, bir dakika içinde telsizi devralacak."
   },
   {
    "fr": "Radio check. Tu m'entends bien ? On est prêts pour la course.",
    "en": "Radio check. Do you copy? We're ready to race.",
-   "ou": "app.py:1804",
+   "ou": "app.py:1811",
    "texte": "Telsiz kontrol. Beni duyuyor musun? Yarışa hazırız."
+  },
+  {
+   "fr": "Spotter activé.",
+   "en": "Spotter on.",
+   "ou": "app.py:182",
+   "texte": "Spotter açık."
+  },
+  {
+   "fr": "Spotter coupé.",
+   "en": "Spotter off.",
+   "ou": "app.py:182",
+   "texte": "Spotter kapalı."
   },
   {
    "fr": "Ce dossier ne contient pas les setups de LMU.",
    "en": "This folder doesn't contain LMU setups.",
-   "ou": "app.py:2193",
+   "ou": "app.py:2200",
    "texte": "Bu klasörde LMU setup'ı yok."
+  },
+  {
+   "fr": "Arrêt demandé",
+   "en": "Fenêtre fermée",
+   "ou": "app.py:2367",
+   "texte": ""
+  },
+  {
+   "fr": "Fin normale d'Apex",
+   "en": "Mise à jour : installation",
+   "ou": "app.py:2367",
+   "texte": ""
   },
   {
    "fr": "{0} pour {1}",
    "en": "{0} for {1}",
-   "ou": "app.py:396",
+   "ou": "app.py:402",
    "texte": "{1} için {0}"
   },
   {
    "fr": "Pour le setup, je te propose : ",
    "en": "For the setup, I suggest: ",
-   "ou": "app.py:398",
+   "ou": "app.py:404",
    "texte": "Setup için önerim: "
   },
   {
    "fr": ". Les valeurs sont dans l'atelier setup.",
    "en": ". The values are in the setup workshop.",
-   "ou": "app.py:400",
+   "ou": "app.py:406",
    "texte": ". Değerler setup atölyesinde."
   },
   {
    "fr": "J'ai noté des choses à améliorer, mais les réglages qui les corrigent sont déjà au bout de leur plage sur ce setup. Rien de nouveau à changer pour l'instant.",
    "en": "I noted things to improve, but the settings that fix them are already at the end of their range on this setup. Nothing new to change for now.",
-   "ou": "app.py:403",
+   "ou": "app.py:409",
    "texte": "İyileştirilecek şeyler not ettim ama onları düzelten ayarlar bu setup'ta zaten sınırında. Şimdilik değiştirilecek yeni bir şey yok."
   },
   {
    "fr": "Tu roules en setup fixe : je ne propose pas de changement de réglages, seulement des conseils de pilotage.",
    "en": "You're on a fixed setup: I don't suggest setup changes, only driving tips.",
-   "ou": "app.py:417",
+   "ou": "app.py:423",
    "texte": "Sabit setup ile sürüyorsun: ayar değişikliği önermiyorum, sadece sürüş tavsiyeleri."
   },
   {
    "fr": "Tu roules en setup fixe : je n'enregistre pas de setup. Décoche « Setup fixe » dans l'atelier si ce n'est plus le cas.",
    "en": "You're on a fixed setup: I don't save a setup. Untick \"Fixed setup\" in the workshop if that's no longer the case.",
-   "ou": "app.py:433",
+   "ou": "app.py:439",
    "texte": "Sabit setup ile sürüyorsun: setup kaydetmiyorum. Artık öyle değilse atölyede « Sabit setup » işaretini kaldır."
   },
   {
    "fr": "Dis-moi d'abord quel setup tu as chargé : atelier setup, étape 1. Ensuite je pourrai l'enregistrer.",
    "en": "First tell me which setup you loaded: setup workshop, step 1. Then I can save it.",
-   "ou": "app.py:438",
+   "ou": "app.py:444",
    "texte": "Önce hangi setup'ı yüklediğini söyle: setup atölyesi, 1. adım. Sonra kaydedebilirim."
   },
   {
    "fr": "Rien à changer au setup pour l'instant : je n'ai rien enregistré.",
    "en": "Nothing to change in the setup for now: I didn't save anything.",
-   "ou": "app.py:455",
+   "ou": "app.py:461",
    "texte": "Şimdilik setup'ta değişecek bir şey yok: hiçbir şey kaydetmedim."
   },
   {
    "fr": "Fais d'abord quelques tours propres, il m'en faut au moins 3 pour proposer un setup.",
    "en": "Do a few clean laps first, I need at least 3 to suggest a setup.",
-   "ou": "app.py:460",
+   "ou": "app.py:466",
    "texte": "Önce birkaç temiz tur at, setup önermek için en az 3 tura ihtiyacım var."
   },
   {
    "fr": "C'est fait : setup mis à jour, version {0}. Recharge-le au garage, je refais l'analyse.",
    "en": "Done: setup updated, version {0}. Reload it in the garage, I'll redo the analysis.",
-   "ou": "app.py:475",
+   "ou": "app.py:481",
    "texte": "Tamam: setup güncellendi, sürüm {0}. Garajda yeniden yükle, analizi tekrar yapacağım."
   },
   {
    "fr": "tout",
    "en": "pneus",
-   "ou": "app.py:536",
+   "ou": "app.py:542",
    "texte": ""
   },
   {
    "fr": "Ton setup {0} est fait pour la {1}, et tu es en {2}. Pas de souci : c'est la même voiture, je convertirai la copie APEX pour ta version.",
    "en": "Your setup {0} is made for the {1}, and you're in the {2}. No problem: it's the same car, I'll convert the APEX copy for your version.",
-   "ou": "app.py:593",
+   "ou": "app.py:599",
    "texte": "{0} setup'ın {1} için hazırlanmış, sen {2} kullanıyorsun. Sorun değil: aynı araç, APEX kopyasını senin versiyonuna çeviririm."
   },
   {
    "fr": "Attention, ton setup {0} a été fait pour la {1}, mais tu es en {2}. Charge plutôt un setup fait pour cette voiture.",
    "en": "Careful, your setup {0} was made for the {1}, but you're in the {2}. Better load a setup made for this car.",
-   "ou": "app.py:604",
+   "ou": "app.py:610",
    "texte": "Dikkat, {0} adlı setup'ın {1} için hazırlanmış, ama sen {2} kullanıyorsun. Bu araç için hazırlanmış bir setup yüklesen iyi olur."
   },
   {
    "fr": "Attention, c'est ton setup qualif qui est chargé pour la course. Si tu veux le setup course, change-le au garage avant le départ.",
    "en": "Careful, your qualifying setup is loaded for the race. If you want the race setup, swap it in the garage before the start.",
-   "ou": "app.py:801",
+   "ou": "app.py:807",
    "texte": "Dikkat, yarış için sıralama setup'ın yüklü. Yarış setup'ını istiyorsan starttan önce garajda değiştir."
+  },
+  {
+   "fr": "FRONTLEFT",
+   "en": "FRONTRIGHT",
+   "ou": "app.py:938",
+   "texte": ""
+  },
+  {
+   "fr": "REARLEFT",
+   "en": "REARRIGHT",
+   "ou": "app.py:938",
+   "texte": ""
+  },
+  {
+   "fr": "/api/mics",
+   "en": "/api/map",
+   "ou": "app.py:999",
+   "texte": ""
+  },
+  {
+   "fr": "/api/traductions",
+   "en": "/api/outputs",
+   "ou": "app.py:999",
+   "texte": ""
   },
   {
    "fr": "Pour le setup, voici ce que je changerais : ",
@@ -2410,33 +2494,45 @@
    "texte": ". Önerilerimle setup atölyesini açıyorum."
   },
   {
+   "fr": "tu perds l'avant {0}",
+   "en": "you lose the front {0}",
+   "ou": "behavior.py:1047",
+   "texte": "{0} önü kaybediyorsun"
+  },
+  {
+   "fr": "tu perds l'arrière {0}",
+   "en": "you lose the rear {0}",
+   "ou": "behavior.py:1049",
+   "texte": "{0} arkayı kaybediyorsun"
+  },
+  {
    "fr": "arrière instable, signalé par toi",
    "en": "unstable rear, reported by you",
-   "ou": "behavior.py:1052",
+   "ou": "behavior.py:1054",
    "texte": "dengesiz arka, senin bildirdiğin"
   },
   {
    "fr": "un cran de contrôle de traction en plus, freine un peu plus tôt pour arriver moins vite en entrée, et accélère plus progressivement",
    "en": "one more click of traction control, brake a bit earlier to carry less entry speed, and be smoother on the throttle",
-   "ou": "behavior.py:1053",
+   "ou": "behavior.py:1055",
    "texte": "çekiş kontrolünü bir kademe artır, viraja daha yavaş girmek için biraz daha erken frenle ve gaza daha kademeli bas"
   },
   {
    "fr": "sous-virage, signalé par toi",
    "en": "understeer, reported by you",
-   "ou": "behavior.py:1058",
+   "ou": "behavior.py:1060",
    "texte": "önden kayma, senin bildirdiğin"
   },
   {
    "fr": "freine un peu plus tôt et en ligne droite, attends que l'avant morde avant de remettre les gaz",
    "en": "brake a bit earlier and in a straight line, wait for the front to bite before getting on the throttle",
-   "ou": "behavior.py:1059",
+   "ou": "behavior.py:1061",
    "texte": "biraz daha erken ve düz çizgide frenle, gaza basmadan önce önün tutunmasını bekle"
   },
   {
    "fr": "{0} {1}, signalé par toi",
    "en": "{0} {1}, reported by you",
-   "ou": "behavior.py:1065",
+   "ou": "behavior.py:1067",
    "texte": "{0} {1}, senin bildirdiğin"
   },
   {
@@ -2446,94 +2542,100 @@
    "texte": "önden kayma"
   },
   {
-   "fr": "Bien reçu, je le vois aussi dans les mesures{0}. ",
-   "en": "Copy, I see it in the data too{0}. ",
-   "ou": "behavior.py:1081",
-   "texte": "Anlaşıldı, ben de verilerde görüyorum{0}. "
+   "fr": "Bien reçu, je le vois aussi dans les mesures : virages {0}. ",
+   "en": "Copy, I see it in the data too: turns {0}. ",
+   "ou": "behavior.py:1084",
+   "texte": "Anlaşıldı, ben de verilerde görüyorum: {0}. viraj. "
+  },
+  {
+   "fr": "Bien reçu, je le vois aussi dans les mesures. ",
+   "en": "Copy, I see it in the data too. ",
+   "ou": "behavior.py:1089",
+   "texte": "Anlaşıldı, ben de verilerde görüyorum. "
   },
   {
    "fr": "Bien reçu, je te crois : les mesures ne le montrent pas encore clairement, je le note et je surveille. ",
    "en": "Copy, I believe you: the data doesn't show it clearly yet, I'm noting it and watching. ",
-   "ou": "behavior.py:1086",
+   "ou": "behavior.py:1092",
    "texte": "Anlaşıldı, sana inanıyorum: veriler henüz net göstermiyor, not alıyorum ve takip ediyorum. "
+  },
+  {
+   "fr": " Au garage, je proposerai : {0}.",
+   "en": " In the garage I'll suggest: {0}.",
+   "ou": "behavior.py:1096",
+   "texte": " Garajda önereceğim: {0}."
   },
   {
    "fr": "En attendant : ",
    "en": "Meanwhile: ",
-   "ou": "behavior.py:1093",
+   "ou": "behavior.py:1099",
    "texte": "Bu arada: "
   },
   {
    "fr": "Je le vois dans {0} virages : ça vient plutôt du réglage de la voiture.",
    "en": "I see it in {0} corners: it's more likely the car setup.",
-   "ou": "behavior.py:1097",
+   "ou": "behavior.py:1103",
    "texte": "Bunu {0} virajda görüyorum: daha çok aracın ayarından kaynaklanıyor."
   },
   {
    "fr": " et ",
    "en": " and ",
-   "ou": "behavior.py:1102",
+   "ou": "behavior.py:1108",
    "texte": " ve "
   },
   {
    "fr": "Je le vois surtout au virage {0} : sur un ou deux virages, c'est souvent le pilotage.",
    "en": "I mostly see it at turn {0}: on one or two corners it's usually driving.",
-   "ou": "behavior.py:1103",
+   "ou": "behavior.py:1109",
    "texte": "Bunu daha çok {0} numaralı virajda görüyorum: bir iki virajda genelde sürüştendir."
   },
   {
    "fr": "Je ne le vois pas encore dans les mesures : essaie d'abord le pilotage, je surveille.",
    "en": "I don't see it in the data yet: try the driving first, I'm watching.",
-   "ou": "behavior.py:1108",
+   "ou": "behavior.py:1114",
    "texte": "Ölçümlerde henüz görmüyorum: önce sürüşünü dene, takip ediyorum."
   },
   {
    "fr": "Bien reçu, {0}. ",
    "en": "Copy, {0}. ",
-   "ou": "behavior.py:1112",
+   "ou": "behavior.py:1118",
    "texte": "Anlaşıldı, {0}. "
   },
   {
    "fr": "Pilotage : ",
    "en": "Driving: ",
-   "ou": "behavior.py:1112",
+   "ou": "behavior.py:1118",
    "texte": "Sürüş: "
   },
   {
    "fr": "en course, ",
    "en": "on track, ",
-   "ou": "behavior.py:1115",
+   "ou": "behavior.py:1121",
    "texte": "pistte, "
   },
   {
    "fr": "au garage, ",
    "en": "in the garage, ",
-   "ou": "behavior.py:1116",
+   "ou": "behavior.py:1122",
    "texte": "garajda, "
   },
   {
    "fr": "Réglages : ",
    "en": "Setup: ",
-   "ou": "behavior.py:1118",
+   "ou": "behavior.py:1124",
    "texte": "Ayarlar: "
   },
   {
    "fr": "J'ai besoin d'un tour complet pour connaître le circuit avant d'analyser la voiture.",
    "en": "I need a full lap to learn the track before analysing the car.",
-   "ou": "behavior.py:1124",
+   "ou": "behavior.py:1130",
    "texte": "Aracı analiz etmeden önce pisti öğrenmek için tam bir tura ihtiyacım var."
   },
   {
    "fr": "J'analyse encore, il me faut deux ou trois tours propres.",
    "en": "Still analysing, I need two or three clean laps.",
-   "ou": "behavior.py:1129",
-   "texte": "Hâlâ analiz ediyorum, iki üç temiz tur lazım."
-  },
-  {
-   "fr": "La voiture est plutôt équilibrée, rien de répétitif à signaler.",
-   "en": "The car is fairly balanced, nothing recurring to report.",
    "ou": "behavior.py:1135",
-   "texte": "Araç oldukça dengeli, tekrarlayan bir sorun yok."
+   "texte": "Hâlâ analiz ediyorum, iki üç temiz tur lazım."
   },
   {
    "fr": "blocage",
@@ -2542,9 +2644,15 @@
    "texte": "kilitlenme"
   },
   {
+   "fr": "La voiture est plutôt équilibrée, rien de répétitif à signaler.",
+   "en": "The car is fairly balanced, nothing recurring to report.",
+   "ou": "behavior.py:1141",
+   "texte": "Araç oldukça dengeli, tekrarlayan bir sorun yok."
+  },
+  {
    "fr": "Pneus : ",
    "en": "Tyres: ",
-   "ou": "behavior.py:1141",
+   "ou": "behavior.py:1147",
    "texte": "Lastikler: "
   },
   {
@@ -2672,6 +2780,60 @@
    "en": " or ",
    "ou": "behavior.py:245",
    "texte": " ya da "
+  },
+  {
+   "fr": "tu tournes alors que tu freines encore fort : freine un peu plus tôt, relâche le frein plus progressivement et tourne une fois le gros du freinage fait",
+   "en": "you turn in while still braking hard: brake a bit earlier, release the brake more gradually and turn in once most of the braking is done",
+   "ou": "behavior.py:250",
+   "texte": "hâlâ sert frenlerken viraja dönüyorsun: biraz daha erken frenle, freni daha kademeli bırak ve frenajın büyük kısmı bitince dön"
+  },
+  {
+   "fr": "répartition de freinage un demi-point vers l'arrière",
+   "en": "brake bias half a point rearward",
+   "ou": "behavior.py:250",
+   "texte": "fren dengesini yarım kademe arkaya al"
+  },
+  {
+   "fr": "tu relâches le frein trop d'un coup en tournant, ou tu rétrogrades trop vite : relâche le frein en douceur et laisse le moteur redescendre avant de rétrograder",
+   "en": "you release the brake too suddenly while turning, or downshift too fast: ease off the brake and let the revs drop before each downshift",
+   "ou": "behavior.py:258",
+   "texte": "dönerken freni bir anda bırakıyorsun ya da vitesi çok hızlı düşürüyorsun: freni yumuşakça bırak ve vites düşürmeden önce devrin inmesini bekle"
+  },
+  {
+   "fr": "répartition de freinage un demi-point vers l'avant",
+   "en": "brake bias half a point forward",
+   "ou": "behavior.py:258",
+   "texte": "fren dengesini yarım kademe öne al"
+  },
+  {
+   "fr": "tu arrives trop vite ou tu braques trop : entre un peu moins vite, braque moins (trop d'angle fait glisser l'avant) et attends la corde pour accélérer",
+   "en": "you carry too much speed or use too much lock: enter a bit slower, use less lock (too much angle makes the front slide) and wait for the apex to get on the throttle",
+   "ou": "behavior.py:266",
+   "texte": "viraja çok hızlı giriyorsun ya da direksiyonu fazla çeviriyorsun: biraz daha yavaş gir, daha az çevir (fazla açı önü kaydırır) ve gaza basmak için apeksi bekle"
+  },
+  {
+   "fr": "un mouvement brusque en appui déstabilise l'arrière : garde un filet de gaz stable au milieu du virage, sans lever ni freiner d'un coup",
+   "en": "a sudden input mid-corner upsets the rear: keep a steady bit of throttle through the middle, no sudden lift or brake",
+   "ou": "behavior.py:274",
+   "texte": "viraj içinde ani bir hareket arkayı bozuyor: viraj ortasında gazı hafif ve sabit tut, aniden gaz kesme ya da frenleme"
+  },
+  {
+   "fr": "tu accélères fort avec encore beaucoup d'angle : redresse le volant avant d'accélérer à fond",
+   "en": "you get on the power with too much lock: unwind the wheel before going full throttle",
+   "ou": "behavior.py:281",
+   "texte": "direksiyon hâlâ çok dönükken sert gaz veriyorsun: tam gaza basmadan önce direksiyonu düzelt"
+  },
+  {
+   "fr": "tu remets les gaz trop fort trop tôt : accélère plus progressivement, volant redressé",
+   "en": "you get on the power too hard too early: be smoother on the throttle, with the wheel straighter",
+   "ou": "behavior.py:287",
+   "texte": "gaza çok erken ve çok sert basıyorsun: direksiyon düzken gazı daha kademeli aç"
+  },
+  {
+   "fr": "un cran de contrôle de traction en plus",
+   "en": "one more click of traction control",
+   "ou": "behavior.py:287",
+   "texte": "çekiş kontrolünü bir kademe artır"
   },
   {
    "fr": "au freinage",
@@ -3418,6 +3580,12 @@
    "texte": "GÖSTERGE PANELİ"
   },
   {
+   "fr": "RECORDS",
+   "en": "RECORDS",
+   "ou": "debrief.py:679",
+   "texte": "REKORLAR"
+  },
+  {
    "fr": "TROPHÉES",
    "en": "TROPHIES",
    "ou": "debrief.py:679",
@@ -3494,12 +3662,6 @@
    "en": "Ideal lap",
    "ou": "debrief.py:770",
    "texte": "İdeal tur"
-  },
-  {
-   "fr": "pluie",
-   "en": "wet",
-   "ou": "debrief.py:775",
-   "texte": "yağmur"
   },
   {
    "fr": "tour idéal",
@@ -4018,6 +4180,18 @@
    "texte": "takım arkadaşın"
   },
   {
+   "fr": "Mode équipier : c'est {0} qui roule, P{1} dans sa catégorie. Je te tiens au courant.",
+   "en": "Teammate mode: I'm following {0}, P{1} in class.",
+   "ou": "equipier.py:40",
+   "texte": "Takım arkadaşı modu: şu an {0} sürüyor, sınıfında P{1}. Seni bilgilendiririm."
+  },
+  {
+   "fr": "Changement de pilote : c'est {0} qui roule maintenant, P{1}.",
+   "en": "Driver change: {0} is driving now, P{1}.",
+   "ou": "equipier.py:40",
+   "texte": "Pilot değişimi: artık {0} sürüyor, P{1}."
+  },
+  {
    "fr": "{0} rentre aux stands.",
    "en": "{0} is coming into the pits.",
    "ou": "equipier.py:62",
@@ -4034,6 +4208,24 @@
    "en": "{0} is back out, P{1}.",
    "ou": "equipier.py:69",
    "texte": "{0} pitten çıktı, P{1}."
+  },
+  {
+   "fr": "{0} gagne une place, P{1}.",
+   "en": "{0} gains a place, P{1}.",
+   "ou": "equipier.py:78",
+   "texte": "{0} bir sıra kazandı, P{1}."
+  },
+  {
+   "fr": "{0} perd une place, P{1}.",
+   "en": "{0} loses a place, P{1}.",
+   "ou": "equipier.py:80",
+   "texte": "{0} bir sıra kaybetti, P{1}."
+  },
+  {
+   "fr": "{0} est maintenant P{1}.",
+   "en": "{0} is now P{1}.",
+   "ou": "equipier.py:82",
+   "texte": "{0} artık P{1}."
   },
   {
    "fr": "SUSPENSION",
@@ -4086,25 +4278,25 @@
   {
    "fr": "course",
    "en": "race",
-   "ou": "i18n.py:273",
+   "ou": "i18n.py:280",
    "texte": "yarış"
   },
   {
    "fr": "qualif",
    "en": "qualifying",
-   "ou": "i18n.py:273",
+   "ou": "i18n.py:280",
    "texte": "sıralama"
   },
   {
    "fr": "essais",
    "en": "practice",
-   "ou": "i18n.py:273",
+   "ou": "i18n.py:280",
    "texte": "antrenman"
   },
   {
    "fr": "warmup",
    "en": "warm-up",
-   "ou": "i18n.py:273",
+   "ou": "i18n.py:280",
    "texte": "ısınma"
   },
   {
@@ -4202,6 +4394,30 @@
    "en": ", before {0}",
    "ou": "incidents.py:94",
    "texte": ", {0} öncesinde"
+  },
+  {
+   "fr": "full course",
+   "en": "grand prix",
+   "ou": "iracing.py:406",
+   "texte": ""
+  },
+  {
+   "fr": "gp",
+   "en": "",
+   "ou": "iracing.py:406",
+   "texte": ""
+  },
+  {
+   "fr": "LF",
+   "en": "RF",
+   "ou": "iracing.py:490",
+   "texte": ""
+  },
+  {
+   "fr": "LR",
+   "en": "RR",
+   "ou": "iracing.py:490",
+   "texte": ""
   },
   {
    "fr": "réparation rapide demandée (c'était la dernière)",
@@ -4520,6 +4736,18 @@
    "en": "December",
    "ou": "laptimes.py:82",
    "texte": "Aralık"
+  },
+  {
+   "fr": "keyboard",
+   "en": "Keyboard",
+   "ou": "lmukeys.py:88",
+   "texte": ""
+  },
+  {
+   "fr": "key",
+   "en": "Key",
+   "ou": "lmukeys.py:88",
+   "texte": ""
   },
   {
    "fr": "enregistrement {0}",
@@ -4846,6 +5074,30 @@
    "texte": "Pekâlâ, seni sürüşünle baş başa bırakıyorum."
   },
   {
+   "fr": "sobre",
+   "en": "radio",
+   "ou": "phrases.py:19",
+   "texte": ""
+  },
+  {
+   "fr": "chaleureux",
+   "en": "taquin",
+   "ou": "phrases.py:19",
+   "texte": ""
+  },
+  {
+   "fr": "concentr",
+   "en": "continu",
+   "ou": "phrases.py:202",
+   "texte": ""
+  },
+  {
+   "fr": "surveill",
+   "en": "à toi",
+   "ou": "phrases.py:202",
+   "texte": ""
+  },
+  {
    "fr": "Info radio.",
    "en": "Radio check.",
    "ou": "phrases.py:89",
@@ -5128,6 +5380,18 @@
    "texte": "yeni {0} lastik"
   },
   {
+   "fr": "ne pas",
+   "en": "not",
+   "ou": "pitmenu.py:222",
+   "texte": ""
+  },
+  {
+   "fr": "no ",
+   "en": "aucun",
+   "ou": "pitmenu.py:222",
+   "texte": ""
+  },
+  {
    "fr": "on répare tout",
    "en": "full repairs",
    "ou": "pitmenu.py:233",
@@ -5144,6 +5408,18 @@
    "en": "no repairs",
    "ou": "pitmenu.py:244",
    "texte": "onarım yok"
+  },
+  {
+   "fr": "FL TIRE:",
+   "en": "FR TIRE:",
+   "ou": "pitmenu.py:261",
+   "texte": ""
+  },
+  {
+   "fr": "RL TIRE:",
+   "en": "RR TIRE:",
+   "ou": "pitmenu.py:261",
+   "texte": ""
   },
   {
    "fr": "plus de pneus neufs disponibles, on garde les pneus",
@@ -5186,6 +5462,18 @@
    "en": "Your {0} ratio is right: on a full load, fuel lasts {1} lap longer than energy.",
    "ou": "pitmenu.py:517",
    "texte": "{0} oranın doğru: dolu depoda yakıt enerjiden {1} tur daha uzun gidiyor."
+  },
+  {
+   "fr": "Je te conseille un ratio de {0}, tu es à {1}. Sur un plein, l'essence durerait {2} tour de plus que l'énergie, contre {3} maintenant. Je le règle au prochain arrêt.",
+   "en": "I'd go for a {0} ratio, you're on {1}. On a full load, fuel would last {2} lap longer than energy, against {3} now. I'll set it at the next stop.",
+   "ou": "pitmenu.py:523",
+   "texte": "{0} oranını öneririm, şu an {1}. Dolu depoyla yakıt enerjiden {2} tur daha uzun dayanır, şimdi {3}. Bir sonraki pit stopta ayarlıyorum."
+  },
+  {
+   "fr": "Je te conseille un ratio de {0}, tu es à {1}. Sur un plein, l'essence durerait {2} tour de plus que l'énergie, contre {3} maintenant.",
+   "en": "I'd go for a {0} ratio, you're on {1}. On a full load, fuel would last {2} lap longer than energy, against {3} now.",
+   "ou": "pitmenu.py:523",
+   "texte": "{0} oranını öneririm, şu an {1}. Dolu depoyla yakıt enerjiden {2} tur daha uzun dayanır, şimdi {3}."
   },
   {
    "fr": "✓ Réglé : ",
@@ -5304,31 +5592,31 @@
   {
    "fr": "L'atelier setup ne marche que sur Le Mans Ultimate pour l'instant.",
    "en": "The setup workshop only works on Le Mans Ultimate for now.",
-   "ou": "questions.py:1029",
+   "ou": "questions.py:1030",
    "texte": "Setup atölyesi şimdilik sadece Le Mans Ultimate'ta çalışıyor."
   },
   {
    "fr": "Je le fais au garage : redemande-le-moi une fois rentré, je n'écris pas de setup pendant que tu roules.",
    "en": "I'll do it in the garage: ask me again once you're in, I don't write a setup while you're driving.",
-   "ou": "questions.py:1034",
+   "ou": "questions.py:1035",
    "texte": "Bunu garajda yaparım: pite girince tekrar sor, sen sürerken setup yazmam."
   },
   {
    "fr": "Je n'ai rien à changer au setup pour l'instant.",
    "en": "Nothing to change in the setup for now.",
-   "ou": "questions.py:1039",
+   "ou": "questions.py:1040",
    "texte": "Şimdilik setup'ta değişecek bir şey yok."
   },
   {
    "fr": "Je n'ai pas encore assez de tours pour te conseiller un réglage : fais-en au moins trois, puis redemande-moi.",
    "en": "I don't have enough laps yet to suggest a setup change: do at least three, then ask me again.",
-   "ou": "questions.py:1053",
+   "ou": "questions.py:1054",
    "texte": "Ayar önermek için henüz yeterli turum yok: en az üç tur at, sonra tekrar sor."
   },
   {
    "fr": "Analyse du comportement indisponible.",
    "en": "Handling analysis unavailable.",
-   "ou": "questions.py:1062",
+   "ou": "questions.py:1063",
    "texte": "Davranış analizi kullanılamıyor."
   },
   {
@@ -5340,38 +5628,32 @@
   {
    "fr": "Pas de chronos enregistrés.",
    "en": "No lap times recorded.",
-   "ou": "questions.py:1076",
+   "ou": "questions.py:1077",
    "texte": "Kayıtlı tur zamanı yok."
   },
   {
    "fr": "Fais quelques tours propres, je te dirai ensuite où tu peux gagner du temps.",
    "en": "Do a few clean laps, then I'll tell you where you can gain time.",
-   "ou": "questions.py:1088",
+   "ou": "questions.py:1089",
    "texte": "Birkaç temiz tur at, sonra nerede zaman kazanabileceğini söylerim."
   },
   {
    "fr": "Pas de tour de référence.",
    "en": "No reference lap.",
-   "ou": "questions.py:1095",
+   "ou": "questions.py:1096",
    "texte": "Referans tur yok."
   },
   {
    "fr": "Il me faut un tour complet et valide pour comparer les secteurs.",
    "en": "I need a full valid lap to compare sectors.",
-   "ou": "questions.py:1102",
+   "ou": "questions.py:1103",
    "texte": "Sektörleri karşılaştırmak için tam ve geçerli bir tur lazım."
   },
   {
    "fr": "Pas de voiture à comparer autour de toi pour l'instant.",
    "en": "No car to compare with around you yet.",
-   "ou": "questions.py:1104",
+   "ou": "questions.py:1105",
    "texte": "Şimdilik çevrende karşılaştıracak araç yok."
-  },
-  {
-   "fr": "Pas de comparaison possible avec la voiture devant pour l'instant.",
-   "en": "Can't compare with the car ahead yet.",
-   "ou": "questions.py:1109",
-   "texte": "Öndeki araçla henüz karşılaştırma yapamıyorum."
   },
   {
    "fr": "Il te manque environ {0} % d'énergie pour aller au bout.",
@@ -5380,33 +5662,39 @@
    "texte": "Bitirmek için yaklaşık %{0} enerjin eksik."
   },
   {
+   "fr": "Pas de comparaison possible avec la voiture devant pour l'instant.",
+   "en": "Can't compare with the car ahead yet.",
+   "ou": "questions.py:1110",
+   "texte": "Öndeki araçla henüz karşılaştırma yapamıyorum."
+  },
+  {
    "fr": "Pas de comparaison possible avec la voiture derrière pour l'instant.",
    "en": "Can't compare with the car behind yet.",
-   "ou": "questions.py:1114",
+   "ou": "questions.py:1115",
    "texte": "Arkadaki araçla henüz karşılaştırma yapamıyorum."
   },
   {
    "fr": "Aucune pénalité en cours.",
    "en": "No penalty pending.",
-   "ou": "questions.py:1119",
+   "ou": "questions.py:1120",
    "texte": "Bekleyen ceza yok."
   },
   {
    "fr": "Tu as {0} pénalité{1} à purger. {2}",
    "en": "You have {0} penalt{1} to serve. {2}",
-   "ou": "questions.py:1127",
+   "ou": "questions.py:1128",
    "texte": "Çekmen gereken {0} cezan var. {2}"
   },
   {
    "fr": "Tu as {0} pénalité{1} à purger aux stands. Regarde l'écran pour le type.",
    "en": "You have {0} penalt{1} to serve in the pits. Check the screen for the type.",
-   "ou": "questions.py:1131",
+   "ou": "questions.py:1132",
    "texte": "Pitte çekmen gereken {0} cezan var. Türü için ekrana bak."
   },
   {
    "fr": "Parfait, alors on garde ce réglage. Dis-moi si ça change.",
    "en": "Great, then we keep this setup. Tell me if it changes.",
-   "ou": "questions.py:1139",
+   "ou": "questions.py:1140",
    "texte": "Mükemmel, o zaman bu ayarı koruyoruz. Değişirse söyle."
   },
   {
@@ -5418,61 +5706,61 @@
   {
    "fr": "Je n'ai pas la température des freins.",
    "en": "No brake temperature data.",
-   "ou": "questions.py:1181",
+   "ou": "questions.py:1182",
    "texte": "Fren sıcaklığı verisi yok."
   },
   {
    "fr": "Freins à {0} degrés devant et {1} derrière.",
    "en": "Brakes at {0} degrees front and {1} rear.",
-   "ou": "questions.py:1185",
+   "ou": "questions.py:1186",
    "texte": "Frenler önde {0} derece, arkada {1}."
   },
   {
    "fr": "L'{0} chauffe beaucoup, ménage les gros freinages ou ouvre les écopes.",
    "en": "The {0} is very hot, ease the big stops or open the ducts.",
-   "ou": "questions.py:1189",
+   "ou": "questions.py:1190",
    "texte": "Dikkat, {0} frenler çok ısınıyor; sert frenajlarda yumuşak ol ya da hava kanallarını aç."
   },
   {
    "fr": "Ils sont froids, appuie fort sur les premiers freinages.",
    "en": "They're cold, brake hard to warm them.",
-   "ou": "questions.py:1194",
+   "ou": "questions.py:1195",
    "texte": "Frenler soğuk, ısıtmak için ilk frenajlarda sert bas."
   },
   {
    "fr": "C'est dans la bonne fenêtre.",
    "en": "That's in the window.",
-   "ou": "questions.py:1196",
+   "ou": "questions.py:1197",
    "texte": "İdeal aralıkta."
   },
   {
    "fr": "Répartition à {0} % sur l'avant.",
    "en": "Brake bias at {0}% front.",
-   "ou": "questions.py:1203",
+   "ou": "questions.py:1204",
    "texte": "Fren dengesi önde %{0}."
   },
   {
    "fr": "Il me faut encore deux ou trois tours propres pour juger.",
    "en": "I need two or three more clean laps to judge.",
-   "ou": "questions.py:1207",
+   "ou": "questions.py:1208",
    "texte": "Karar vermek için iki üç temiz tur daha lazım."
   },
   {
    "fr": "Tu bloques l'avant au freinage : recule-la d'un demi-point.",
    "en": "You're locking the fronts: move it back half a point.",
-   "ou": "questions.py:1214",
+   "ou": "questions.py:1215",
    "texte": "Frenajda önler kilitleniyor: dengeyi yarım puan arkaya al."
   },
   {
    "fr": "Tu bloques l'arrière au freinage : avance-la d'un demi-point.",
    "en": "You're locking the rears: move it forward half a point.",
-   "ou": "questions.py:1216",
+   "ou": "questions.py:1217",
    "texte": "Frenajda arkalar kilitleniyor: dengeyi yarım puan öne al."
   },
   {
    "fr": "L'arrière bouge à l'entrée des virages : un demi-point vers l'avant le calmera.",
    "en": "The rear moves on corner entry: half a point forward will settle it.",
-   "ou": "questions.py:1218",
+   "ou": "questions.py:1219",
    "texte": "Viraj girişlerinde arka oynuyor: yarım puan öne almak onu sakinleştirir."
   },
   {
@@ -5484,14 +5772,26 @@
   {
    "fr": "Ça sous-vire à l'entrée : un demi-point vers l'arrière aidera la voiture à tourner.",
    "en": "Understeer on entry: half a point back will help it turn in.",
-   "ou": "questions.py:1223",
+   "ou": "questions.py:1224",
    "texte": "Girişte önden kayıyor: yarım puan arkaya almak aracın dönmesine yardım eder."
   },
   {
    "fr": "Elle me paraît bonne : pas de blocage qui se répète.",
    "en": "Looks good to me: no repeated lock-ups.",
-   "ou": "questions.py:1228",
+   "ou": "questions.py:1229",
    "texte": "Bana iyi görünüyor: tekrarlayan kilitlenme yok."
+  },
+  {
+   "fr": "{0} point{1} de limites de piste.",
+   "en": "{0} track limit point{1}.",
+   "ou": "questions.py:1239",
+   "texte": "{0} pist sınırı puanı."
+  },
+  {
+   "fr": "Aucun avertissement pour limites de piste.",
+   "en": "No track limit warnings.",
+   "ou": "questions.py:1239",
+   "texte": "Pist sınırı uyarısı yok."
   },
   {
    "fr": "Je n'ai pas encore ta consommation, fais un ou deux tours propres.",
@@ -5502,169 +5802,169 @@
   {
    "fr": "Limites de piste : {0} point{1} sur {2}.",
    "en": "Track limits: {3} of {4} points.",
-   "ou": "questions.py:1242",
+   "ou": "questions.py:1243",
    "texte": "Pist sınırları: {2} puandan {0}."
   },
   {
    "fr": "Encore une sortie et c'est la pénalité, reste bien dans les lignes.",
    "en": "One more and it's a penalty, stay inside the lines.",
-   "ou": "questions.py:1244",
+   "ou": "questions.py:1245",
    "texte": "Bir taşma daha ceza demek, çizgilerin içinde kal."
   },
   {
    "fr": "Ce tour est invalidé, il ne comptera pas.",
    "en": "This lap is invalidated, it won't count.",
-   "ou": "questions.py:1252",
+   "ou": "questions.py:1253",
    "texte": "Bu tur geçersiz sayıldı, hesaba katılmayacak."
   },
   {
    "fr": "Pour l'instant ton tour est valide.",
    "en": "Your lap is valid so far.",
-   "ou": "questions.py:1253",
+   "ou": "questions.py:1254",
    "texte": "Şimdilik turun geçerli."
   },
   {
    "fr": " {0} est à {1}.",
    "en": " {0} is {1} back.",
-   "ou": "questions.py:1261",
+   "ou": "questions.py:1262",
    "texte": " {0} {1} geride."
   },
   {
    "fr": "C'est toi qui mènes ta catégorie !",
    "en": "You're leading your class!",
-   "ou": "questions.py:1265",
+   "ou": "questions.py:1266",
    "texte": "Sınıfının lideri sensin!"
   },
   {
    "fr": "Je ne vois pas encore le leader de ta catégorie.",
    "en": "I can't see your class leader yet.",
-   "ou": "questions.py:1268",
+   "ou": "questions.py:1269",
    "texte": "Sınıfının liderini henüz göremiyorum."
   },
   {
    "fr": "le leader",
    "en": "the leader",
-   "ou": "questions.py:1269",
+   "ou": "questions.py:1270",
    "texte": "lider"
   },
   {
    "fr": "Le leader, {0}, est aux stands. Tu es P{1}.",
    "en": "The leader, {0}, is in the pits. You're P{1}.",
-   "ou": "questions.py:1272",
+   "ou": "questions.py:1273",
    "texte": "Lider {0} pitte. Sen P{1} oldun."
   },
   {
    "fr": "Le leader de ta catégorie, c'est {0}, il a au moins un tour d'avance. Tu es P{1}.",
    "en": "Your class leader is {0}, at least a lap ahead. You're P{1}.",
-   "ou": "questions.py:1274",
+   "ou": "questions.py:1275",
    "texte": "Sınıfının lideri {0}, en az bir tur önde. Sen P{1} oldun."
   },
   {
    "fr": "Le leader de ta catégorie, c'est {0}, {1} devant toi. Tu es P{2}.",
    "en": "Your class leader is {0}, {1} ahead. You're P{2}.",
-   "ou": "questions.py:1278",
+   "ou": "questions.py:1279",
    "texte": "Sınıfının lideri {0}, senden {1} önde. Sen P{2} oldun."
   },
   {
    "fr": "Personne devant toi dans ta catégorie, tu es en tête !",
    "en": "Nobody ahead in your class, you're leading!",
-   "ou": "questions.py:1287",
+   "ou": "questions.py:1288",
    "texte": "Sınıfında önünde kimse yok, lidersin!"
   },
   {
    "fr": "Personne derrière toi dans ta catégorie.",
    "en": "Nobody behind you in your class.",
-   "ou": "questions.py:1289",
+   "ou": "questions.py:1290",
    "texte": "Sınıfında arkanda kimse yok."
   },
   {
    "fr": "un pilote",
    "en": "a driver",
-   "ou": "questions.py:1291",
+   "ou": "questions.py:1292",
    "texte": "bir pilot"
   },
   {
    "fr": "devant",
    "en": "ahead",
-   "ou": "questions.py:1292",
+   "ou": "questions.py:1293",
    "texte": "önde"
   },
   {
    "fr": "derrière",
    "en": "behind",
-   "ou": "questions.py:1292",
+   "ou": "questions.py:1293",
    "texte": "arkada"
   },
   {
    "fr": "{0}, c'est {1}",
    "en": "{0} is {1}",
-   "ou": "questions.py:1293",
+   "ou": "questions.py:1294",
    "texte": "{0}: {1}"
   },
   {
    "fr": ", en {0}",
    "en": ", in the {0}",
-   "ou": "questions.py:1295",
+   "ou": "questions.py:1296",
    "texte": ", {0} ile"
   },
   {
    "fr": ", il est aux stands.",
    "en": ", he's in the pits.",
-   "ou": "questions.py:1297",
+   "ou": "questions.py:1298",
    "texte": ", şu an pitte."
   },
   {
    "fr": ", à {0}",
    "en": ", {0} away",
-   "ou": "questions.py:1299",
+   "ou": "questions.py:1300",
    "texte": ", {0} uzakta"
   },
   {
    "fr": " Il a {0} d'iRating.",
    "en": " iRating {0}.",
-   "ou": "questions.py:1306",
+   "ou": "questions.py:1307",
    "texte": " iRating'i {0}."
   },
   {
    "fr": "L'iRating n'existe que sur iRacing.",
    "en": "iRating only exists on iRacing.",
-   "ou": "questions.py:1324",
+   "ou": "questions.py:1325",
    "texte": "iRating sadece iRacing'de var."
   },
   {
    "fr": "Tu as {0} d'iRating.",
    "en": "Your iRating is {0}.",
-   "ou": "questions.py:1328",
+   "ou": "questions.py:1329",
    "texte": "iRating'in {0}."
   },
   {
    "fr": "Devant, {0} : {1}.",
    "en": "Ahead, {0}: {1}.",
-   "ou": "questions.py:1334",
+   "ou": "questions.py:1335",
    "texte": "Önde, {0}: {1}."
   },
   {
    "fr": "Derrière, {0} : {1}.",
    "en": "Behind, {0}: {1}.",
-   "ou": "questions.py:1334",
+   "ou": "questions.py:1335",
    "texte": "Arkada, {0}: {1}."
   },
   {
    "fr": "Je n'ai pas l'iRating des pilotes pour l'instant.",
    "en": "I don't have the drivers' iRating yet.",
-   "ou": "questions.py:1336",
+   "ou": "questions.py:1337",
    "texte": "Şimdilik pilotların iRating'i elimde yok."
   },
   {
    "fr": "Tu n'as pas encore fait d'arrêt.",
    "en": "You haven't pitted yet.",
-   "ou": "questions.py:1342",
+   "ou": "questions.py:1343",
    "texte": "Henüz pit stop yapmadın."
   },
   {
    "fr": "Tu as fait {0} arrêt{1}.",
    "en": "You've made {0} stop{1}.",
-   "ou": "questions.py:1343",
+   "ou": "questions.py:1344",
    "texte": "{0} pit stop yaptın."
   },
   {
@@ -5676,61 +5976,61 @@
   {
    "fr": "Devant, {0} ne s'est pas encore arrêté.",
    "en": "Ahead, {0} hasn't pitted yet.",
-   "ou": "questions.py:1350",
+   "ou": "questions.py:1351",
    "texte": "Önde, {0} henüz pite girmedi."
   },
   {
    "fr": "Devant, {0} s'est arrêté autant de fois que toi.",
    "en": "Ahead, {0} has pitted as many times as you.",
-   "ou": "questions.py:1352",
+   "ou": "questions.py:1353",
    "texte": "Önde, {0} seninle aynı sayıda pite girdi."
   },
   {
    "fr": "Devant, {0} s'est arrêté une fois de plus que toi.",
    "en": "Ahead, {0} has pitted once more than you.",
-   "ou": "questions.py:1354",
+   "ou": "questions.py:1355",
    "texte": "Önde, {0} senden bir kez fazla pite girdi."
   },
   {
    "fr": "Devant, {0} s'est arrêté {1} fois de plus que toi.",
    "en": "Ahead, {0} has pitted {1} more times than you.",
-   "ou": "questions.py:1356",
+   "ou": "questions.py:1357",
    "texte": "Önde, {0} senden {1} kez fazla pite girdi."
   },
   {
    "fr": "Devant, {0} s'est arrêté une fois de moins que toi.",
    "en": "Ahead, {0} has pitted once less than you.",
-   "ou": "questions.py:1358",
+   "ou": "questions.py:1359",
    "texte": "Önde, {0} senden bir kez az pite girdi."
   },
   {
    "fr": "Devant, {0} s'est arrêté {1} fois de moins que toi.",
    "en": "Ahead, {0} has pitted {1} fewer times than you.",
-   "ou": "questions.py:1360",
+   "ou": "questions.py:1361",
    "texte": "Önde, {0} senden {1} kez az pite girdi."
   },
   {
    "fr": "Derrière, {0} ne s'est pas encore arrêté.",
    "en": "Behind, {0} hasn't pitted yet.",
-   "ou": "questions.py:1362",
+   "ou": "questions.py:1363",
    "texte": "Arkada, {0} henüz pite girmedi."
   },
   {
    "fr": "Derrière, {0} s'est arrêté autant de fois que toi.",
    "en": "Behind, {0} has pitted as many times as you.",
-   "ou": "questions.py:1364",
+   "ou": "questions.py:1365",
    "texte": "Arkada, {0} seninle aynı sayıda pite girdi."
   },
   {
    "fr": "Derrière, {0} s'est arrêté une fois de plus que toi.",
    "en": "Behind, {0} has pitted once more than you.",
-   "ou": "questions.py:1366",
+   "ou": "questions.py:1367",
    "texte": "Arkada, {0} senden bir kez fazla pite girdi."
   },
   {
    "fr": "Derrière, {0} s'est arrêté {1} fois de plus que toi.",
    "en": "Behind, {0} has pitted {1} more times than you.",
-   "ou": "questions.py:1368",
+   "ou": "questions.py:1369",
    "texte": "Arkada, {0} senden {1} kez fazla pite girdi."
   },
   {
@@ -5742,31 +6042,31 @@
   {
    "fr": "Derrière, {0} s'est arrêté une fois de moins que toi.",
    "en": "Behind, {0} has pitted once less than you.",
-   "ou": "questions.py:1370",
+   "ou": "questions.py:1371",
    "texte": "Arkada, {0} senden bir kez az pite girdi."
   },
   {
    "fr": "Derrière, {0} s'est arrêté {1} fois de moins que toi.",
    "en": "Behind, {0} has pitted {1} fewer times than you.",
-   "ou": "questions.py:1372",
+   "ou": "questions.py:1373",
    "texte": "Arkada, {0} senden {1} kez az pite girdi."
   },
   {
    "fr": "Je suis la stratégie des rivaux seulement en course.",
    "en": "I only follow the rivals' strategy in the race.",
-   "ou": "questions.py:1382",
+   "ou": "questions.py:1383",
    "texte": "Rakiplerin stratejisini sadece yarışta takip ediyorum."
   },
   {
    "fr": "Dans ce jeu, je ne vois pas les arrêts des autres voitures.",
    "en": "In this game I can't see the other cars' pit stops.",
-   "ou": "questions.py:1384",
+   "ou": "questions.py:1385",
    "texte": "Bu oyunda diğer araçların pit stoplarını göremiyorum."
   },
   {
    "fr": "Il est aux stands en ce moment.",
    "en": "He's in the pits right now.",
-   "ou": "questions.py:1424",
+   "ou": "questions.py:1425",
    "texte": "Şu anda pitte."
   },
   {
@@ -5778,91 +6078,91 @@
   {
    "fr": "Il ne devrait plus s'arrêter.",
    "en": "He shouldn't stop again.",
-   "ou": "questions.py:1431",
+   "ou": "questions.py:1432",
    "texte": "Bir daha pite girmemesi gerek."
   },
   {
    "fr": "Il devrait rentrer d'un moment à l'autre.",
    "en": "He should pit any moment now.",
-   "ou": "questions.py:1434",
+   "ou": "questions.py:1435",
    "texte": "Her an pite girebilir."
   },
   {
    "fr": "Il devrait rentrer au prochain tour.",
    "en": "He should pit next lap.",
-   "ou": "questions.py:1436",
+   "ou": "questions.py:1437",
    "texte": "Bir sonraki turda pite girmesi gerek."
   },
   {
    "fr": "Il devrait rentrer dans {0} tours.",
    "en": "He should pit in {0} laps.",
-   "ou": "questions.py:1438",
+   "ou": "questions.py:1439",
    "texte": "{0} tur sonra pite girmesi gerek."
   },
   {
    "fr": "Rentre comme prévu : avec des pneus neufs, tu peux le passer à l'undercut.",
    "en": "Pit as planned: on new tyres you can undercut him.",
-   "ou": "questions.py:1442",
+   "ou": "questions.py:1443",
    "texte": "Planlandığı gibi pite gir: yeni lastiklerle onu undercut ile geçebilirsin."
   },
   {
    "fr": "Il rentre avant toi : reste dehors et pousse pendant qu'il ressort avec des pneus froids.",
    "en": "He pits before you: stay out and push while he's on cold tyres.",
-   "ou": "questions.py:1447",
+   "ou": "questions.py:1448",
    "texte": "Senden önce pite giriyor: dışarıda kal ve o soğuk lastiklerle çıkarken bastır."
   },
   {
    "fr": "Attention à l'undercut : avance ton arrêt d'un tour pour le couvrir.",
    "en": "Watch the undercut: bring your stop forward a lap to cover it.",
-   "ou": "questions.py:1452",
+   "ou": "questions.py:1453",
    "texte": "Undercut'a dikkat: karşılamak için pit stopunu bir tur öne al."
   },
   {
    "fr": "Je n'ai pas encore assez d'infos sur les arrêts des autres.",
    "en": "I don't have enough on the others' stops yet.",
-   "ou": "questions.py:1457",
+   "ou": "questions.py:1458",
    "texte": "Diğerlerinin pit stopları hakkında henüz yeterli bilgim yok."
   },
   {
    "fr": "Toi, tu vas au bout sans t'arrêter.",
    "en": "You go to the end without stopping.",
-   "ou": "questions.py:1459",
+   "ou": "questions.py:1460",
    "texte": "Sen pite girmeden sona kadar gidiyorsun."
   },
   {
    "fr": "Ton arrêt prévu tient.",
    "en": "Your planned stop holds.",
-   "ou": "questions.py:1461",
+   "ou": "questions.py:1462",
    "texte": "Planlanan pit stopun geçerli."
   },
   {
    "fr": "C'est gardé.",
    "en": "Saved.",
-   "ou": "questions.py:1499",
+   "ou": "questions.py:1500",
    "texte": "Kaydedildi."
   },
   {
    "fr": "C'est noté dans le journal. Pour garder la vidéo, active les clips OBS dans les réglages.",
    "en": "Noted in the log. To keep the video, turn on OBS clips in the settings.",
-   "ou": "questions.py:1500",
+   "ou": "questions.py:1501",
    "texte": "Günlüğe not ettim. Videoyu saklamak için ayarlarda OBS kliplerini aç."
   },
   {
    "fr": "Je calcule où tu ressors seulement en course.",
    "en": "I only work out where you'd rejoin in the race.",
-   "ou": "questions.py:1519",
+   "ou": "questions.py:1520",
    "texte": "Pitten nerede çıkacağını sadece yarışta hesaplıyorum."
   },
   {
    "fr": "Tu es déjà aux stands.",
    "en": "You're already in the pits.",
-   "ou": "questions.py:1521",
+   "ou": "questions.py:1522",
    "texte": "Zaten pittesin."
   },
   {
    "fr": "Dans ce jeu, je ne vois pas assez bien les autres voitures pour savoir où tu ressors.",
    "en": "In this game I can't see the other cars well enough to tell where you'd rejoin.",
-   "ou": "questions.py:1524",
+   "ou": "questions.py:1525",
    "texte": "Bu oyunda diğer araçları, pitten nerede çıkacağını bilecek kadar iyi göremiyorum."
   },
   {
@@ -5874,85 +6174,85 @@
   {
    "fr": "Je ne sais pas encore combien de temps on perd au stand ici. Je le saurai au premier arrêt, le tien ou celui d'un autre.",
    "en": "I don't know yet how much time a stop costs here. I'll know after the first stop, yours or someone else's.",
-   "ou": "questions.py:1535",
+   "ou": "questions.py:1536",
    "texte": "Burada pit stopun ne kadar zaman kaybettirdiğini henüz bilmiyorum. İlk pit stoptan sonra bileceğim, seninki ya da bir başkasınınki."
   },
   {
    "fr": "Donne-moi un tour complet, je n'ai pas encore ton rythme.",
    "en": "Give me a full lap, I don't have your pace yet.",
-   "ou": "questions.py:1541",
+   "ou": "questions.py:1542",
    "texte": "Bana tam bir tur ver, henüz temponu bilmiyorum."
   },
   {
    "fr": "Si tu rentres maintenant, l'arrêt te coûte environ {0} secondes.",
    "en": "If you pit now, the stop costs you about {0} seconds.",
-   "ou": "questions.py:1548",
+   "ou": "questions.py:1549",
    "texte": "Şimdi pite girersen pit stop sana yaklaşık {0} saniyeye mal olur."
   },
   {
    "fr": "Tu ressors P{0}.",
    "en": "You rejoin P{0}.",
-   "ou": "questions.py:1554",
+   "ou": "questions.py:1555",
    "texte": "P{0} olarak çıkarsın."
   },
   {
    "fr": "Devant toi à la sortie : {0}, à {1}.",
    "en": "Ahead when you rejoin: {0}, {1} up the road.",
-   "ou": "questions.py:1560",
+   "ou": "questions.py:1561",
    "texte": "Çıkışta önünde: {0}, {1} önde."
   },
   {
    "fr": "Derrière toi : {0}, à {1}.",
    "en": "Behind you: {0}, {1} back.",
-   "ou": "questions.py:1568",
+   "ou": "questions.py:1569",
    "texte": "Arkanda: {0}, {1} geride."
   },
   {
    "fr": "Tu ressors en air libre.",
    "en": "You rejoin in clean air.",
-   "ou": "questions.py:1572",
+   "ou": "questions.py:1573",
    "texte": "Temiz havaya çıkarsın."
   },
   {
    "fr": "Tu ressors dans le trafic, avec une voiture à moins de 2 secondes.",
    "en": "You rejoin in traffic, with one car within 2 seconds.",
-   "ou": "questions.py:1575",
+   "ou": "questions.py:1576",
    "texte": "Trafiğe çıkarsın, 2 saniyeden yakın bir araç var."
   },
   {
    "fr": "Tu ressors dans le trafic, avec {0} voitures à moins de 2 secondes.",
    "en": "You rejoin in traffic, with {0} cars within 2 seconds.",
-   "ou": "questions.py:1579",
+   "ou": "questions.py:1580",
    "texte": "Trafiğe çıkarsın, 2 saniyeden yakın {0} araç var."
   },
   {
    "fr": "Neutralisation en cours, safety car ou full course yellow. Pas de dépassement, respecte la vitesse.",
    "en": "Neutralisation, safety car or full course yellow. No overtaking, watch your speed.",
-   "ou": "questions.py:1592",
+   "ou": "questions.py:1593",
    "texte": "Nötralizasyon: güvenlik aracı ya da tüm pistte sarı bayrak. Sollama yok, hızına dikkat et."
   },
   {
    "fr": "La course est arrêtée, drapeau rouge.",
    "en": "The race is stopped, red flag.",
-   "ou": "questions.py:1597",
+   "ou": "questions.py:1598",
    "texte": "Yarış durduruldu, kırmızı bayrak."
   },
   {
    "fr": "Drapeau à damier, c'est le dernier tour pour toi.",
    "en": "Chequered flag is out, last lap for you.",
-   "ou": "questions.py:1599",
+   "ou": "questions.py:1600",
    "texte": "Damalı bayrak çıktı, senin için son tur."
   },
   {
    "fr": "Drapeau jaune sur la piste, prudence et pas de dépassement dans la zone.",
    "en": "Yellow flag on track, careful and no overtaking in the zone.",
-   "ou": "questions.py:1601",
+   "ou": "questions.py:1602",
    "texte": "Pistte sarı bayrak, dikkat ve o bölgede sollama yok."
   },
   {
    "fr": "Piste libre, drapeau vert.",
    "en": "Track is clear, green flag.",
-   "ou": "questions.py:1605",
+   "ou": "questions.py:1606",
    "texte": "Pist temiz, yeşil bayrak."
   },
   {
@@ -5964,55 +6264,55 @@
   {
    "fr": "{0} voitures dans ta catégorie, {1} en tout.",
    "en": "{0} cars in your class, {1} overall.",
-   "ou": "questions.py:1611",
+   "ou": "questions.py:1612",
    "texte": "Sınıfında {0} araç, toplamda {1}."
   },
   {
    "fr": "{0} voitures en piste.",
    "en": "{0} cars on track.",
-   "ou": "questions.py:1613",
+   "ou": "questions.py:1614",
    "texte": "Pistte {0} araç var."
   },
   {
    "fr": "Je ne vois pas encore les autres voitures.",
    "en": "I can't see the other cars yet.",
-   "ou": "questions.py:1614",
+   "ou": "questions.py:1615",
    "texte": "Diğer araçları henüz göremiyorum."
   },
   {
    "fr": "Il me faut un tour chrono de toi et des autres pour comparer.",
    "en": "I need lap times from you and the others to compare.",
-   "ou": "questions.py:1621",
+   "ou": "questions.py:1622",
    "texte": "Karşılaştırmak için senin ve diğerlerinin tur zamanı lazım."
   },
   {
    "fr": "Tu as le meilleur tour de ta catégorie, {0}. Le plus proche est à {1} seconde.",
    "en": "You have the fastest lap in your class, {0}. Next best is {1} s slower.",
-   "ou": "questions.py:1626",
+   "ou": "questions.py:1627",
    "texte": "Sınıfının en hızlı turu sende: {0}. En yakın rakip {1} saniye geride."
   },
   {
    "fr": "Ton meilleur tour est le {0}e sur {1} de ta catégorie. Le plus rapide, c'est {2} en {3}, {4} seconde devant toi.",
    "en": "Your best lap ranks {0} of {1} in class. Fastest is {2} with {3}, {4} s quicker.",
-   "ou": "questions.py:1630",
+   "ou": "questions.py:1631",
    "texte": "En iyi turun sınıfında {1} araç arasında {0}. sırada. En hızlısı {2}, {3} ile, senden {4} saniye önde."
   },
   {
    "fr": "Le planning de relais n'est pas disponible.",
    "en": "The stint planner isn't available.",
-   "ou": "questions.py:1644",
+   "ou": "questions.py:1645",
    "texte": "Stint planlayıcısı kullanılamıyor."
   },
   {
    "fr": "Pas encore de Vmax, finis un tour d'abord.",
    "en": "No top speed yet, finish a lap first.",
-   "ou": "questions.py:1653",
+   "ou": "questions.py:1654",
    "texte": "Henüz son hız yok, önce bir tur tamamla."
   },
   {
    "fr": "Vmax {0} sur ce tour. Pas encore de référence, donne-moi deux ou trois tours propres.",
    "en": "Top speed {0} this lap. No reference yet, give me two or three clean laps.",
-   "ou": "questions.py:1656",
+   "ou": "questions.py:1657",
    "texte": "Bu turda son hız {0}. Henüz referans yok, bana iki üç temiz tur ver."
   },
   {
@@ -6024,25 +6324,25 @@
   {
    "fr": "Vmax {0}, {1} de mieux qu'au départ, tu as pris l'aspiration.",
    "en": "Top speed {0}, {1} up on the start, you had a tow.",
-   "ou": "questions.py:1662",
+   "ou": "questions.py:1663",
    "texte": "Son hız {0}, starttakinden {1} fazla, arkadaki aracın rüzgârını aldın."
   },
   {
    "fr": "Vmax {0} sur ce tour, comme au départ.",
    "en": "Top speed {0} this lap, same as at the start.",
-   "ou": "questions.py:1664",
+   "ou": "questions.py:1665",
    "texte": "Bu turda son hız {0}, starttaki gibi."
   },
   {
    "fr": "Vmax {0}, {1} de moins qu'au départ. Tu as peut-être de l'aéro abîmée.",
    "en": "Top speed {0}, {1} down on the start. You may have aero damage.",
-   "ou": "questions.py:1666",
+   "ou": "questions.py:1667",
    "texte": "Son hız {0}, starttakinden {1} düşük. Aero hasarın olabilir."
   },
   {
    "fr": "Vmax {0}, {1} de moins qu'au départ. Demande-moi le temps de réparation si tu hésites à rentrer.",
    "en": "Top speed {0}, {1} down on the start. Ask me the repair time if you're thinking of pitting.",
-   "ou": "questions.py:1670",
+   "ou": "questions.py:1671",
    "texte": "Son hız {0}, starttakinden {1} düşük. Pite girmeyi düşünüyorsan bana onarım süresini sor."
   },
   {
@@ -6060,170 +6360,182 @@
   {
    "fr": "\\bsilence\\b|tais toi|taise|chut\\b|moins de message|arrete de parler|mode calme|plus que l urgent|be quiet|shut up|quiet mode|less talk|only urgent",
    "en": "quiet",
-   "ou": "questions.py:1728",
+   "ou": "questions.py:1729",
    "texte": ""
   },
   {
    "fr": "reparle|repale|reparler|^\\s*repare?s? les?\\s*$|parle a nouveau|tu peux parler|fin du silence|toutes les infos|remets? (la radio|les annonces)|talk again|you can talk|all info|unmute|resume radio",
    "en": "talk",
-   "ou": "questions.py:1732",
+   "ou": "questions.py:1733",
    "texte": ""
   },
   {
    "fr": "repete|repeter|redis|redire|j ai pas (compris|entendu)|pardon\\b|t as dit quoi|qu est ce que tu as dit|repeat|say again|come again|what did you say",
    "en": "repeat",
-   "ou": "questions.py:1737",
+   "ou": "questions.py:1738",
    "texte": ""
   },
   {
    "fr": "Bien reçu, je ne te dis plus que l'urgent. Dis « reparle » pour tout réentendre.",
    "en": "Copy, urgent calls only from now on. Say \"talk again\" to hear everything.",
-   "ou": "questions.py:1752",
+   "ou": "questions.py:1753",
    "texte": "Anlaşıldı, artık yalnızca acil çağrılar. Her şeyi duymak için \"tekrar konuş\" de."
   },
   {
    "fr": "C'est noté, je te redonne toutes les infos.",
    "en": "Copy, back to full info.",
-   "ou": "questions.py:1758",
+   "ou": "questions.py:1759",
    "texte": "Anlaşıldı, tüm bilgilere geri dönüyorum."
   },
   {
    "fr": "Je répète : {0}",
    "en": "I repeat: {0}",
-   "ou": "questions.py:1766",
+   "ou": "questions.py:1767",
    "texte": "Tekrar ediyorum: {0}"
   },
   {
    "fr": "Je n'ai encore rien dit.",
    "en": "I haven't said anything yet.",
-   "ou": "questions.py:1766",
+   "ou": "questions.py:1767",
    "texte": "Henüz bir şey söylemedim."
   },
   {
    "fr": "Oui, je t'entends, cinq sur cinq.",
    "en": "Yes, I hear you loud and clear.",
-   "ou": "questions.py:1776",
+   "ou": "questions.py:1777",
    "texte": "Evet, seni net duyuyorum."
   },
   {
    "fr": "Cinq sur cinq, je te reçois parfaitement.",
    "en": "Five by five, reading you perfectly.",
-   "ou": "questions.py:1777",
+   "ou": "questions.py:1778",
    "texte": "Net ve temiz, seni çok iyi duyuyorum."
   },
   {
    "fr": "Reçu fort et clair.",
    "en": "Loud and clear.",
-   "ou": "questions.py:1778",
+   "ou": "questions.py:1779",
    "texte": "Yüksek sesle ve net duyuyorum."
   },
   {
    "fr": "Je suis là, je t'écoute.",
    "en": "I'm here, go ahead.",
-   "ou": "questions.py:1787",
+   "ou": "questions.py:1788",
    "texte": "Buradayım, dinliyorum."
   },
   {
    "fr": "Toujours là, vas-y.",
    "en": "Still here, go ahead.",
-   "ou": "questions.py:1788",
+   "ou": "questions.py:1789",
    "texte": "Hâlâ buradayım, söyle."
   },
   {
    "fr": "Présent, je t'écoute.",
    "en": "Here, listening.",
-   "ou": "questions.py:1789",
+   "ou": "questions.py:1790",
    "texte": "Buradayım, dinliyorum."
   },
   {
    "fr": "Salut ! Ça fait plaisir de t'entendre, on roule quand tu veux.",
    "en": "Hi! Great to hear you, we roll whenever you're ready.",
-   "ou": "questions.py:1801",
+   "ou": "questions.py:1802",
    "texte": "Selam! Sesini duymak güzel, hazır olduğunda çıkıyoruz."
   },
   {
    "fr": "Salut ! Tu m'as manqué. Enfin, presque.",
    "en": "Hi! I missed you. Well, almost.",
-   "ou": "questions.py:1803",
+   "ou": "questions.py:1804",
    "texte": "Selam! Seni özledim. Yani, neredeyse."
   },
   {
    "fr": "Salut ! Je suis là, {0} quand tu veux.",
    "en": "Hi! I'm here, ready when you are.",
-   "ou": "questions.py:1804",
+   "ou": "questions.py:1805",
    "texte": "Selam! Buradayım, sen hazır olduğunda hazırım."
   },
   {
    "fr": "Avec plaisir.",
    "en": "You're welcome.",
-   "ou": "questions.py:1811",
+   "ou": "questions.py:1812",
    "texte": "Rica ederim."
   },
   {
    "fr": "De rien, c'est mon boulot.",
    "en": "No problem, that's my job.",
-   "ou": "questions.py:1812",
+   "ou": "questions.py:1813",
    "texte": "Ne demek, işim bu."
   },
   {
    "fr": "Pas de quoi, on fait équipe.",
    "en": "Anytime, we're a team.",
-   "ou": "questions.py:1813",
+   "ou": "questions.py:1814",
    "texte": "Rica ederim, biz bir takımız."
   },
   {
    "fr": "Avec grand plaisir !",
    "en": "My pleasure!",
-   "ou": "questions.py:1816",
+   "ou": "questions.py:1817",
    "texte": "Büyük zevkle!"
   },
   {
    "fr": "Merci à toi, c'est toi qui pilotes.",
    "en": "Thank you, you're the one driving.",
-   "ou": "questions.py:1817",
+   "ou": "questions.py:1818",
    "texte": "Asıl ben teşekkür ederim, süren sensin."
   },
   {
    "fr": "De rien, je mets ça sur ta note.",
    "en": "No problem, I'll put it on your tab.",
-   "ou": "questions.py:1820",
+   "ou": "questions.py:1821",
    "texte": "Rica ederim, hesabına yazıyorum."
   },
   {
    "fr": "Pas de quoi, on me paie en chronos.",
    "en": "Don't mention it, I'm paid in lap times.",
-   "ou": "questions.py:1821",
+   "ou": "questions.py:1822",
    "texte": "Ne demek, bana tur zamanlarıyla ödeme yapılıyor."
   },
   {
    "fr": "C'est noté.",
    "en": "Noted.",
-   "ou": "questions.py:1829",
+   "ou": "questions.py:1830",
    "texte": "Not edildi."
   },
   {
    "fr": "Bien reçu, merci !",
    "en": "Copy that, thanks!",
-   "ou": "questions.py:1830",
+   "ou": "questions.py:1831",
    "texte": "Anlaşıldı, teşekkürler!"
   },
   {
    "fr": "C'est noté, merci.",
    "en": "Noted, thanks.",
-   "ou": "questions.py:1830",
+   "ou": "questions.py:1831",
    "texte": "Not aldım, teşekkürler."
   },
   {
    "fr": "C'est noté, en gros et en rouge.",
    "en": "Noted, in big red letters.",
-   "ou": "questions.py:1831",
+   "ou": "questions.py:1832",
    "texte": "Not aldım, kocaman kırmızı harflerle."
   },
   {
    "fr": "Je suis {0}, ton {1} de course.",
    "en": "I'm {0}, your race engineer.",
-   "ou": "questions.py:1839",
+   "ou": "questions.py:1840",
    "texte": "Ben {0}, yarış mühendisinim."
+  },
+  {
+   "fr": "Il est {0} {1} {2}.",
+   "en": "It's {3}.",
+   "ou": "questions.py:1857",
+   "texte": "Saat {0}:{2}."
+  },
+  {
+   "fr": "Il est {0} {1}.",
+   "en": "It's {2}.",
+   "ou": "questions.py:1858",
+   "texte": "Saat {0}."
   },
   {
    "fr": "Il reste {0} tours.",
@@ -6232,27 +6544,27 @@
    "texte": "{0} tur kaldı."
   },
   {
-   "fr": "Ça va très bien, merci ! Et de ton côté, on est bons pour la course ?",
-   "en": "All good, thanks! And you, all set for the race?",
-   "ou": "questions.py:1867",
-   "texte": "Çok iyiyim, teşekkürler! Ya sen, yarışa hazır mıyız?"
-  },
-  {
-   "fr": "Ça va, à part que tu ne me laisses jamais le volant.",
-   "en": "Fine, except you never let me drive.",
-   "ou": "questions.py:1869",
-   "texte": "İyiyim, bana hiç direksiyonu vermemen dışında."
-  },
-  {
    "fr": "Encore {0} tours.",
    "en": "{0} more laps.",
    "ou": "questions.py:187",
    "texte": "{0} tur daha."
   },
   {
+   "fr": "Ça va très bien, merci ! Et de ton côté, on est bons pour la course ?",
+   "en": "All good, thanks! And you, all set for the race?",
+   "ou": "questions.py:1870",
+   "texte": "Çok iyiyim, teşekkürler! Ya sen, yarışa hazır mıyız?"
+  },
+  {
+   "fr": "Ça va, à part que tu ne me laisses jamais le volant.",
+   "en": "Fine, except you never let me drive.",
+   "ou": "questions.py:1872",
+   "texte": "İyiyim, bana hiç direksiyonu vermemen dışında."
+  },
+  {
    "fr": "Ça va très bien, merci ! {0} pour la course.",
    "en": "All good, thanks! Ready for the race.",
-   "ou": "questions.py:1870",
+   "ou": "questions.py:1873",
    "texte": "Çok iyiyim, teşekkürler! Yarışa hazırım."
   },
   {
@@ -6264,25 +6576,25 @@
   {
    "fr": "Une journée d'IA bien remplie : j'ai compté des tours et surveillé ta conso. Le meilleur moment, c'est maintenant.",
    "en": "A busy AI day: counting laps and watching your fuel. Best part is right now.",
-   "ou": "questions.py:1886",
+   "ou": "questions.py:1889",
    "texte": "Yoğun bir yapay zekâ günü: turları saydım, yakıtını izledim. En güzel kısmı şimdi."
   },
   {
    "fr": "Très bonne, merci ! Je n'ai pas de week-end, mais j'ai des courses. Et toi, prêt à attaquer ?",
    "en": "Great, thanks! No weekends for me, but plenty of races. You ready to push?",
-   "ou": "questions.py:1890",
+   "ou": "questions.py:1893",
    "texte": "Çok iyi, teşekkürler! Hafta sonum yok ama yarışlarım var. Sen bastırmaya hazır mısın?"
   },
   {
    "fr": "Tranquille, j'ai fait le plein de données. On se concentre sur la tienne de journée !",
    "en": "Easy, I've filled up on data. Let's focus on your day!",
-   "ou": "questions.py:1894",
+   "ou": "questions.py:1897",
    "texte": "Rahatım, veriyle doldum. Hadi senin gününe odaklanalım!"
   },
   {
    "fr": "Les blagues, c'est après le drapeau à damier. Reste concentré !",
    "en": "Jokes are for after the chequered flag. Stay focused!",
-   "ou": "questions.py:1903",
+   "ou": "questions.py:1906",
    "texte": "Şakalar damalı bayraktan sonra. Odaklan!"
   },
   {
@@ -6294,20 +6606,8 @@
   {
    "fr": "Je ne peux pas changer les réparations pour l'instant.",
    "en": "I can't change the repairs right now.",
-   "ou": "questions.py:1983",
+   "ou": "questions.py:1986",
    "texte": "Şu an onarımları değiştiremiyorum."
-  },
-  {
-   "fr": "C'est noté, on ne répare pas au prochain arrêt.",
-   "en": "Copy, no repairs at the next stop.",
-   "ou": "questions.py:1987",
-   "texte": "Anlaşıldı, bir sonraki pit stopta onarım yok."
-  },
-  {
-   "fr": "C'est noté, on répare seulement la carrosserie au prochain arrêt.",
-   "en": "Copy, bodywork only at the next stop.",
-   "ou": "questions.py:1989",
-   "texte": "Anlaşıldı, bir sonraki pit stopta yalnızca kaporta."
   },
   {
    "fr": "Moins d'une minute, encore environ {0} tours.",
@@ -6316,15 +6616,27 @@
    "texte": "Bir dakikadan az, yaklaşık {0} tur kaldı."
   },
   {
+   "fr": "C'est noté, on ne répare pas au prochain arrêt.",
+   "en": "Copy, no repairs at the next stop.",
+   "ou": "questions.py:1990",
+   "texte": "Anlaşıldı, bir sonraki pit stopta onarım yok."
+  },
+  {
+   "fr": "C'est noté, on répare seulement la carrosserie au prochain arrêt.",
+   "en": "Copy, bodywork only at the next stop.",
+   "ou": "questions.py:1992",
+   "texte": "Anlaşıldı, bir sonraki pit stopta yalnızca kaporta."
+  },
+  {
    "fr": "C'est noté, on répare tout au prochain arrêt.",
    "en": "Copy, full repairs at the next stop.",
-   "ou": "questions.py:1991",
+   "ou": "questions.py:1994",
    "texte": "Anlaşıldı, bir sonraki pit stopta tam onarım."
   },
   {
    "fr": " Je corrige le menu des stands.",
    "en": " Updating the pit menu.",
-   "ou": "questions.py:1993",
+   "ou": "questions.py:1996",
    "texte": " Pit menüsünü güncelliyorum."
   },
   {
@@ -6336,25 +6648,25 @@
   {
    "fr": "Je ne peux pas changer le menu des stands pour l'instant.",
    "en": "I can't change the pit menu right now.",
-   "ou": "questions.py:2029",
+   "ou": "questions.py:2032",
    "texte": "Şu an pit menüsünü değiştiremiyorum."
   },
   {
    "fr": "C'est annulé pour les pneus, je reviens à mon plan.",
    "en": "Tyre change cancelled, back to my plan.",
-   "ou": "questions.py:2031",
+   "ou": "questions.py:2034",
    "texte": "Lastik değişimi iptal, kendi planıma dönüyorum."
   },
   {
    "fr": "C'est annulé pour l'essence, je reviens à mon plan.",
    "en": "Fuel order cancelled, back to my plan.",
-   "ou": "questions.py:2033",
+   "ou": "questions.py:2036",
    "texte": "Yakıt talebi iptal, kendi planıma dönüyorum."
   },
   {
    "fr": "C'est annulé, je reviens à mon plan pour le prochain arrêt.",
    "en": "Cancelled, back to my plan for the next stop.",
-   "ou": "questions.py:2037",
+   "ou": "questions.py:2040",
    "texte": "İptal edildi, bir sonraki pit stop için kendi planıma dönüyorum."
   },
   {
@@ -6364,22 +6676,22 @@
    "texte": "{0} dakika kaldı"
   },
   {
+   "fr": ", environ {0} tours.",
+   "en": ", about {0} laps.",
+   "ou": "questions.py:206",
+   "texte": ", yaklaşık {0} tur."
+  },
+  {
    "fr": "Je ne peux pas changer l'essence pour l'instant.",
    "en": "I can't change the fuel right now.",
-   "ou": "questions.py:2057",
+   "ou": "questions.py:2060",
    "texte": "Şu an yakıtı değiştiremiyorum."
   },
   {
    "fr": "C'est noté, pas d'essence au prochain arrêt.",
    "en": "Copy, no fuel at the next stop.",
-   "ou": "questions.py:2059",
+   "ou": "questions.py:2062",
    "texte": "Anlaşıldı, bir sonraki pit stopta yakıt yok."
-  },
-  {
-   "fr": ", environ {0} tours.",
-   "en": ", about {0} laps.",
-   "ou": "questions.py:206",
-   "texte": ", yaklaşık {0} tur."
   },
   {
    "fr": "Tu as bouclé {0} tours.",
@@ -6390,122 +6702,116 @@
   {
    "fr": "C'est noté, je choisis la stratégie moi-même.",
    "en": "Copy, I'll choose the strategy myself.",
-   "ou": "questions.py:2093",
+   "ou": "questions.py:2096",
    "texte": "Anlaşıldı, stratejiyi kendim seçiyorum."
   },
   {
    "fr": "Je n'ai pas encore assez de tours pour la stratégie.",
    "en": "Not enough laps yet for the strategy.",
-   "ou": "questions.py:2099",
+   "ou": "questions.py:2102",
    "texte": "Strateji için henüz yeterli turum yok."
   },
   {
    "fr": "C'est déjà le plan : {0} arrêt{1}.",
    "en": "That's already the plan: {0} stop{1}.",
-   "ou": "questions.py:2101",
+   "ou": "questions.py:2104",
    "texte": "Plan zaten bu: {0} pit stop."
   },
   {
    "fr": "{0} arrêt{1}, ce n'est pas possible : le plan est à {2}.",
    "en": "{0} stop{1} isn't possible: the plan is {2}.",
-   "ou": "questions.py:2104",
+   "ou": "questions.py:2107",
    "texte": "{0} pit stop mümkün değil: plan {2}."
   },
   {
    "fr": "C'est noté, j'en tiens compte dès que j'ai la conso.",
    "en": "Copy, I'll use it as soon as I have the fuel usage.",
-   "ou": "questions.py:2116",
+   "ou": "questions.py:2119",
    "texte": "Anlaşıldı, tüketimi öğrenir öğrenmez hesaba katarım."
   },
   {
    "fr": "On vise déjà {0} arrêt{1} : économise {2} litre par tour.",
    "en": "We're already going for {0} stop{1}: save {2} litres a lap.",
-   "ou": "questions.py:2122",
+   "ou": "questions.py:2125",
    "texte": "Zaten {0} pit stop hedefliyoruz: tur başına {2} litre tasarruf et."
   },
   {
    "fr": "C'est noté, on vise {0} arrêt{1} : économise {2} litre par tour, je fais le plein à chaque arrêt.",
    "en": "Copy, we go for {0} stop{1}: save {2} litres a lap, I'll fill the tank at each stop.",
-   "ou": "questions.py:2129",
+   "ou": "questions.py:2132",
    "texte": "Anlaşıldı, {0} pit stop hedefliyoruz: tur başına {2} litre tasarruf et, her pit stopta depoyu dolduruyorum."
   },
   {
    "fr": "Pas possible d'enlever un arrêt, il faudrait économiser beaucoup trop. On reste sur {0} arrêt{1}.",
    "en": "Can't drop a stop, it would take far too much saving. We stay on {0} stop{1}.",
-   "ou": "questions.py:2135",
+   "ou": "questions.py:2138",
    "texte": "Bir pit stopu kaldırmak mümkün değil, çok fazla tasarruf gerekir. {0} pit stopta kalıyoruz."
   },
   {
    "fr": "C'est noté, pas d'économie, tu pousses : {0} arrêt{1}.",
    "en": "Copy, no fuel saving, push: {0} stop{1}.",
-   "ou": "questions.py:2141",
+   "ou": "questions.py:2144",
    "texte": "Anlaşıldı, tasarruf yok, bastır: {0} pit stop."
   },
   {
    "fr": "Je n'ai pas encore de plan d'essence pour le prochain arrêt. Dis-moi plutôt le total voulu, par exemple « 60 litres dans le réservoir ».",
    "en": "I don't have a fuel plan for the next stop yet. Tell me the total you want instead, like \"60 litres in the tank\".",
-   "ou": "questions.py:2183",
+   "ou": "questions.py:2186",
    "texte": "Sonraki pit stop için henüz yakıt planım yok. Bunun yerine istediğin toplamı söyle, örneğin « depoda 60 litre »."
   },
   {
    "fr": "C'est noté, {0} litres dans le réservoir à la sortie du prochain arrêt.",
    "en": "Copy, {0} litres in the tank leaving the next stop.",
-   "ou": "questions.py:2205",
+   "ou": "questions.py:2208",
    "texte": "Anlaşıldı, sonraki pit stoptan çıkarken depoda {0} litre."
   },
   {
    "fr": "Tu as déjà {0} % d'énergie, le stand n'en remet donc pas pour arriver à {1} %. Pour en ajouter, dis « rajoute {1} % d'énergie ».",
    "en": "You already have {0} % energy, so the pit won't add any to reach {1} %. To add some, say \"add {1} % energy\".",
-   "ou": "questions.py:2230",
+   "ou": "questions.py:2233",
    "texte": "Zaten %{0} enerjin var, yani %{1} için pit enerji eklemez. Eklemek için « %{1} enerji ekle » de."
   },
   {
    "fr": "Le réservoir est déjà plein, je n'ajoute rien.",
    "en": "The tank is already full, I'm not adding any.",
-   "ou": "questions.py:2267",
+   "ou": "questions.py:2270",
    "texte": "Depo zaten dolu, bir şey eklemiyorum."
   },
   {
    "fr": "Il ne reste de la place que pour {0} litres : on fait le plein au prochain arrêt.",
    "en": "There's only room for {0} litres: full tank at the next stop.",
-   "ou": "questions.py:2268",
+   "ou": "questions.py:2271",
    "texte": "Sadece {0} litrelik yer var: sonraki pit stopta depoyu dolduruyoruz."
   },
   {
    "fr": "C'est noté, on fait le plein au prochain arrêt.",
    "en": "Copy, full tank at the next stop.",
-   "ou": "questions.py:2276",
+   "ou": "questions.py:2279",
    "texte": "Anlaşıldı, bir sonraki pit stopta depoyu dolduruyoruz."
   },
   {
    "fr": "C'est noté, énergie à {0} % au prochain arrêt.",
    "en": "Copy, energy to {0} % at the next stop.",
-   "ou": "questions.py:2278",
+   "ou": "questions.py:2281",
    "texte": "Anlaşıldı, bir sonraki pit stopta enerji %{0}."
   },
   {
    "fr": "C'est noté, on remplit jusqu'à {0} litres au prochain arrêt.",
    "en": "Copy, we fill up to {0} litres at the next stop.",
-   "ou": "questions.py:2280",
+   "ou": "questions.py:2283",
    "texte": "Anlaşıldı, bir sonraki pit stopta {0} litreye kadar dolduruyoruz."
   },
   {
    "fr": "Je ne peux pas changer les pneus pour l'instant.",
    "en": "I can't change the tyres right now.",
-   "ou": "questions.py:2303",
+   "ou": "questions.py:2306",
    "texte": "Şu an lastikleri değiştiremiyorum."
   },
   {
    "fr": "C'est noté, pneus pluie au prochain arrêt.",
    "en": "Copy, wet tyres at the next stop.",
-   "ou": "questions.py:2306",
+   "ou": "questions.py:2309",
    "texte": "Anlaşıldı, bir sonraki pit stopta yağmur lastiği."
-  },
-  {
-   "fr": "C'est noté, slicks au prochain arrêt.",
-   "en": "Copy, slicks at the next stop.",
-   "ou": "questions.py:2308",
-   "texte": "Anlaşıldı, bir sonraki pit stopta slick lastik."
   },
   {
    "fr": "Tu as déjà assez d'essence pour finir, pas besoin de t'arrêter.",
@@ -6514,45 +6820,63 @@
    "texte": "Bitirmeye yetecek yakıtın zaten var, pite girmene gerek yok."
   },
   {
+   "fr": "C'est noté, slicks au prochain arrêt.",
+   "en": "Copy, slicks at the next stop.",
+   "ou": "questions.py:2311",
+   "texte": "Anlaşıldı, bir sonraki pit stopta slick lastik."
+  },
+  {
+   "fr": "avants?|fronts?",
+   "en": "arrieres?|rears?|back",
+   "ou": "questions.py:2318",
+   "texte": ""
+  },
+  {
+   "fr": "gauches?|left",
+   "en": "droite?s?|right",
+   "ou": "questions.py:2318",
+   "texte": ""
+  },
+  {
    "fr": "les quatre pneus",
    "en": "all four tyres",
-   "ou": "questions.py:2323",
+   "ou": "questions.py:2326",
    "texte": "dört lastik"
   },
   {
    "fr": "les deux pneus avant",
    "en": "the two fronts",
-   "ou": "questions.py:2324",
+   "ou": "questions.py:2327",
    "texte": "iki ön lastik"
   },
   {
    "fr": "les deux pneus arrière",
    "en": "the two rears",
-   "ou": "questions.py:2325",
+   "ou": "questions.py:2328",
    "texte": "iki arka lastik"
   },
   {
    "fr": "les deux pneus gauches",
    "en": "the two left tyres",
-   "ou": "questions.py:2326",
+   "ou": "questions.py:2329",
    "texte": "iki sol lastik"
   },
   {
    "fr": "les deux pneus droits",
    "en": "the two right tyres",
-   "ou": "questions.py:2327",
+   "ou": "questions.py:2330",
    "texte": "iki sağ lastik"
   },
   {
    "fr": "le pneu {0}",
    "en": "the {0} tyre",
-   "ou": "questions.py:2332",
+   "ou": "questions.py:2335",
    "texte": "{0} lastik"
   },
   {
    "fr": "les pneus ",
    "en": "the ",
-   "ou": "questions.py:2334",
+   "ou": "questions.py:2337",
    "texte": "lastikler: "
   },
   {
@@ -6570,13 +6894,13 @@
   {
    "fr": "C'est noté, on garde les pneus au prochain arrêt.",
    "en": "Copy, we keep the tyres at the next stop.",
-   "ou": "questions.py:2400",
+   "ou": "questions.py:2403",
    "texte": "Anlaşıldı, bir sonraki pit stopta lastikler kalıyor."
   },
   {
    "fr": "C'est noté, on change {0} au prochain arrêt.",
    "en": "Copy, we change {0} at the next stop.",
-   "ou": "questions.py:2403",
+   "ou": "questions.py:2406",
    "texte": "Anlaşıldı, bir sonraki pit stopta değişecek: {0}."
   },
   {
@@ -6588,7 +6912,7 @@
   {
    "fr": "un",
    "en": "premier",
-   "ou": "questions.py:2435",
+   "ou": "questions.py:2438",
    "texte": ""
   },
   {
@@ -6600,79 +6924,79 @@
   {
    "fr": "P{0} est {1} devant toi.",
    "en": "P{0} is {1} ahead of you.",
-   "ou": "questions.py:2462",
+   "ou": "questions.py:2465",
    "texte": "P{0} senden {1} önde."
   },
   {
    "fr": "P{0} est {1} derrière toi.",
    "en": "P{0} is {1} behind you.",
-   "ou": "questions.py:2464",
+   "ou": "questions.py:2467",
    "texte": "P{0} senden {1} geride."
   },
   {
    "fr": "Dans ce jeu, je ne vois que la voiture juste devant et juste derrière toi, pas P{0}.",
    "en": "In this game I can only see the car just ahead and just behind you, not P{0}.",
-   "ou": "questions.py:2465",
+   "ou": "questions.py:2468",
    "texte": "Bu oyunda yalnızca hemen önündeki ve arkandaki aracı görebiliyorum, P{0} aracını göremiyorum."
   },
   {
    "fr": "P{0}, c'est toi !",
    "en": "P{0}, that's you!",
-   "ou": "questions.py:2470",
+   "ou": "questions.py:2473",
    "texte": "P{0} sensin!"
   },
   {
    "fr": "Je ne vois pas de P{0} dans ta catégorie.",
    "en": "I can't see a P{0} in your class.",
-   "ou": "questions.py:2474",
+   "ou": "questions.py:2477",
    "texte": "Sınıfında P{0} göremiyorum."
   },
   {
    "fr": "{0} est aux stands.",
    "en": "{0} is in the pits.",
-   "ou": "questions.py:2480",
+   "ou": "questions.py:2483",
    "texte": "{0} pitte."
   },
   {
    "fr": "{0} est {1} {2} toi.",
    "en": "{0} is {1} {2} you.",
-   "ou": "questions.py:2492",
+   "ou": "questions.py:2495",
    "texte": "{0} senden {1} {2}."
   },
   {
    "fr": "Je n'ai pas encore l'écart avec {0}, il me faut un tour complet.",
    "en": "I don't have the gap to {0} yet, I need a full lap.",
-   "ou": "questions.py:2499",
+   "ou": "questions.py:2502",
    "texte": "{0} ile fark henüz elimde yok, tam bir tura ihtiyacım var."
   },
   {
    "fr": "{0} n'est pas dans le même tour que toi.",
    "en": "{0} isn't on the same lap as you.",
-   "ou": "questions.py:2505",
+   "ou": "questions.py:2508",
    "texte": "{0} seninle aynı turda değil."
   },
   {
    "fr": "Vous tournez dans le même rythme.",
    "en": "You're lapping at the same pace.",
-   "ou": "questions.py:2512",
+   "ou": "questions.py:2515",
    "texte": "Aynı tempoda dönüyorsunuz."
   },
   {
    "fr": "Il tourne {0} {1} plus vite que toi au dernier tour.",
    "en": "He was {0} s quicker than you last lap.",
-   "ou": "questions.py:2517",
+   "ou": "questions.py:2520",
    "texte": "Son turda senden {0} saniye daha hızlıydı."
   },
   {
    "fr": "Il tourne {0} {1} moins vite que toi au dernier tour.",
    "en": "He was {0} s slower than you last lap.",
-   "ou": "questions.py:2524",
+   "ou": "questions.py:2527",
    "texte": "Son turda senden {0} saniye daha yavaştı."
   },
   {
    "fr": "Il te prend le plus de temps dans le secteur {0}, {1} seconde.",
    "en": "He's quickest against you in sector {0}, {1} s.",
-   "ou": "questions.py:2536",
+   "ou": "questions.py:2539",
    "texte": "Sana karşı en çok {0}. sektörde kazanıyor, {1} saniye."
   },
   {
@@ -6684,144 +7008,126 @@
   {
    "fr": "Tu es plus rapide que lui dans les trois secteurs.",
    "en": "You're quicker than him in all three sectors.",
-   "ou": "questions.py:2542",
+   "ou": "questions.py:2545",
    "texte": "Üç sektörün hepsinde ondan daha hızlısın."
   },
   {
    "fr": "\\bcommencons mes pneus\\b|\\bcomment son mes pneus\\b|\\bcomment sont les pneus\\b",
    "en": "comment sont mes pneus",
-   "ou": "questions.py:2549",
+   "ou": "questions.py:2552",
    "texte": ""
   },
   {
    "fr": "\\b(et )?t as des pneus\\b|\\betat de pneus?\\b|\\bles etats des pneus\\b",
    "en": "etat des pneus",
-   "ou": "questions.py:2550",
+   "ou": "questions.py:2553",
    "texte": ""
   },
   {
    "fr": "\\bon (ne )?repart pas\\b",
    "en": "on ne repare pas",
-   "ou": "questions.py:2551",
+   "ou": "questions.py:2554",
    "texte": ""
   },
   {
    "fr": "\\b(reostande?|reostante|reaustande?|rheostat)\\b",
    "en": "arret au stand",
-   "ou": "questions.py:2552",
+   "ou": "questions.py:2555",
    "texte": ""
   },
   {
    "fr": "\\bassez descendre\\b|\\bassez de sang\\b",
    "en": "assez d essence",
-   "ou": "questions.py:2553",
+   "ou": "questions.py:2556",
    "texte": ""
   },
   {
    "fr": "\\b(combien est|ou est|ou en est) (pa|p a|pe un|p un|pin)\\b",
    "en": "\\1 p1",
-   "ou": "questions.py:2554",
+   "ou": "questions.py:2557",
    "texte": ""
   },
   {
    "fr": "\\brepare(s|z)?( moi)? (le |la |l |les |du |de l )?(carburant|essence|plein|plan|ravitaillement|litres?|\\d+ litres?)\\b",
    "en": "prepare\\2 \\3\\4",
-   "ou": "questions.py:2556",
+   "ou": "questions.py:2559",
    "texte": ""
   },
   {
    "fr": "\\bprepare( moi)? le (plan|plein)( au stand)?\\b",
    "en": "prepare l arret au stand",
-   "ou": "questions.py:2560",
+   "ou": "questions.py:2563",
    "texte": ""
   },
   {
    "fr": "^mes temps$",
    "en": "mes temps au tour",
-   "ou": "questions.py:2561",
+   "ou": "questions.py:2564",
    "texte": ""
   },
   {
    "fr": "^(est ce que )?(j ai |on a )?assez d essence( tu crois)?$",
    "en": "est ce que j ai assez d essence pour finir",
-   "ou": "questions.py:2562",
+   "ou": "questions.py:2565",
    "texte": ""
   },
   {
    "fr": "^(est ce que )?(j ai |on a |j en ai )?assez pour (finir|aller au bout|tenir jusqu a la fin)( la course)?$",
    "en": "est ce que j ai assez d essence pour finir",
-   "ou": "questions.py:2564",
+   "ou": "questions.py:2567",
    "texte": ""
   },
   {
    "fr": "\\bpenalite d ete\\b",
    "en": "penalite",
-   "ou": "questions.py:2568",
+   "ou": "questions.py:2571",
    "texte": ""
   },
   {
    "fr": "comment sont mes pneus",
    "en": "tyres",
-   "ou": "questions.py:2599",
+   "ou": "questions.py:2602",
    "texte": ""
   },
   {
    "fr": "etat des pneus",
    "en": "tyres",
-   "ou": "questions.py:2600",
+   "ou": "questions.py:2603",
    "texte": ""
   },
   {
    "fr": "usure des pneus",
    "en": "tyres",
-   "ou": "questions.py:2601",
+   "ou": "questions.py:2604",
    "texte": ""
   },
   {
    "fr": "temperature des pneus",
    "en": "tyres",
-   "ou": "questions.py:2602",
+   "ou": "questions.py:2605",
    "texte": ""
   },
   {
    "fr": "combien d essence",
    "en": "fuel",
-   "ou": "questions.py:2603",
+   "ou": "questions.py:2606",
    "texte": ""
   },
   {
    "fr": "il me reste combien d essence",
    "en": "fuel",
-   "ou": "questions.py:2604",
+   "ou": "questions.py:2607",
    "texte": ""
   },
   {
    "fr": "assez d essence pour finir",
    "en": "to_finish",
-   "ou": "questions.py:2605",
+   "ou": "questions.py:2608",
    "texte": ""
   },
   {
    "fr": "quand est ce que je rentre au stand",
    "en": "pit",
-   "ou": "questions.py:2606",
-   "texte": ""
-  },
-  {
-   "fr": "a quel tour je m arrete",
-   "en": "pit",
-   "ou": "questions.py:2607",
-   "texte": ""
-  },
-  {
-   "fr": "prepare l arret au stand",
-   "en": "pit",
-   "ou": "questions.py:2608",
-   "texte": ""
-  },
-  {
-   "fr": "les ecarts",
-   "en": "gaps",
    "ou": "questions.py:2609",
    "texte": ""
   },
@@ -6832,62 +7138,62 @@
    "texte": "Pite girmene gerek yok, sona kadar gidebilirsin."
   },
   {
+   "fr": "a quel tour je m arrete",
+   "en": "pit",
+   "ou": "questions.py:2610",
+   "texte": ""
+  },
+  {
+   "fr": "prepare l arret au stand",
+   "en": "pit",
+   "ou": "questions.py:2611",
+   "texte": ""
+  },
+  {
+   "fr": "les ecarts",
+   "en": "gaps",
+   "ou": "questions.py:2612",
+   "texte": ""
+  },
+  {
    "fr": "ecart devant",
    "en": "gaps",
-   "ou": "questions.py:2610",
+   "ou": "questions.py:2613",
    "texte": ""
   },
   {
    "fr": "ecart derriere",
    "en": "gaps",
-   "ou": "questions.py:2611",
+   "ou": "questions.py:2614",
    "texte": ""
   },
   {
    "fr": "ma position",
    "en": "position",
-   "ou": "questions.py:2612",
+   "ou": "questions.py:2615",
    "texte": ""
   },
   {
    "fr": "je suis combien",
    "en": "position",
-   "ou": "questions.py:2613",
+   "ou": "questions.py:2616",
    "texte": ""
   },
   {
    "fr": "est ce que j ai des degats",
    "en": "repairs",
-   "ou": "questions.py:2614",
+   "ou": "questions.py:2617",
    "texte": ""
   },
   {
    "fr": "les degats",
    "en": "repairs",
-   "ou": "questions.py:2615",
+   "ou": "questions.py:2618",
    "texte": ""
   },
   {
    "fr": "la meteo",
    "en": "weather",
-   "ou": "questions.py:2616",
-   "texte": ""
-  },
-  {
-   "fr": "il va pleuvoir",
-   "en": "weather",
-   "ou": "questions.py:2617",
-   "texte": ""
-  },
-  {
-   "fr": "mes temps au tour",
-   "en": "laptimes",
-   "ou": "questions.py:2618",
-   "texte": ""
-  },
-  {
-   "fr": "mon meilleur tour",
-   "en": "record",
    "ou": "questions.py:2619",
    "texte": ""
   },
@@ -6898,15 +7204,33 @@
    "texte": "Pit stop planlanmadı, böyle sona kadar gidiyoruz."
   },
   {
+   "fr": "il va pleuvoir",
+   "en": "weather",
+   "ou": "questions.py:2620",
+   "texte": ""
+  },
+  {
+   "fr": "mes temps au tour",
+   "en": "laptimes",
+   "ou": "questions.py:2621",
+   "texte": ""
+  },
+  {
+   "fr": "mon meilleur tour",
+   "en": "record",
+   "ou": "questions.py:2622",
+   "texte": ""
+  },
+  {
    "fr": "dans quel secteur je perds du temps",
    "en": "sectors",
-   "ou": "questions.py:2620",
+   "ou": "questions.py:2623",
    "texte": ""
   },
   {
    "fr": "mes freins",
    "en": "brakes",
-   "ou": "questions.py:2621",
+   "ou": "questions.py:2624",
    "texte": ""
   },
   {
@@ -6924,37 +7248,37 @@
   {
    "fr": "C'est noté, ratio d'essence à {0} au prochain arrêt.",
    "en": "Copy, fuel ratio {0} at the next stop.",
-   "ou": "questions.py:2705",
+   "ou": "questions.py:2708",
    "texte": "Anlaşıldı, sonraki pit stopta yakıt oranı {0}."
   },
   {
    "fr": "Je n'ai rien entendu, répète.",
    "en": "I didn't hear anything, say again.",
-   "ou": "questions.py:2719",
+   "ou": "questions.py:2722",
    "texte": "Hiçbir şey duymadım, tekrarla."
   },
   {
    "fr": "au bout",
    "en": "at its limit",
-   "ou": "questions.py:2734",
+   "ou": "questions.py:2737",
    "texte": "sınırında"
   },
   {
    "fr": "au minimum",
    "en": "at minimum",
-   "ou": "questions.py:2734",
+   "ou": "questions.py:2737",
    "texte": "en düşükte"
   },
   {
    "fr": "au maximum",
    "en": "at maximum",
-   "ou": "questions.py:2734",
+   "ou": "questions.py:2737",
    "texte": "en yüksekte"
   },
   {
    "fr": "Bien noté, {0} est déjà {1}. Je ne te le propose plus sur cette voiture.",
    "en": "Copy, {0} is already {1}. I won't suggest it again on this car.",
-   "ou": "questions.py:2735",
+   "ou": "questions.py:2738",
    "texte": "Not ettim, {0} zaten {1}. Bu araçta artık önermeyeceğim."
   },
   {
@@ -6978,26 +7302,20 @@
   {
    "fr": "C'est noté, ",
    "en": "Copy, ",
-   "ou": "questions.py:2788",
+   "ou": "questions.py:2791",
    "texte": "Anlaşıldı, "
   },
   {
    "fr": "Et ",
    "en": "And ",
-   "ou": "questions.py:2788",
+   "ou": "questions.py:2791",
    "texte": "Ayrıca "
   },
   {
    "fr": " au prochain arrêt",
    "en": " at the next stop",
-   "ou": "questions.py:2790",
+   "ou": "questions.py:2793",
    "texte": " bir sonraki pit stopta"
-  },
-  {
-   "fr": "Je n'ai pas encore de données, monte dans la voiture.",
-   "en": "No data yet, get in the car.",
-   "ou": "questions.py:2819",
-   "texte": "Henüz veri yok, araca bin."
   },
   {
    "fr": "{0} litres",
@@ -7006,16 +7324,16 @@
    "texte": "{0} litre yakıt"
   },
   {
-   "fr": "Je t'entends, mais je n'ai pas compris. Une fois en piste, demande-moi l'essence, les pneus, le stand, les écarts, la position ou la météo.",
-   "en": "I hear you, but I didn't get that. Once you're on track, ask me about fuel, tyres, pit stop, gaps, position or weather.",
+   "fr": "Je n'ai pas encore de données, monte dans la voiture.",
+   "en": "No data yet, get in the car.",
    "ou": "questions.py:2822",
-   "texte": "Seni duyuyorum ama anlamadım. Piste çıkınca bana yakıtı, lastikleri, pit stopu, farkları, pozisyonu ya da hava durumunu sor."
+   "texte": "Henüz veri yok, araca bin."
   },
   {
-   "fr": "Je n'ai pas compris ta question. Pose-la-moi en une phrase courte.",
-   "en": "I didn't get your question. Ask me in one short sentence.",
-   "ou": "questions.py:2879",
-   "texte": "Soruyu anlamadım. Kısa bir cümleyle sor."
+   "fr": "Je t'entends, mais je n'ai pas compris. Une fois en piste, demande-moi l'essence, les pneus, le stand, les écarts, la position ou la météo.",
+   "en": "I hear you, but I didn't get that. Once you're on track, ask me about fuel, tyres, pit stop, gaps, position or weather.",
+   "ou": "questions.py:2825",
+   "texte": "Seni duyuyorum ama anlamadım. Piste çıkınca bana yakıtı, lastikleri, pit stopu, farkları, pozisyonu ya da hava durumunu sor."
   },
   {
    "fr": "retour en slicks",
@@ -7024,81 +7342,87 @@
    "texte": "slick lastiğe dönüş"
   },
   {
+   "fr": "Je n'ai pas compris ta question. Pose-la-moi en une phrase courte.",
+   "en": "I didn't get your question. Ask me in one short sentence.",
+   "ou": "questions.py:2882",
+   "texte": "Soruyu anlamadım. Kısa bir cümleyle sor."
+  },
+  {
    "fr": "Les pneus ?",
    "en": "Tyres?",
-   "ou": "questions.py:2886",
+   "ou": "questions.py:2889",
    "texte": "Lastikler mi?"
   },
   {
    "fr": "L'essence ?",
    "en": "Fuel?",
-   "ou": "questions.py:2887",
+   "ou": "questions.py:2890",
    "texte": "Yakıt mı?"
   },
   {
    "fr": "L'essence pour finir ?",
    "en": "Fuel to the end?",
-   "ou": "questions.py:2888",
+   "ou": "questions.py:2891",
    "texte": "Bitirmeye yakıt yeter mi?"
   },
   {
    "fr": "L'arrêt au stand ?",
    "en": "The pit stop?",
-   "ou": "questions.py:2889",
+   "ou": "questions.py:2892",
    "texte": "Pit stop mu?"
   },
   {
    "fr": "Les écarts ?",
    "en": "The gaps?",
-   "ou": "questions.py:2890",
+   "ou": "questions.py:2893",
    "texte": "Farklar mı?"
   },
   {
    "fr": "Ta position ?",
    "en": "Your position?",
-   "ou": "questions.py:2891",
+   "ou": "questions.py:2894",
    "texte": "Pozisyonun mu?"
   },
   {
    "fr": "Les dégâts ?",
    "en": "Damage?",
-   "ou": "questions.py:2892",
+   "ou": "questions.py:2895",
    "texte": "Hasar mı?"
   },
   {
    "fr": "Tes temps ?",
    "en": "Your lap times?",
-   "ou": "questions.py:2894",
+   "ou": "questions.py:2897",
    "texte": "Tur zamanların mı?"
   },
   {
    "fr": "Ton record ?",
    "en": "Your best lap?",
-   "ou": "questions.py:2895",
+   "ou": "questions.py:2898",
    "texte": "En iyi turun mu?"
   },
   {
    "fr": "Les secteurs ?",
    "en": "Sectors?",
-   "ou": "questions.py:2896",
+   "ou": "questions.py:2899",
    "texte": "Sektörler mi?"
   },
   {
    "fr": "Les freins ?",
    "en": "Brakes?",
-   "ou": "questions.py:2897",
+   "ou": "questions.py:2900",
    "texte": "Frenler mi?"
   },
   {
    "fr": "Pas sûr d'avoir compris. {0} Répète-moi.",
    "en": "Not sure I got that. {0} Say again.",
-   "ou": "questions.py:2900",
+   "ou": "questions.py:2903",
    "texte": "Tam anladığımdan emin değilim. {0} Tekrar söyle."
   },
   {
    "fr": "Pas compris, répète ?",
    "en": "Didn't get that, say again?",
-   "ou": "questions.py:2902",
+   "ou": "questions.py:2905",
    "texte": "Anlamadım, tekrar eder misin?"
   },
   {
@@ -7114,21 +7438,21 @@
    "texte": "{0} {1}."
   },
   {
-   "fr": "{0} et {1} {2}",
-   "en": "{0} and {1} {2}",
-   "ou": "questions.py:312",
-   "texte": "{0} ve {1} {2}"
+   "fr": "degrés",
+   "en": "degrees",
+   "ou": "questions.py:320",
+   "texte": "derece"
   },
   {
    "fr": " Encore froids.",
    "en": " Still cold.",
-   "ou": "questions.py:324",
+   "ou": "questions.py:325",
    "texte": " Hâlâ soğuk."
   },
   {
    "fr": " Trop chaud, l'idéal est vers {0}.",
    "en": " Too hot, ideal is around {0}.",
-   "ou": "questions.py:326",
+   "ou": "questions.py:327",
    "texte": " Fazla sıcak, ideal {0} civarı."
   },
   {
@@ -7140,19 +7464,19 @@
   {
    "fr": "Ce jeu ne me donne pas l'usure des pneus.",
    "en": "This game doesn't give me tyre wear.",
-   "ou": "questions.py:332",
+   "ou": "questions.py:333",
    "texte": "Bu oyun bana lastik aşınmasını vermiyor."
   },
   {
    "fr": "Il reste ",
    "en": "Rubber left: ",
-   "ou": "questions.py:337",
+   "ou": "questions.py:338",
    "texte": "Kalan: "
   },
   {
    "fr": " Encore environ {0} tours.",
    "en": " About {0} more laps.",
-   "ou": "questions.py:339",
+   "ou": "questions.py:340",
    "texte": " Yaklaşık {0} tur daha."
   },
   {
@@ -7164,157 +7488,193 @@
   {
    "fr": "Crevaison {0} ! ",
    "en": "Puncture {0}! ",
-   "ou": "questions.py:352",
+   "ou": "questions.py:353",
    "texte": "Lastik patladı, {0}! "
   },
   {
    "fr": "Crevaison {0} ! Rentre au stand doucement.",
    "en": "Puncture {0}! Bring it in slowly.",
-   "ou": "questions.py:357",
+   "ou": "questions.py:358",
    "texte": "Lastik patladı, {0}! Yavaşça pite gel."
   },
   {
    "fr": "iRacing ne donne l'état des pneus qu'au stand.",
    "en": "iRacing only gives tyre condition in the pits.",
-   "ou": "questions.py:360",
+   "ou": "questions.py:361",
    "texte": "iRacing lastik durumunu sadece pitte veriyor."
   },
   {
    "fr": "Ils sont comme neufs",
    "en": "They're like new",
-   "ou": "questions.py:368",
+   "ou": "questions.py:369",
    "texte": "Yeni gibiler"
   },
   {
    "fr": "Ils sont en bon état",
    "en": "They're in good shape",
-   "ou": "questions.py:370",
+   "ou": "questions.py:371",
    "texte": "İyi durumdalar"
   },
   {
    "fr": "Ils commencent à s'user",
    "en": "They're starting to wear",
-   "ou": "questions.py:372",
+   "ou": "questions.py:373",
    "texte": "Aşınmaya başlıyorlar"
   },
   {
    "fr": "Ils sont bien usés",
    "en": "They're well worn",
-   "ou": "questions.py:374",
+   "ou": "questions.py:375",
    "texte": "Epey aşınmışlar"
   },
   {
    "fr": "Ils sont très usés, pense à les changer",
    "en": "They're very worn, think about changing them",
-   "ou": "questions.py:376",
+   "ou": "questions.py:377",
    "texte": "Çok aşınmışlar, değiştirmeyi düşün"
   },
   {
    "fr": "{0} : il reste {1} % de gomme en moyenne, le plus usé c'est l'{2} à {3} %.",
    "en": "{0}: {1} % of rubber left on average, the most worn is the {2} at {3} %.",
-   "ou": "questions.py:379",
+   "ou": "questions.py:380",
    "texte": "{0}: ortalama %{1} lastik kaldı, en aşınmış olan {2}, %{3}."
   },
   {
    "fr": "Encore environ {0} tours avant qu'ils soient vraiment usés.",
    "en": "About {0} more laps before they're really worn.",
-   "ou": "questions.py:386",
+   "ou": "questions.py:387",
    "texte": "Gerçekten aşınmalarına yaklaşık {0} tur var."
   },
   {
    "fr": "Ils sont encore froids : {0} degrés.",
    "en": "They're still cold: {0} degrees.",
-   "ou": "questions.py:399",
+   "ou": "questions.py:400",
    "texte": "Hâlâ soğuklar: {0} derece."
   },
   {
    "fr": "Ils sont trop chauds : {0} degrés, l'idéal est vers {1}. Ménage-les un peu.",
    "en": "They're too hot: {0} degrees, ideal is around {1}. Look after them a bit.",
-   "ou": "questions.py:402",
+   "ou": "questions.py:403",
    "texte": "Çok sıcaklar: {0} derece, ideal {1} civarı. Biraz koru onları."
   },
   {
    "fr": "Bonne température, {0} degrés.",
    "en": "Good temperature, {0} degrees.",
-   "ou": "questions.py:408",
+   "ou": "questions.py:409",
    "texte": "Sıcaklık iyi, {0} derece."
   },
   {
    "fr": "Températures autour de {0} degrés.",
    "en": "Temperatures around {0} degrees.",
-   "ou": "questions.py:410",
+   "ou": "questions.py:411",
    "texte": "Sıcaklıklar {0} derece civarında."
   },
   {
    "fr": "l'avant",
    "en": "the fronts",
-   "ou": "questions.py:413",
+   "ou": "questions.py:414",
    "texte": "Ön"
   },
   {
    "fr": "l'arrière",
    "en": "the rears",
-   "ou": "questions.py:413",
+   "ou": "questions.py:414",
    "texte": "Arka"
   },
   {
    "fr": "{0} chauffe plus, de {1} degrés.",
    "en": "{0} {2} running {1} degrees hotter.",
-   "ou": "questions.py:415",
+   "ou": "questions.py:416",
    "texte": "{0} lastikler {1} derece daha sıcak."
   },
   {
    "fr": "Je n'arrive pas à lire tes pneus pour l'instant.",
    "en": "I can't read your tyres right now.",
-   "ou": "questions.py:421",
+   "ou": "questions.py:422",
    "texte": "Şu an lastiklerini okuyamıyorum."
   },
   {
    "fr": "P{0} dans sa catégorie",
    "en": "P{0} in class",
-   "ou": "questions.py:438",
+   "ou": "questions.py:439",
    "texte": "sınıfında P{0}"
   },
   {
    "fr": "{0} a fait {1} tour{2} depuis son dernier arrêt.",
    "en": "{0} has done {1} lap{2} since the last stop.",
-   "ou": "questions.py:443",
+   "ou": "questions.py:444",
    "texte": "{0} son pit stoptan beri {1} tur attı."
   },
   {
    "fr": "Dernier tour de {0} : secteurs {1}, {2} et {3}.",
    "en": "{0}'s last lap: sectors {1}, {2} and {3}.",
-   "ou": "questions.py:449",
+   "ou": "questions.py:450",
    "texte": "{0} son turu: sektörler {1}, {2} ve {3}."
   },
   {
    "fr": "{0} roule en pneus {1}. L'usure, le jeu ne me la donne pas pour ta voiture d'équipe.",
    "en": "{0} is on {1} tyres. The game doesn't give me the wear for your team car.",
-   "ou": "questions.py:451",
+   "ou": "questions.py:452",
    "texte": "{0} {1} lastiklerle gidiyor. Takım aracın için oyun bana aşınmayı vermiyor."
+  },
+  {
+   "fr": "à {0} de P{1} {2} devant",
+   "en": "{0} to P{1} {2} ahead",
+   "ou": "questions.py:460",
+   "texte": "öndeki P{1} {2} ile {0}"
+  },
+  {
+   "fr": "{0} d'avance sur P{1} {2}",
+   "en": "{0} over P{1} {2} behind",
+   "ou": "questions.py:467",
+   "texte": "arkadaki P{1} {2} önünde {0}"
   },
   {
    "fr": "{0} est {1}",
    "en": "{0} is {1}",
-   "ou": "questions.py:471",
+   "ou": "questions.py:472",
    "texte": "{0} {1}"
+  },
+  {
+   "fr": "Il reste {0} h {1}.",
+   "en": "{0} h {1} to go.",
+   "ou": "questions.py:476",
+   "texte": "{0} saat {1} dakika kaldı."
+  },
+  {
+   "fr": "Il reste {2} minutes.",
+   "en": "{2} minutes to go.",
+   "ou": "questions.py:476",
+   "texte": "{2} dakika kaldı."
   },
   {
    "fr": "{0} : dernier tour {1}, meilleur {2}, {3} tours.",
    "en": "{0}: last lap {1}, best {2}, {3} laps.",
-   "ou": "questions.py:480",
+   "ou": "questions.py:481",
    "texte": "{0}: son tur {1}, en iyi {2}, {3} tur."
+  },
+  {
+   "fr": "{0} arrêt(s) pour l'instant. Il est aux stands en ce moment.",
+   "en": "{0} stop(s) so far. In the pits right now.",
+   "ou": "questions.py:486",
+   "texte": "Şimdiye kadar {0} pit stop. Şu anda pitte."
+  },
+  {
+   "fr": "{0} arrêt(s) pour l'instant.",
+   "en": "{0} stop(s) so far.",
+   "ou": "questions.py:486",
+   "texte": "Şimdiye kadar {0} pit stop."
   },
   {
    "fr": "C'est {0} qui roule, {1}, {2} tours, dernier tour {3}.",
    "en": "{0} is driving, {1}, {2} laps, last lap {3}.",
-   "ou": "questions.py:490",
+   "ou": "questions.py:491",
    "texte": "Direksiyonda {0}, {1}, {2} tur, son tur {3}."
   },
   {
    "fr": "Quand c'est ton équipier qui roule, le jeu ne me donne ni l'essence ni l'usure des pneus de la voiture. Je peux te dire la position, les écarts, ses temps, ses arrêts, son relais et ses pneus.",
    "en": "When your teammate drives, the game doesn't give me the car's fuel or tyre wear. I can tell you the position, gaps, lap times, stops, stint and tyres.",
-   "ou": "questions.py:495",
+   "ou": "questions.py:496",
    "texte": "Takım arkadaşın sürerken oyun bana aracın yakıtını ve lastik aşınmasını vermiyor. Pozisyonu, farkları, tur zamanlarını, pit stopları, stinti ve lastikleri söyleyebilirim."
   },
   {
@@ -7332,7 +7692,7 @@
   {
    "fr": "{0} a fait {1}",
    "en": "{0} did {1}",
-   "ou": "questions.py:537",
+   "ou": "questions.py:538",
    "texte": "{0}: {1}"
   },
   {
@@ -7344,56 +7704,50 @@
   {
    "fr": "{0} a le même temps que toi",
    "en": "{0} has the same time as you",
-   "ou": "questions.py:541",
+   "ou": "questions.py:542",
    "texte": "{0} seninle aynı sürede"
   },
   {
    "fr": "{0} est {1} plus rapide",
    "en": "{0} is {1} quicker",
-   "ou": "questions.py:543",
+   "ou": "questions.py:544",
    "texte": "{0} {1} daha hızlı"
   },
   {
    "fr": "{0} est {1} plus lent",
    "en": "{0} is {1} slower",
-   "ou": "questions.py:545",
+   "ou": "questions.py:546",
    "texte": "{0} {1} daha yavaş"
   },
   {
    "fr": "Hors course, chacun roule de son côté : je compare les meilleurs tours dès que j'en ai.",
    "en": "Outside the race everyone runs on their own: I'll compare best laps as soon as I have them.",
-   "ou": "questions.py:547",
+   "ou": "questions.py:548",
    "texte": "Yarış dışında herkes kendi başına sürüyor: en iyi turları elime geçer geçmez karşılaştırırım."
   },
   {
    "fr": "Au meilleur tour : ",
    "en": "On best lap: ",
-   "ou": "questions.py:551",
+   "ou": "questions.py:552",
    "texte": "En iyi turda: "
   },
   {
    "fr": "Oui, {0} revient de {1} par tour. Il est à {2}, sur toi dans {3} tour{4} à ce rythme.",
    "en": "Yes, {0} is closing by {1} a lap. He's {2} back, on you in {3} lap{4} at this pace.",
-   "ou": "questions.py:602",
+   "ou": "questions.py:603",
    "texte": "Evet, {0} tur başına {1} yaklaşıyor. {2} geride, bu tempoyla {3} tur sonra sana yetişir."
   },
   {
    "fr": "Non, tu creuses : tu prends {0} par tour à {1}, il est à {2}.",
    "en": "No, you're pulling away: {0} a lap on {1}, he's {2} back.",
-   "ou": "questions.py:607",
+   "ou": "questions.py:608",
    "texte": "Hayır, uzaklaşıyorsun: {1} ile aranı tur başına {0} açıyorsun, {2} geride."
   },
   {
    "fr": "Oui, tu reprends {0} par tour à {1}. Il est à {2}, dans ses roues dans {3} tour{4}.",
    "en": "Yes, you're gaining {0} a lap on {1}. He's {2} ahead, on his gearbox in {3} lap{4}.",
-   "ou": "questions.py:614",
+   "ou": "questions.py:615",
    "texte": "Evet, {1} ile farkı tur başına {0} kapatıyorsun. {2} önde, {3} tur sonra dibindesin."
-  },
-  {
-   "fr": "Non, {0} s'éloigne de {1} par tour, il est à {2}.",
-   "en": "No, {0} is pulling away by {1} a lap, {2} ahead.",
-   "ou": "questions.py:619",
-   "texte": "Hayır, {0} tur başına {1} uzaklaşıyor, {2} önde."
   },
   {
    "fr": "Tu consommes {0} par tour, ça fait {1} tours d'essence.",
@@ -7402,22 +7756,22 @@
    "texte": "Tur başına {0} harcıyorsun, bu {1} turluk yakıt eder."
   },
   {
+   "fr": "Non, {0} s'éloigne de {1} par tour, il est à {2}.",
+   "en": "No, {0} is pulling away by {1} a lap, {2} ahead.",
+   "ou": "questions.py:620",
+   "texte": "Hayır, {0} tur başına {1} uzaklaşıyor, {2} önde."
+  },
+  {
    "fr": "L'écart est stable avec {0}, à {1}.",
    "en": "The gap to {0} is stable, {1}.",
-   "ou": "questions.py:623",
+   "ou": "questions.py:624",
    "texte": "{0} ile fark sabit, {1}."
   },
   {
    "fr": "{0} est à {1} devant.",
    "en": "{0} is {1} up the road.",
-   "ou": "questions.py:627",
+   "ou": "questions.py:628",
    "texte": "{0} {1} önde."
-  },
-  {
-   "fr": "Tu es en tête, il n'y a personne devant toi.",
-   "en": "You're leading, there's nobody ahead.",
-   "ou": "questions.py:629",
-   "texte": "Lidersin, önünde kimse yok."
   },
   {
    "fr": "À {0} litres par tour, tu tiens {1} tours.",
@@ -7426,21 +7780,27 @@
    "texte": "Tur başına {0} litreyle {1} tur gidersin."
   },
   {
+   "fr": "Tu es en tête, il n'y a personne devant toi.",
+   "en": "You're leading, there's nobody ahead.",
+   "ou": "questions.py:630",
+   "texte": "Lidersin, önünde kimse yok."
+  },
+  {
    "fr": "Je n'arrive pas à lire l'écart avec la voiture devant pour l'instant.",
    "en": "I can't read the gap to the car ahead right now.",
-   "ou": "questions.py:630",
+   "ou": "questions.py:631",
    "texte": "Öndeki araçla farkı şu an okuyamıyorum."
   },
   {
    "fr": "{0} est à {1} derrière.",
    "en": "{0} is {1} back.",
-   "ou": "questions.py:636",
+   "ou": "questions.py:637",
    "texte": "{0} {1} geride."
   },
   {
    "fr": "Personne derrière toi pour l'instant.",
    "en": "Nobody behind you right now.",
-   "ou": "questions.py:637",
+   "ou": "questions.py:638",
    "texte": "Şu an arkanda kimse yok."
   },
   {
@@ -7450,27 +7810,51 @@
    "texte": "Bu sana {0} tur verir, tur başına {1} tüketimle."
   },
   {
+   "fr": "{0} devant sur {1}",
+   "en": "{0} ahead to {1}",
+   "ou": "questions.py:642",
+   "texte": "öndeki {1} ile {0}"
+  },
+  {
+   "fr": "{0} devant",
+   "en": "{0} ahead",
+   "ou": "questions.py:642",
+   "texte": "önde {0}"
+  },
+  {
    "fr": "tu es en tête",
    "en": "you're leading",
-   "ou": "questions.py:643",
+   "ou": "questions.py:644",
    "texte": "lidersin"
+  },
+  {
+   "fr": "{0} derrière avec {1}",
+   "en": "{0} behind to {1}",
+   "ou": "questions.py:647",
+   "texte": "arkadaki {1} ile {0}"
+  },
+  {
+   "fr": "{0} derrière",
+   "en": "{0} behind",
+   "ou": "questions.py:647",
+   "texte": "arkada {0}"
   },
   {
    "fr": "Personne de proche autour de toi.",
    "en": "Nobody close around you.",
-   "ou": "questions.py:648",
+   "ou": "questions.py:649",
    "texte": "Yakınında kimse yok."
   },
   {
    "fr": "Écart : ",
    "en": "Gaps: ",
-   "ou": "questions.py:649",
+   "ou": "questions.py:650",
    "texte": "Farklar: "
   },
   {
    "fr": "carrosserie touchée : {0}, voiture à {1} %",
    "en": "bodywork hit: {0}, car at {1} %",
-   "ou": "questions.py:662",
+   "ou": "questions.py:663",
    "texte": "kaporta hasarlı: {0}, araç %{1}"
   },
   {
@@ -7482,122 +7866,116 @@
   {
    "fr": "aéro abîmé à {0} %",
    "en": "aero damaged {0} %",
-   "ou": "questions.py:680",
+   "ou": "questions.py:681",
    "texte": "aero %{0} hasarlı"
   },
   {
    "fr": "suspension {0} à {1} %",
    "en": "{0} suspension {1} %",
-   "ou": "questions.py:685",
+   "ou": "questions.py:686",
    "texte": "{0} süspansiyon %{1}"
   },
   {
    "fr": "Dégâts : {0}. Pas assez pour réparer, mais ça peut te coûter un peu de temps au tour. Dis « on répare » si tu veux réparer au prochain arrêt.",
    "en": "Damage: {0}. Not enough to repair, but it may cost you a bit of lap time. Say \"repair it\" if you want a fix at the next stop.",
-   "ou": "questions.py:692",
+   "ou": "questions.py:693",
    "texte": "Hasar: {0}. Onarım gerektirecek kadar değil ama tur zamanına biraz mal olabilir. Sonraki pit stopta onarmak istersen « onarıyoruz » de."
   },
   {
    "fr": "Dégâts : {0}. Je prévois les réparations au prochain arrêt. Dis « pas de réparation » si tu n'en veux pas.",
    "en": "Damage: {0}. I'm planning repairs at the next stop. Say \"no repairs\" if you don't want them.",
-   "ou": "questions.py:698",
+   "ou": "questions.py:699",
    "texte": "Hasar: {0}. Sonraki pit stopta onarım planlıyorum. İstemiyorsan « onarım yok » de."
   },
   {
    "fr": "Tu m'as demandé de ne pas réparer : au prochain arrêt, on ne touche pas à la voiture.",
    "en": "You asked for no repairs: we won't touch the car at the next stop.",
-   "ou": "questions.py:703",
+   "ou": "questions.py:704",
    "texte": "Onarım istemedin: bir sonraki pit stopta araca dokunmuyoruz."
   },
   {
    "fr": "Oui, la voiture est abîmée : je prévois les réparations au prochain arrêt. Dis « pas de réparation » si tu n'en veux pas.",
    "en": "Yes, the car is damaged: I'm planning repairs at the next stop. Say \"no repairs\" if you don't want them.",
-   "ou": "questions.py:708",
+   "ou": "questions.py:709",
    "texte": "Evet, araç hasarlı: bir sonraki pit stopta onarım planlıyorum. İstemiyorsan \"tamir yok\" de."
   },
   {
    "fr": "Pas de dégâts importants, pas besoin de réparer.",
    "en": "No significant damage, no need for repairs.",
-   "ou": "questions.py:715",
+   "ou": "questions.py:716",
    "texte": "Önemli bir hasar yok, onarıma gerek yok."
   },
   {
    "fr": "La voiture va bien, rien à réparer.",
    "en": "The car looks fine, nothing to fix.",
-   "ou": "questions.py:716",
+   "ou": "questions.py:717",
    "texte": "Araç iyi durumda, onarılacak bir şey yok."
   },
   {
    "fr": "Je ne vois pas de dégâts sérieux, on ne répare pas.",
    "en": "No serious damage on my side, no repairs needed.",
-   "ou": "questions.py:717",
+   "ou": "questions.py:718",
    "texte": "Ciddi bir hasar görmüyorum, onarım gerekmiyor."
   },
   {
    "fr": "Tu es P{0}",
    "en": "You're P{0}",
-   "ou": "questions.py:726",
+   "ou": "questions.py:727",
    "texte": "Sıran P{0}"
   },
   {
    "fr": "Tu roules P{0}",
    "en": "You're running P{0}",
-   "ou": "questions.py:727",
+   "ou": "questions.py:728",
    "texte": "P{0} gidiyorsun"
   },
   {
    "fr": "Position : P{0}",
    "en": "Position: P{0}",
-   "ou": "questions.py:728",
+   "ou": "questions.py:729",
    "texte": "Pozisyon: P{0}"
   },
   {
    "fr": ", P{0} dans ta catégorie",
    "en": ", P{0} in class",
-   "ou": "questions.py:732",
+   "ou": "questions.py:733",
    "texte": ", sınıfında P{0}"
   },
   {
    "fr": "{0} : pas de pluie prévue.",
    "en": "{0}: no rain expected.",
-   "ou": "questions.py:743",
+   "ou": "questions.py:744",
    "texte": "{0}: yağmur beklenmiyor."
   },
   {
    "fr": "dégagé|quelques nuages|nuageux|couvert|très couvert|bruine|pluie légère|pluie|forte pluie|orage|déluge",
    "en": "clear|few clouds|cloudy|overcast|heavy overcast|drizzle|light rain|rain|heavy rain|storm|downpour",
-   "ou": "questions.py:745",
+   "ou": "questions.py:746",
    "texte": "açık|az bulutlu|bulutlu|kapalı|çok kapalı|çisenti|hafif yağmur|yağmur|şiddetli yağmur|fırtına|sağanak"
   },
   {
    "fr": " maintenant",
    "en": " now",
-   "ou": "questions.py:753",
+   "ou": "questions.py:754",
    "texte": ", şimdi"
   },
   {
    "fr": " dans environ {0} minutes",
    "en": " in about {0} minutes",
-   "ou": "questions.py:753",
+   "ou": "questions.py:754",
    "texte": ", yaklaşık {0} dakika içinde"
   },
   {
    "fr": " au départ",
    "en": " at the start",
-   "ou": "questions.py:757",
+   "ou": "questions.py:758",
    "texte": ", başlangıçta"
   },
   {
    "fr": " au premier quart",
    "en": " at the first quarter",
-   "ou": "questions.py:758",
-   "texte": ", ilk çeyrekte"
-  },
-  {
-   "fr": " à mi-séance",
-   "en": " at half distance",
    "ou": "questions.py:759",
-   "texte": ", seansın ortasında"
+   "texte": ", ilk çeyrekte"
   },
   {
    "fr": "C'est bon pour aller au bout.",
@@ -7606,21 +7984,27 @@
    "texte": "Sona kadar yeter."
   },
   {
+   "fr": " à mi-séance",
+   "en": " at half distance",
+   "ou": "questions.py:760",
+   "texte": ", seansın ortasında"
+  },
+  {
    "fr": " au troisième quart",
    "en": " at the third quarter",
-   "ou": "questions.py:760",
+   "ou": "questions.py:761",
    "texte": ", üçüncü çeyrekte"
   },
   {
    "fr": " vers la fin",
    "en": " near the end",
-   "ou": "questions.py:761",
+   "ou": "questions.py:762",
    "texte": ", sona doğru"
   },
   {
    "fr": "{0} : risque de pluie {1} %{2}{3}.",
    "en": "{0}: {1} % chance of rain{2}{3}.",
-   "ou": "questions.py:764",
+   "ou": "questions.py:765",
    "texte": "{0}: yağmur olasılığı %{1}{2}{3}."
   },
   {
@@ -7638,43 +8022,43 @@
   {
    "fr": "Pour cette séance",
    "en": "This session",
-   "ou": "questions.py:784",
+   "ou": "questions.py:785",
    "texte": "Bu seansta"
   },
   {
    "fr": "Pour les qualifs",
    "en": "Qualifying",
-   "ou": "questions.py:786",
+   "ou": "questions.py:787",
    "texte": "Sıralamada"
   },
   {
    "fr": "Pour la course",
    "en": "The race",
-   "ou": "questions.py:788",
+   "ou": "questions.py:789",
    "texte": "Yarışta"
   },
   {
    "fr": "{0}. Air {1} degrés, piste {2}.",
    "en": "{0}. Air {1} degrees, track {2}.",
-   "ou": "questions.py:793",
+   "ou": "questions.py:794",
    "texte": "{0}. Hava {1} derece, pist {2}."
   },
   {
    "fr": " Dans ce jeu, je n'ai pas les prévisions de pluie, mais je te préviens si la piste change de température.",
    "en": " In this game I don't get the rain forecast, but I'll tell you if the track temperature changes.",
-   "ou": "questions.py:799",
+   "ou": "questions.py:800",
    "texte": " Bu oyunda yağmur tahmini alamıyorum ama pist sıcaklığı değişirse haber veririm."
   },
   {
    "fr": " Je te conseille les pneus pluie au prochain arrêt.",
    "en": " I'd go to wets at the next stop.",
-   "ou": "questions.py:811",
+   "ou": "questions.py:812",
    "texte": " Bir sonraki pit stopta yağmur lastiğine geçerdim."
   },
   {
    "fr": " On peut repasser en slicks.",
    "en": " We can go back to slicks.",
-   "ou": "questions.py:813",
+   "ou": "questions.py:814",
    "texte": " Slick lastiğe dönebiliriz."
   },
   {
@@ -7686,37 +8070,37 @@
   {
    "fr": "Dernier tour en {0}.",
    "en": "Last lap {0}.",
-   "ou": "questions.py:837",
+   "ou": "questions.py:838",
    "texte": "Son tur {0}."
   },
   {
    "fr": "Pas encore de tour chronométré.",
    "en": "No timed lap yet.",
-   "ou": "questions.py:838",
+   "ou": "questions.py:839",
    "texte": "Henüz zamanlı tur yok."
   },
   {
    "fr": "Dernier tour en {0}, meilleur en {1}.",
    "en": "Last lap {0}, best {1}.",
-   "ou": "questions.py:839",
+   "ou": "questions.py:840",
    "texte": "Son tur {0}, en iyi tur {1}."
   },
   {
    "fr": "Le jeu ne me donne pas les temps de réparation ici, seulement dans Le Mans Ultimate.",
    "en": "The game doesn't give me repair times here, only in Le Mans Ultimate.",
-   "ou": "questions.py:853",
+   "ou": "questions.py:854",
    "texte": "Oyun burada onarım sürelerini vermiyor, yalnızca Le Mans Ultimate'ta."
   },
   {
    "fr": "Pas de dégâts à réparer pour l'instant.",
    "en": "No damage to repair right now.",
-   "ou": "questions.py:859",
+   "ou": "questions.py:860",
    "texte": "Şu an onarılacak hasar yok."
   },
   {
    "fr": "Je n'arrive pas à lire les temps du stand dans le jeu pour l'instant.",
    "en": "I can't read the pit times from the game right now.",
-   "ou": "questions.py:868",
+   "ou": "questions.py:869",
    "texte": "Şu an oyundan pit sürelerini okuyamıyorum."
   },
   {
@@ -7728,61 +8112,61 @@
   {
    "fr": "Le jeu ne m'indique pas de temps de réparation pour cette voiture.",
    "en": "The game gives no repair time for this car.",
-   "ou": "questions.py:874",
+   "ou": "questions.py:875",
    "texte": "Oyun bu araç için onarım süresi vermiyor."
   },
   {
    "fr": "tout réparer",
    "en": "a full repair",
-   "ou": "questions.py:875",
+   "ou": "questions.py:876",
    "texte": "tam onarım"
   },
   {
    "fr": "réparer la carrosserie",
    "en": "a bodywork repair",
-   "ou": "questions.py:875",
+   "ou": "questions.py:876",
    "texte": "kaporta onarımı"
   },
   {
    "fr": "Pour {0}, compte jusqu'à {1} secondes au stand.",
    "en": "{0} takes up to {1} seconds in the pits.",
-   "ou": "questions.py:883",
+   "ou": "questions.py:884",
    "texte": "{0} için pitte {1} saniyeye kadar hesapla."
   },
   {
    "fr": "Avec le menu actuel, le jeu estime l'arrêt complet à {0} secondes.",
    "en": "With the current menu, the game estimates the full stop at {0} seconds.",
-   "ou": "questions.py:888",
+   "ou": "questions.py:889",
    "texte": "Mevcut menüyle oyun tüm pit stopu {0} saniye olarak tahmin ediyor."
   },
   {
    "fr": "Sans réparation, le jeu estime l'arrêt à {0} secondes.",
    "en": "Without repairs, the game estimates the stop at {0} seconds.",
-   "ou": "questions.py:893",
+   "ou": "questions.py:894",
    "texte": "Onarım olmadan oyun pit stopu {0} saniye olarak tahmin ediyor."
   },
   {
    "fr": "Un arrêt te coûte environ {0} secondes en tout, dont {1} à l'arrêt avec le menu actuel.",
    "en": "A stop costs you about {0} seconds in total, {1} of them stationary with the current menu.",
-   "ou": "questions.py:922",
+   "ou": "questions.py:923",
    "texte": "Bir pit stop sana toplamda yaklaşık {0} saniyeye mal oluyor, mevcut menüyle {1} saniyesi duruşta."
   },
   {
    "fr": "Un arrêt te coûte environ {0} secondes en tout.",
    "en": "A stop costs you about {0} seconds in total.",
-   "ou": "questions.py:927",
+   "ou": "questions.py:928",
    "texte": "Bir pit stop sana toplamda yaklaşık {0} saniyeye mal oluyor."
   },
   {
    "fr": "Le jeu estime l'arrêt à {0} secondes avec le menu actuel, plus le passage dans la voie des stands.",
    "en": "The game estimates the stop at {0} seconds with the current menu, plus the pit lane.",
-   "ou": "questions.py:929",
+   "ou": "questions.py:930",
    "texte": "Oyun mevcut menüyle pit stopu {0} saniye olarak tahmin ediyor, artı pit yolu geçişi."
   },
   {
    "fr": "Je ne connais pas encore le temps perdu au stand ici : je l'apprends sur les premiers arrêts.",
    "en": "I don't know the pit loss here yet: I learn it from the first stops.",
-   "ou": "questions.py:933",
+   "ou": "questions.py:934",
    "texte": "Burada pitte kaybedilen zamanı henüz bilmiyorum: ilk pit stoplardan öğreniyorum."
   },
   {
@@ -7794,19 +8178,19 @@
   {
    "fr": "Je ne peux pas régler le menu des stands dans ce jeu, fais-le dans le jeu. ",
    "en": "I can't set the pit menu in this game, do it in the game. ",
-   "ou": "questions.py:990",
+   "ou": "questions.py:991",
    "texte": "Bu oyunda pit menüsünü ayarlayamıyorum, oyunun içinden ayarla. "
   },
   {
    "fr": "Je ne peux pas régler le stand pour l'instant.",
    "en": "I can't set the pit menu right now.",
-   "ou": "questions.py:996",
+   "ou": "questions.py:997",
    "texte": "Şu an pit menüsünü ayarlayamıyorum."
   },
   {
    "fr": "Je règle le menu des stands.",
    "en": "Setting up the pit menu.",
-   "ou": "questions.py:998",
+   "ou": "questions.py:999",
    "texte": "Pit menüsünü ayarlıyorum."
   },
   {
@@ -7828,6 +8212,18 @@
    "texte": ""
   },
   {
+   "fr": "spotter",
+   "en": "radio",
+   "ou": "radio.py:171",
+   "texte": ""
+  },
+  {
+   "fr": "quiet",
+   "en": "overlays",
+   "ou": "radio.py:171",
+   "texte": ""
+  },
+  {
    "fr": "aucun",
    "en": "none",
    "ou": "radio.py:213",
@@ -7846,63 +8242,75 @@
    "texte": "{0} · tuş {1}"
   },
   {
+   "fr": "config.json",
+   "en": "tokenizer.json",
+   "ou": "radio.py:26",
+   "texte": ""
+  },
+  {
+   "fr": "vocabulary.txt",
+   "en": "model.bin",
+   "ou": "radio.py:26",
+   "texte": ""
+  },
+  {
    "fr": "le fichier model.bin n'arrive pas dans {0}. Souvent l'antivirus le bloque ou le met en quarantaine : autorise ce dossier dans l'antivirus, vérifie la place sur le disque, puis relance Apex.",
    "en": "model.bin never arrives in {0}. Often the antivirus blocks or quarantines it: allow this folder in your antivirus, check disk space, then restart Apex.",
-   "ou": "radio.py:322",
+   "ou": "radio.py:317",
    "texte": "model.bin dosyası {0} klasörüne gelmiyor. Çoğu zaman antivirüs onu engeller ya da karantinaya alır: bu klasöre antivirüste izin ver, diskte yer olup olmadığını kontrol et, sonra Apex'i yeniden başlat."
   },
   {
    "fr": "Reconnaissance vocale indisponible : {0}",
    "en": "Speech recognition unavailable: {0}",
-   "ou": "radio.py:337",
+   "ou": "radio.py:332",
    "texte": "Ses tanıma kullanılamıyor: {0}"
   },
   {
    "fr": "Téléchargement de la reconnaissance vocale : {0} % (~{1}, une seule fois)",
    "en": "Downloading speech recognition: {0} % (~{1}, only once)",
-   "ou": "radio.py:380",
+   "ou": "radio.py:375",
    "texte": "Ses tanıma indiriliyor: %{0} (yalnızca bir kez)"
   },
   {
    "fr": "Ton micro sature, je te comprends moins bien. Baisse son volume dans Windows, Paramètres, Son, Entrée.",
    "en": "Your mic is clipping, I understand you less well. Lower its volume in Windows, Settings, Sound, Input.",
-   "ou": "radio.py:410",
+   "ou": "radio.py:405",
    "texte": "Mikrofonun patlıyor, seni daha az anlıyorum. Windows'ta Ayarlar, Ses, Giriş bölümünden ses seviyesini düşür."
   },
   {
    "fr": "Aucun micro trouvé. Branche ton micro ou ton casque, puis choisis-le dans la liste.",
    "en": "No microphone found. Plug in your mic or headset, then pick it in the list.",
-   "ou": "radio.py:506",
+   "ou": "radio.py:501",
    "texte": "Mikrofon bulunamadı. Mikrofonunu veya kulaklığını tak, sonra listeden seç."
   },
   {
    "fr": "Le micro n'enregistre que du silence. Vérifie : 1) le bon micro dans la liste ci-dessous (essaie les autres si besoin), 2) le bouton « mute » de ton casque, 3) Paramètres Windows > Son > Entrée : parle, la barre doit bouger et le volume ne pas être à 0, 4) Confidentialité > Microphone : « Autoriser les applications de bureau ».",
    "en": "The mic is only recording silence. Check: 1) the right mic in the list below (try the others if needed), 2) your headset's mute button, 3) Windows Settings > Sound > Input: speak, the bar should move and the volume mustn't be 0, 4) Privacy > Microphone: \"Let desktop apps access\".",
-   "ou": "radio.py:567",
+   "ou": "radio.py:562",
    "texte": "Mikrofon yalnızca sessizlik kaydediyor. Kontrol et: 1) aşağıdaki listede doğru mikrofon seçili mi (gerekirse diğerlerini dene), 2) kulaklığının sessiz düğmesi, 3) Windows Ayarları > Ses > Giriş: konuş, çubuk hareket etmeli ve ses seviyesi 0 olmamalı, 4) Gizlilik > Mikrofon: « Masaüstü uygulamalarının erişmesine izin ver »."
   },
   {
    "fr": "La reconnaissance vocale se charge encore…",
    "en": "Speech recognition is still loading…",
-   "ou": "radio.py:581",
+   "ou": "radio.py:576",
    "texte": "Ses tanıma hâlâ yükleniyor…"
   },
   {
    "fr": "Ce bouton sert déjà à la radio : choisis-en un autre.",
    "en": "That button is already your radio button: pick another one.",
-   "ou": "radio.py:764",
+   "ou": "radio.py:759",
    "texte": "Bu tuş zaten telsiz tuşun: başka birini seç."
   },
   {
    "fr": "prêt",
    "en": "erreur",
-   "ou": "radio.py:851",
+   "ou": "radio.py:846",
    "texte": ""
   },
   {
    "fr": "Micro indisponible : {0}. Choisis ton micro dans la liste ci-dessous, et vérifie Paramètres Windows > Son > Entrée (micro par défaut) et Confidentialité > Microphone.",
    "en": "Microphone unavailable: {0}. Pick your mic in the list below, and check Windows Settings > Sound > Input (default mic) and Privacy > Microphone.",
-   "ou": "radio.py:871",
+   "ou": "radio.py:866",
    "texte": "Mikrofon kullanılamıyor: {0}. Aşağıdaki listeden mikrofonunu seç ve Windows Ayarları > Ses > Giriş (varsayılan mikrofon) ile Gizlilik > Mikrofon bölümlerini kontrol et."
   },
   {
@@ -8734,6 +9142,12 @@
    "texte": "HAVA DURUMU"
   },
   {
+   "fr": "Air",
+   "en": "Air",
+   "ou": "relais.py:1477",
+   "texte": "Hava"
+  },
+  {
    "fr": "Piste",
    "en": "Track",
    "ou": "relais.py:1478",
@@ -9196,18 +9610,6 @@
    "texte": ""
   },
   {
-   "fr": "FRONTLEFT",
-   "en": "FRONTRIGHT",
-   "ou": "setups.py:1054",
-   "texte": ""
-  },
-  {
-   "fr": "REARLEFT",
-   "en": "REARRIGHT",
-   "ou": "setups.py:1054",
-   "texte": ""
-  },
-  {
    "fr": "Aileron avant",
    "en": "Front wing",
    "ou": "setups.py:108",
@@ -9661,6 +10063,18 @@
    "fr": "ams2",
    "en": "chronos",
    "ou": "share.py:29",
+   "texte": ""
+  },
+  {
+   "fr": "stint",
+   "en": "once",
+   "ou": "strategy.py:132",
+   "texte": ""
+  },
+  {
+   "fr": "plan",
+   "en": "save",
+   "ou": "strategy.py:132",
    "texte": ""
   },
   {
@@ -10849,6 +11263,18 @@
    "fr": "downloading",
    "en": "ready",
    "ou": "updates.py:105",
+   "texte": ""
+  },
+  {
+   "fr": "dégagé",
+   "en": "clear",
+   "ou": "voice.py:1033",
+   "texte": ""
+  },
+  {
+   "fr": "c'est libre",
+   "en": "temiz",
+   "ou": "voice.py:1033",
    "texte": ""
   },
   {
@@ -12814,12 +13240,6 @@
    "texte": "SETUP ATÖLYESİ"
   },
   {
-   "fr": "RECORDS",
-   "en": "RECORDS",
-   "ou": "ui/index.html:344",
-   "texte": "REKORLAR"
-  },
-  {
    "fr": "🏆 TROPHÉES",
    "en": "🏆 TROPHIES",
    "ou": "ui/index.html:345",
@@ -14014,6 +14434,12 @@
    "texte": "İstek üzerine"
   },
   {
+   "fr": "Off",
+   "en": "Off",
+   "ou": "ui/index.html:696",
+   "texte": "Kapalı"
+  },
+  {
    "fr": "Menu des stands",
    "en": "Pit menu",
    "ou": "ui/index.html:696",
@@ -14800,6 +15226,12 @@
    "texte": "START ÖNCESİ"
   },
   {
+   "fr": "air",
+   "en": "air",
+   "ou": "ui/pitwall.html:210",
+   "texte": "hava"
+  },
+  {
    "fr": "piste",
    "en": "track",
    "ou": "ui/pitwall.html:210",
@@ -14870,6 +15302,12 @@
    "en": "Sectors",
    "ou": "ui/pitwall.html:246",
    "texte": "Sektörler"
+  },
+  {
+   "fr": "Record",
+   "en": "Record",
+   "ou": "ui/pitwall.html:247",
+   "texte": "Rekor"
   },
   {
    "fr": "Énergie et stratégie",
@@ -15164,12 +15602,6 @@
    "en": "PC unreachable",
    "ou": "ui/tel.html:224",
    "texte": "PC'ye ulaşılamıyor"
-  },
-  {
-   "fr": "Record",
-   "en": "Record",
-   "ou": "ui/tel.html:76",
-   "texte": "Rekor"
   },
   {
    "fr": "COMPLET · ATELIER",

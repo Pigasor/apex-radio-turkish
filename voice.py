@@ -1345,7 +1345,10 @@ class Voice:
     _INSTANT = re.compile(
         r"secondes? derri|seconds? behind|arrive derri|coming up behind|prendre un tour|to lap you|"
         r"voiture arrêtée|car stopped|drapeau jaune|yellow flag|plus lentes? devant|slower .* ahead|"
-        r"collé|right behind|dans les roues|on your tail|attaque|défends|defend",
+        r"collé|right behind|dans les roues|on your tail|attaque|défends|defend|"
+        # turc (traductions/tr.json) : mêmes phrases, dites dans la langue de la radio
+        r"saniye geride|turlamak|arkadan .{0,40}geliyor|duran araç|sarı bayrak|daha yavaş|yavaş .{0,30} var|dibinde|"
+        r"hemen (önünde|arkanda)|burun buruna|saldır|savun",
         re.I,
     )
 

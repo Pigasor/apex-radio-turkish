@@ -48,6 +48,28 @@ def _template(n, slots: dict) -> str:
     return "".join(out)
 
 
+def _code(fr: str, en: str) -> bool:
+    """Même texte court en français et en anglais : un code (« TC », « GT3 »), sauf un vrai mot (« Air », « air »)."""
+    return fr == en and len(fr) < 4 and not fr[1:].islower()
+
+
+def _variants(n, slots: dict) -> list[str] | None:
+    """Textes possibles d'une expression simple : L(A if x else B, …), L(f"…" + (f" sur {n}" if n else ""), …),
+    L(f"…".strip(), …). Sans ça, ces phrases n'arrivaient jamais dans traductions/ (version turque, 02/01)."""
+    if _is_text(n):
+        return [_template(n, slots)]
+    if isinstance(n, ast.IfExp):
+        a, b = _variants(n.body, slots), _variants(n.orelse, slots)
+        return a + b if a is not None and b is not None else None
+    if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+        a, b = _variants(n.left, slots), _variants(n.right, slots)
+        return [x + y for x in a for y in b] if a is not None and b is not None and len(a) * len(b) <= 8 else None
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "strip" and not n.args:
+        v = _variants(n.func.value, slots)
+        return [x.strip() for x in v] if v is not None else None
+    return None
+
+
 def _align(fr: str, en: str) -> str:
     """Si l'anglais calcule une valeur autrement (ex. le « s » du pluriel), on lui donne le numéro de la valeur
     française à la même place, pour que le traducteur n'ait que des numéros qui existent."""
@@ -79,6 +101,15 @@ def extract() -> list[dict]:
             ):
                 pairs.append((node.args[0], node.args[1], node.lineno))
                 inside_L.add(id(node.args[0]))
+            elif (
+                isinstance(node, ast.Call)
+                and getattr(node.func, "id", getattr(node.func, "attr", None)) in ("L", "L_", "tr")
+                and len(node.args) >= 2
+            ):
+                slots: dict = {}
+                fv, ev = _variants(node.args[0], slots), _variants(node.args[1], slots)
+                if fv and ev and len(fv) == len(ev):
+                    pairs += [(ast.Constant(f), ast.Constant(e), node.lineno) for f, e in zip(fv, ev)]
         for node in ast.walk(tree):  # mots au pluriel : plural(n, "tour", "lap") -> « tour » et « tours »
             if (
                 isinstance(node, ast.Call)
@@ -93,11 +124,12 @@ def extract() -> list[dict]:
         for node in ast.walk(tree):  # paires (français, anglais) des phrases variées : pick(…, [("…", "…"), …])
             if (
                 isinstance(node, ast.Tuple)
-                and len(node.elts) == 2
+                and len(node.elts) in (2, 4)  # 4 : (fr, en, fr, en), ex. behavior.FEEL_TIPS
                 and all(_is_text(e) for e in node.elts)
                 and id(node.elts[0]) not in inside_L
             ):
-                pairs.append((node.elts[0], node.elts[1], node.lineno))
+                for i in range(0, len(node.elts), 2):
+                    pairs.append((node.elts[i], node.elts[i + 1], node.lineno))
         # deux listes parallèles en arguments : _pep(["Bravo !", …], ["Well done!", …])
         for node in ast.walk(tree):
             if isinstance(node, ast.Call):
@@ -138,11 +170,11 @@ def extract() -> list[dict]:
             slots: dict = {}
             fr, en = _template(a, slots), _template(b, slots)
             en = _align(fr, en)
-            if not any(c.isalpha() for c in fr) or fr == en and len(fr) < 4:
+            if not any(c.isalpha() for c in fr) or _code(fr, en):
                 continue
             found.setdefault(fr, {"fr": fr, "en": en, "ou": f"{f.name}:{line}"})
     for fr, en, where in extract_ui():
-        if any(c.isalpha() for c in fr) and not (fr == en and len(fr) < 4):
+        if any(c.isalpha() for c in fr) and not _code(fr, en):
             found.setdefault(fr, {"fr": fr, "en": en, "ou": where})
     return sorted(found.values(), key=lambda e: (e["ou"].startswith("ui/"), e["ou"]))
 

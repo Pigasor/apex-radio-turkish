@@ -246,12 +246,19 @@ def catalog() -> dict:
     }
 
 
+_missing: set[str] = set()  # phrases sans traduction déjà signalées dans le journal (une fois chacune)
+
+
 def L(fr: str, en_text: str) -> str:
     if LANG == "fr":
         return fr
     if LANG == "en":
         return en_text
-    return _translate(fr) or en_text
+    out = _translate(fr)
+    if out is None and fr.strip() and any(c.isalpha() for c in fr) and fr not in _missing and len(_missing) < 300:
+        _missing.add(fr)  # le journal dit quelles phrases manquent encore dans traductions/<langue>.json
+        print(f"  [{LANG}] sans traduction : {fr[:160]!r}")
+    return out or en_text
 
 
 def dec(s: str) -> str:

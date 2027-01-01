@@ -275,12 +275,7 @@ class Radio:
 
     # ------------------------------------------------------------- whisper
     def _load_whisper(self) -> None:
-        try:
-            from quickcmd import QUICK
-
-            QUICK.load(i18n.LANG)  # le petit moteur des commandes rapides se prépare en même temps
-        except Exception:
-            pass
+        # (commandes rapides : chargées par app.py une fois la langue réglée ; ici i18n.LANG vaut encore « fr »)
         try:
             # 23/12 : pas d'attente active des cœurs entre deux calculs (ils restaient à 100 % pour rien, le jeu perdait
             # des images par seconde) ; à poser avant que la reconnaissance ne charge sa bibliothèque de calcul

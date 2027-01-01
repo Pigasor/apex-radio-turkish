@@ -1,6 +1,9 @@
 ⬇️ **İndir: bu sayfanın altındaki Assets bölümünden `ApexRadio-Setup-…exe` dosyası.**
 
-## 🇹🇷 1.5.11-tr3
+## 🇹🇷 1.5.11-tr4
+- **Türkçe test edildi**: 103 sesli komutun cevabı Türkçe; kalan Fransızca/İngilizce cümleler düzeltildi.
+- **Hızlı komutlar ilk açılıştan Türkçe**, gereksiz indirme yok.
+- **Geç kalan anlık uyarılar** (« önde daha yavaş araç », « sarı bayrak ») artık söylenmiyor.
 - **Stream Deck eklentisi Türkçe**: tuş yazıları ve tuş ayarları.
 - **Kaplamalar (overlay) Türkçe**: delta, göreli sıralama, yakıt, lastikler, harita, radar.
 - **5 dakikalık eğitim Türkçe**: Ayarlar → Yardım, ya da telsizden « eğitimi başlat ».
@@ -17,7 +20,7 @@
 - **Türkçe**: yeni ekranlar, telsiz cümleleri ve sesli komutlar Türkçe.
 
 ## 🇹🇷 Kurulum
-1. Aşağıdaki **ApexRadio-Setup-1.5.11-tr3.exe** dosyasını indir ve çalıştır, ardından İleri'ye tıkla. Python ve tüm bileşenler dahil.
+1. Aşağıdaki **ApexRadio-Setup-1.5.11-tr4.exe** dosyasını indir ve çalıştır, ardından İleri'ye tıkla. Python ve tüm bileşenler dahil.
 2. Windows "Windows bilgisayarınızı korudu" diyebilir (uygulama imzalı değil): **Ek bilgi**'ye, sonra **Yine de çalıştır**'a tıkla.
 3. Masaüstündeki **Apex Radio** kısayoluyla aç. Türkçe ses ve ses tanıma kurulumla gelir; ilk açılışta indirme yapılmaz.
 

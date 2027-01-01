@@ -74,12 +74,12 @@ class TeamWatch:
             self._place_t = time.monotonic()
             say(
                 None,
-                L(
-                    f"{who} {'gagne' if c < self.cpos else 'perd'} une place, P{c}."
-                    if abs(c - self.cpos) == 1
-                    else f"{who} est maintenant P{c}.",
-                    f"{who} {'gains' if c < self.cpos else 'loses'} a place, P{c}." if abs(c - self.cpos) == 1 else f"{who} is now P{c}.",
-                ),
+                # une phrase par cas (traductions : « gagne » / « perd » ne se traduisent pas seuls)
+                L(f"{who} gagne une place, P{c}.", f"{who} gains a place, P{c}.")
+                if abs(c - self.cpos) == 1 and c < self.cpos
+                else L(f"{who} perd une place, P{c}.", f"{who} loses a place, P{c}.")
+                if abs(c - self.cpos) == 1
+                else L(f"{who} est maintenant P{c}.", f"{who} is now P{c}."),
             )
             self.cpos = c
         elif c and not self.cpos:

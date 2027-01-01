@@ -114,6 +114,12 @@ class State:
 
         siteapex.CFG = self.radio.cfg  # site Apex : envoyer ses records (⚙️ Réglages)
         i18n.set_lang(self.radio.cfg.get("lang") or system_lang())  # avant la voix : elle charge le modèle de la bonne langue
+        try:  # commandes rapides dans la bonne langue (avant : chargées par Radio avec « fr », même en turc ou en anglais)
+            from quickcmd import QUICK
+
+            QUICK.load(i18n.LANG)
+        except Exception:
+            pass
         voices.CHOICE.update(self.radio.cfg.get("voices") or {})  # voix choisie pour chaque langue
         moved = voices.migrate_choice(voices.CHOICE)  # 21/12 : Jessica -> Estelle, Pierre -> Paul (voix retirées)
         if moved:
@@ -872,7 +878,8 @@ def loop(state: State, demo: bool) -> None:
                 "lang": i18n.LANG,
                 "langs": i18n.available(),
                 "update": UPD.ui(),
-                "crash": {"when": CRASH_INFO["when"]} if CRASH_INFO else None,
+                # l'heure mise en forme ici : previous_crash() tourne avant i18n.set_lang (« 16h52 » même en turc)
+                "crash": {"when": _hhmm(CRASH_INFO["mtime"])} if CRASH_INFO else None,
                 "share": {"webhook": bool(__import__("share").webhook())},
                 "site": __import__("siteapex").ui(),
                 "ptt": state.radio.info(),
@@ -2421,6 +2428,11 @@ def _installed_time() -> float | None:
         return None
 
 
+def _hhmm(t: float) -> str:
+    """« 16h52 » en français, « 16:52 » ailleurs (turc, anglais…)."""
+    return time.strftime("%Hh%M" if i18n.LANG == "fr" else "%H:%M", time.localtime(t))
+
+
 def previous_crash(path: Path, boot: float | None = None, updated: float | None = None) -> dict | None:
     """23/12 : Apex s'était fermé deux fois tout seul pendant le tuto, sans rien dire, et il a fallu aller chercher le
     journal. Le journal d'avant finit-il net (pas de fin normale) ? On ne dit rien si la session Windows a été rouverte
@@ -2442,9 +2454,8 @@ def previous_crash(path: Path, boot: float | None = None, updated: float | None 
     fatal = "Fatal Python error" in tail or "Windows fatal exception" in tail
     if not fatal and boot is not None and st.st_mtime < boot:
         return None  # le PC a été éteint ou redémarré avec Apex ouvert
-    # « 16h52 » en français, « 16:52 » ailleurs (turc, anglais…)
     return {
-        "when": time.strftime("%Hh%M" if i18n.LANG == "fr" else "%H:%M", time.localtime(st.st_mtime)),
+        "when": _hhmm(st.st_mtime),
         "mtime": st.st_mtime,
         "fatal": fatal,
     }

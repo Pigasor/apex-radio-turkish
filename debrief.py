@@ -676,7 +676,7 @@ a{{color:var(--accent)}} .back{{text-decoration:none}}
 h2{{color:#A855F7;text-shadow:0 0 8px rgba(168,85,247,.45)}}
 .nav a:hover{{box-shadow:0 0 10px rgba(0,229,255,.35)}} .nav a.home{{box-shadow:0 0 14px rgba(0,229,255,.45)}}
 </style></head><body>
-<nav class="nav"><a class="home" href="/">← {L('TABLEAU DE BORD', 'DASHBOARD')}</a><a class="nrec" href="/records">RECORDS</a><a class="nrec" href="/trophees">🏆 {L('TROPHÉES', 'TROPHIES')}</a><a href="/debriefs">{L('DÉBRIEFS', 'DEBRIEFS')}</a><a href="/relais">{L('RELAIS', 'STINTS')}</a><a href="/pitwall">PITWALL</a><a href="/aide">{L('❓ AIDE', '❓ HELP')}</a></nav>
+<nav class="nav"><a class="home" href="/">← {L('TABLEAU DE BORD', 'DASHBOARD')}</a><a class="nrec" href="/records">{L('RECORDS', 'RECORDS')}</a><a class="nrec" href="/trophees">🏆 {L('TROPHÉES', 'TROPHIES')}</a><a href="/debriefs">{L('DÉBRIEFS', 'DEBRIEFS')}</a><a href="/relais">{L('RELAIS', 'STINTS')}</a><a href="/pitwall">PITWALL</a><a href="/aide">{L('❓ AIDE', '❓ HELP')}</a></nav>
 {body}<script src="/fsel.js"></script></body></html>"""
 
 

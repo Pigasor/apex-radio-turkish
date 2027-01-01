@@ -1042,9 +1042,11 @@ class Behavior:
         """Le pilote dit ce qu'il ressent (« l'arrière glisse », « je perds l'avant au freinage ») : on le note et on
         conseille (pilotage, réglage en course, réglage au garage), même si les mesures ne le montrent pas encore."""
         w = where or "milieu"
-        name = L(
-            ("tu perds l'avant " if kind == "sous-virage" else "tu perds l'arrière ") + PHASE_FR[w],
-            ("you lose the front " if kind == "sous-virage" else "you lose the rear ") + PHASE_EN[w],
+        # une phrase entière par cas : les traductions peuvent mettre le moment où elles veulent (turc : « frenajda önü… »)
+        name = (
+            L(f"tu perds l'avant {PHASE_FR[w]}", f"you lose the front {PHASE_EN[w]}")
+            if kind == "sous-virage"
+            else L(f"tu perds l'arrière {PHASE_FR[w]}", f"you lose the rear {PHASE_EN[w]}")
         )
         with self.lock:
             seen = [i for i in self.issues if i["kind"] == kind and not i.get("driver") and (where is None or i.get("where") == w)]
@@ -1078,9 +1080,13 @@ class Behavior:
         if where is None:
             if seen:
                 corners = ", ".join(sorted({str(i["corner"]) for i in seen if i["corner"]}))
-                head = L(
-                    f"Bien reçu, je le vois aussi dans les mesures{(' : virages ' + corners) if corners else ''}. ",
-                    f"Copy, I see it in the data too{(' : turns ' + corners) if corners else ''}. ",
+                head = (
+                    L(
+                        f"Bien reçu, je le vois aussi dans les mesures : virages {corners}. ",
+                        f"Copy, I see it in the data too: turns {corners}. ",
+                    )
+                    if corners
+                    else L("Bien reçu, je le vois aussi dans les mesures. ", "Copy, I see it in the data too. ")
                 )
             else:
                 head = L(

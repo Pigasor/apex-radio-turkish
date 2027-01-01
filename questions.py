@@ -305,18 +305,19 @@ TYRE_TEMP_Q = r"temperature|\btemp\b|chaud|froid|degre|\bhot\b|\bcold\b|\bwarm"
 TYRE_WEAR_Q = r"usure|use\b|uses\b|gomme|reste.*(pneu|gomme)|wear|worn|rubber"
 
 
-def _four(vals: list, unit: str, en_unit: str) -> str:
+def _four(vals: list, unit: str) -> str:
     """« avant gauche 78, avant droit 74, arrière gauche 72 et arrière droit 70 degrés »"""
     names = L("avant gauche|avant droit|arrière gauche|arrière droit", "front left|front right|rear left|rear right").split("|")
     parts = [f"{names[i]} {_f(v, 0)}" for i, v in enumerate(vals)]
-    return L(f"{', '.join(parts[:3])} et {parts[3]} {unit}", f"{', '.join(parts[:3])} and {parts[3]} {en_unit}")
+    # en morceaux : « {0} et {1} {2} » n'a pas assez de texte fixe pour être traduit (version turque)
+    return f"{', '.join(parts[:3])}{L(' et ', ' and ')}{parts[3]} {unit}"
 
 
 def tyre_temps(s: Snapshot) -> str | None:
     temps = [x for x in (s.tyre_temp or []) if x and x > -50]
     if len(temps) != 4:
         return None
-    out = _four(temps, "degrés", "degrees")
+    out = _four(temps, L("degrés", "degrees"))
     out = out[0].upper() + out[1:] + "."
     opt = getattr(s, "tyre_opt", None)
     avg = sum(temps) / 4
@@ -333,7 +334,7 @@ def tyre_wear(s: Snapshot, p: Plan) -> str | None:
     wear = [w * 100 for w in s.tyre_wear]
     if not any(wear):
         return None
-    out = _four(wear, "%", "%")
+    out = _four(wear, "%")
     out = L("Il reste ", "Rubber left: ") + out + "."
     if p.tyre_laps_left is not None:
         out += L(f" Encore environ {_f(p.tyre_laps_left, 0)} tours.", f" About {_f(p.tyre_laps_left, 0)} more laps.")
@@ -1852,7 +1853,9 @@ def _time(s: Snapshot) -> str:
 
     n = datetime.datetime.now()
     h = "heure" if n.hour <= 1 else "heures"
-    return L(f"Il est {n.hour} {h} {n.minute:02d}." if n.minute else f"Il est {n.hour} {h}.", f"It's {n:%H:%M}.")
+    if n.minute:
+        return L(f"Il est {n.hour} {h} {n.minute:02d}.", f"It's {n:%H:%M}.")
+    return L(f"Il est {n.hour} {h}.", f"It's {n:%H:%M}.")
 
 
 def _how_are_you(s: Snapshot) -> str | None:

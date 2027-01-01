@@ -1,5 +1,12 @@
 # Apex Radio — historique des versions / changelog
 
+## 1.5.11-tr4
+- 🇹🇷 Program Türkçe test edildi (103 sesli komut): Fransızca/İngilizce kalan cevaplar düzeltildi (« önü kaybediyorum » tavsiyeleri, farklar, saat, lastik sıcaklıkları, takım arkadaşı modu, pitwall).
+- 🇹🇷 Hızlı komutlar ilk açılıştan Türkçe yükleniyor (önceden gereksiz yere Fransızca modeli indiriyordu).
+- 🇹🇷 Anlık uyarılar (« önde daha yavaş araç », « duran araç », « sarı bayrak ») geç kaldıysa artık söylenmiyor, Fransızcadaki gibi.
+- 🇹🇷 Çökme bildirimindeki saat « 20:52 » biçiminde.
+- Günlük, çevirisi eksik cümleleri bir kez yazıyor (« [tr] sans traduction »).
+
 ## 1.5.11-tr3
 - 🇹🇷 Stream Deck eklentisi (0.5.2) Türkçe: tuş yazıları (YAKIT, SIRA, PİT, SESSİZ…) ve tuş ayar pencereleri.
 
